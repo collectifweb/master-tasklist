@@ -281,7 +281,7 @@ const jourSuivant = async (page, srv, k) => {
           const kids = [...a.children];
           const mot = a.querySelector('[data-semaine]');
           return {
-            texte: a.textContent.replace(/ /g, ' ').replace(/\s+/g, ' ').trim(), shown: a.classList.contains('is-shown'),
+            texte: a.textContent.replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim(), shown: a.classList.contains('is-shown'),
             coupe: a.scrollWidth > a.clientWidth + 1,
             motFin: mot ? Math.round(mot.getBoundingClientRect().right) : null, motPlein: !!mot && mot.scrollWidth <= mot.clientWidth,
             bord: Math.round(bord), dernier: kids.length ? Math.round(kids[kids.length - 1].getBoundingClientRect().right) : null,

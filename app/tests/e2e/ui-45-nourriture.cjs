@@ -9,7 +9,7 @@
 const path = require('node:path');
 const L = require('./lib.cjs');
 
-const sp = (s) => String(s || '').replace(/ /g, ' ').replace(/\s+/g, ' ').trim();
+const sp = (s) => String(s || '').replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim();
 const at = (day, h = 15) => new Date(`${day}T${String(h).padStart(2, '0')}:00:00Z`); // 10 ou 11 h à Montréal
 const TASKS = (ref) => Array.from({ length: 3 }, (_, k) => ({
   id: `n${k}`, task: `Petite quête ordinaire ${k + 1}`, domain: 'Maison', difficulty: 2, length: 2, priority: 9 - k, status: 'todo', created: ref,
@@ -17,7 +17,7 @@ const TASKS = (ref) => Array.from({ length: 3 }, (_, k) => ({
 
 // la fiche de la Place : ses deux blocs, leurs boutons, la ligne cochée, le focus, et aucun débordement
 const place = (page) => page.evaluate(() => {
-  const s = (x) => String(x || '').replace(/ /g, ' ').replace(/\s+/g, ' ').trim();
+  const s = (x) => String(x || '').replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim();
   const d = document.getElementById('dlg-quartier');
   const bloc = (sel, geste) => {
     const b = d.querySelector(sel);
@@ -48,7 +48,7 @@ const fermer = async (page) => {
   await L.waitFor(() => page.evaluate(() => !document.querySelector('dialog[open]')), 3000);
 };
 const bandeau = (page) => page.evaluate(() => {
-  const s = (x) => String(x || '').replace(/ /g, ' ').replace(/\s+/g, ' ').trim();
+  const s = (x) => String(x || '').replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim();
   const b = document.querySelector('.bandeau-sucres');
   // le bouton s'étend sur toute la case (::after) : la cible, c'est la case ; on la touche au coin et au libellé
   const r = b.closest('.bandeau-item').getBoundingClientRect();

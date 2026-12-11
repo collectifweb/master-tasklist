@@ -24,7 +24,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const L = require('./lib.cjs');
 
-const sp = (s) => String(s || '').replace(/ /g, ' ').replace(/\s+/g, ' ').trim();
+const sp = (s) => String(s || '').replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim();
 const REPLIQUES = JSON.parse(fs.readFileSync(path.join(L.REPO, 'app', 'content', 'fr-CA', 'repliques.json'), 'utf8'));
 const variantes = (sit) => REPLIQUES.situations[sit].variantes.map((v) => sp(v.texte));
 const TOUS_IMPREVUS = Object.keys(REPLIQUES.situations).filter((k) => k.startsWith('imprevu.')).flatMap(variantes);
@@ -108,7 +108,7 @@ const at = (day, h = 14) => new Date(`${day}T${String(h).padStart(2, '0')}:00:00
   const nomCarte = (page, id) => page.evaluate((id) => document.querySelector(`.ow-ent[data-id="${id}"]`)?.getAttribute('aria-label') || '', id);
   const fiche = (page) => page.evaluate(() => {
     const d = document.getElementById('dlg-batiment');
-    const s = (x) => String(x || '').replace(/ /g, ' ').replace(/\s+/g, ' ').trim();
+    const s = (x) => String(x || '').replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim();
     const r = d.getBoundingClientRect();
     const blk = d.querySelector('.degat');
     const go = blk?.querySelector('.degat-go');
@@ -139,7 +139,7 @@ const at = (day, h = 14) => new Date(`${day}T${String(h).padStart(2, '0')}:00:00
     await page.waitForSelector('#dlg-plan[open]');
     await page.waitForTimeout(400);
     return page.evaluate(() => {
-      const s = (x) => String(x || '').replace(/ /g, ' ').replace(/\s+/g, ' ').trim();
+      const s = (x) => String(x || '').replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim();
       const ul = document.querySelector('#dlg-plan .ow-plan-summary');
       return {
         resume: ul.hidden ? [] : [...ul.querySelectorAll('li')].map((li) => s(li.textContent)),
