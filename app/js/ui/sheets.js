@@ -130,7 +130,7 @@ export function openAdd(quete = QUETE_DEFAUT) {
     <form class="sheet-body" id="add-form" novalidate>
       <div class="field">
         <label class="field-label" for="add-title">${esc(t('add.what'))}</label>
-        <input class="input input--lg" id="add-title" name="title" autocomplete="off" enterkeyhint="done" maxlength="200" aria-describedby="add-title-hint">
+        <input class="input input--lg" id="add-title" name="title" enterkeyhint="done" maxlength="200" aria-describedby="add-title-hint">
         <p class="field-hint" id="add-title-hint">${esc(t('add.hint'))}</p>
         <p class="field-error" id="add-title-err" hidden>${icon('why')}${esc(t('add.error.empty'))}</p>
       </div>
@@ -294,7 +294,7 @@ export function openFiche(ctx, id) {
       ${ro ? `<p class="fiche-note">${icon('lock')} ${esc(t('readonly.reason'))}</p>` : ''}
       <div class="field">
         <label class="field-label" for="fiche-title">${esc(t('field.title'))}</label>
-        <input class="input" id="fiche-title" autocomplete="off" maxlength="200"${dis}>
+        <input class="input" id="fiche-title" maxlength="200"${dis}>
       </div>
       <div class="field">
         <label class="field-label" for="fiche-sector">${esc(t('add.sector'))}</label>
@@ -316,7 +316,7 @@ export function openFiche(ctx, id) {
         <legend class="field-label">${icon('steps', 'icon--sm')}${esc(t('fiche.steps'))} <span class="tag" id="fiche-steps-count"></span></legend>
         <ul class="steps" id="fiche-steps"></ul>
         <div class="step-add">
-          <input class="input" id="fiche-step-new" placeholder="${esc(t('fiche.steps.new'))}" aria-label="${esc(t('fiche.steps.new'))}" autocomplete="off" maxlength="120"${dis}>
+          <input class="input" id="fiche-step-new" placeholder="${esc(t('fiche.steps.new'))}" aria-label="${esc(t('fiche.steps.new'))}" maxlength="120"${dis}>
           <button class="btn btn--secondary btn--icon" type="button" data-action="step-add" aria-label="${esc(t('fiche.steps.add'))}"${dis}>${icon('plus')}</button>
         </div>
       </fieldset>
