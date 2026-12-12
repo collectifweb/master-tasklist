@@ -47,7 +47,13 @@ L.runScenario('29. Rabat : anti-rechargement, doigt, trois états, messages', as
     await page.waitForTimeout(450);
   };
   const tap = async (sel) => finger([await center(page, sel)]);
-  const swipe = async (sel, dy) => { const [x, y] = await center(page, sel); await finger([0.2, 0.45, 0.7, 1].map((k) => [x, y + dy * k])); };
+  // Après un glissé, laisser finir l'élan. Chrome lance un élan même sous touch-action none, et un toucher qui arrive
+  // pendant l'élan ne sert qu'à l'arrêter : pas de clic. Mesuré le 12 décembre 2026 : l'élan dure environ 0,43 ms par px/s
+  // de vitesse au lever du doigt (800 px/s : 330 ms ; 1 500 px/s : 650 ms). Quand les deux derniers mouvements simulés
+  // arrivaient à 18 ms d'écart au lieu de 33, la vitesse doublait, et « Quêtes » touché 450 ms après le lever restait sans
+  // effet (échec intermittent de « glisser vers le haut, déjà ouvert »). 450 + 700 ms couvrent 2 600 px/s ; la pause de
+  // 16 ms entre deux mouvements tient le glissé sous 1 700 px/s.
+  const swipe = async (sel, dy) => { const [x, y] = await center(page, sel); await finger([0.2, 0.45, 0.7, 1].map((k) => [x, y + dy * k])); await page.waitForTimeout(700); };
   const touchAction = await page.evaluate(() => getComputedStyle(document.querySelector('.panel-head')).touchAction);
 
   // ───── au lancement : caché (lot G5), la carte prend tout l'écran ; « Quêtes » l'ouvre en entier
