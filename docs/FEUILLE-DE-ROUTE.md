@@ -53,7 +53,7 @@ Autour du jeu : la vidéo de présentation de 40 secondes (11 octobre, `docs/cap
 
 ## En cours ou en attente
 
-- Les retours d’Alex du 12 décembre sont en ligne (2.22). Reste à voir, sur un vrai téléphone Android, que le clavier propose bien des mots dans le champ d’une tâche.
+- Les retours d’Alex du 12 décembre sont en ligne (2.22). Sur son téléphone Android, Alex a vu le clavier proposer des mots dans le champ d’une tâche.
 - Sur les retours de jeu d’Alex du 23 octobre, tout est en ligne : les plaques et l’éolienne (2.17), l’étal et le panneau caché (2.18), puis le fil de lumière de nouveau visible sur téléphone (2.18.1).
 - La ronde d’ajustements du dessin de l’île, notée par Alex le 28 octobre, est en ligne : les routes (2.20).
 - L’installation d’une amie : le défaut de l’iPhone a disparu chez elle (elle l’a confirmé le 12 octobre). Reste à savoir si le bouton « Mettre à jour » marche chez son hébergeur : il n’a encore servi chez aucun vrai hébergeur.
