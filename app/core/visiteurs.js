@@ -99,9 +99,12 @@ export function refusEchanger(game, params, now) {
     const day = gameDay(now);
     if (fait && fait > day) return 'Le marchand a déjà racheté depuis\u00a0: cet échange date d’un jour passé.';
     if (fait === day) return 'Déjà fait aujourd’hui\u00a0: le marchand rachète de nouveau demain.';
+    // le seuil écrit en toutes lettres (lot W) : avec 169 Matériaux, « Il manque 1 Matériau » se lisait comme une erreur
     const { donne, garde } = ECHANGE_DU_JOUR;
-    const m = manque(game, { materials: donne.materials + garde.materials });
-    return m ? `${m} Le marchand en laisse toujours ${garde.materials} au village pour les chantiers.` : null;
+    const seuil = donne.materials + garde.materials;
+    if (!manque(game, { materials: seuil })) return null;
+    const a = entierBas(game.resources.materials);
+    return `Tu as ${a} ${a < 2 ? 'Matériau' : 'Matériaux'}, il en faut ${seuil} : tu en gardes toujours ${garde.materials} pour les chantiers.`;
   }
   if (isObj(game.visite) && typeof game.visite.semaine === 'string' && game.visite.semaine > v.semaine) return 'Le marchand est reparti : cet échange date d’une semaine passée.';
   const o = offreDe(params?.offre);

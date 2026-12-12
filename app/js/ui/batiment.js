@@ -233,7 +233,7 @@ export function batimentModel(c, id) {
       };
       m.comptoir = v.offres.map(offre);
       m.duJour = offre(v.duJour);
-      m.regle.push(t('bat.comptoir.intro'), t('bat.comptoir.jour.intro'));
+      m.regle.push(t('bat.comptoir.intro'), t('bat.comptoir.jour.intro', { n: v.duJour.donne.materials, garde: v.duJour.garde.materials }));
     }
     m.commande = commandeModel(game, ledger, now);
     // la réserve en tête de l'étal et de la commande, à toutes les largeurs : la feuille couvre la barre du haut à 390 px,
@@ -329,7 +329,7 @@ function offreHtml(o, choix, quand = t('bat.comptoir.fait.quand')) {
     : o.raison ? `<span class="offre-raison" id="offre-${o.id}-raison">${icon('lock')}<span>${esc(o.court)}</span></span>` : '';
   const troc = `<span class="offre-troc" aria-hidden="true">${etalRes(o.donne)}${icon('fleche', 'etal-fleche')}${etalRes(o.recoit, true)}</span>`;
   const texte = jour
-    ? `<span class="etal-jour"><span class="etal-jour-t">${esc(t('bat.comptoir.jour.titre'))}</span><span class="etal-jour-garde">${esc(t('bat.comptoir.jour.garde', { n: o.garde }))}</span>${ligne}</span>`
+    ? `<span class="etal-jour"><span class="etal-jour-t">${esc(t('bat.comptoir.jour.titre'))}</span><span class="etal-jour-garde">${esc(t('bat.comptoir.jour.garde', { n: o.garde, seuil: o.donne.n + o.garde }))}</span>${ligne}</span>`
     : ligne;
   return `<label class="offre etal-offre${jour ? ' etal-offre--jour' : ''}" data-offre="${o.id}" data-etat="${etat}">
     <input type="radio" name="etal-offre" value="${o.id}"${o.id === choix ? ' checked' : ''}>

@@ -36,7 +36,7 @@ const BAT = JSON.parse(fs.readFileSync(path.join(L.REPO, 'app', 'content', 'fr-C
 const JOUR = 'materiaux-energie-jour';
 const TUILE = `#dlg-batiment .etal-offre[data-offre="${JOUR}"]`;
 const BTN = '#dlg-batiment .etal-go';
-const GARDE = 'Le marchand en laisse toujours 150 au village pour les chantiers.';
+const GARDE = 'tu en gardes toujours 150 pour les chantiers.'; // la raison du cœur écrit le seuil (lot W)
 const DEJA = 'Déjà fait aujourd’hui : le marchand rachète de nouveau demain.';
 
 // 4 h du dimanche, heure de Montréal : la première minute du jour de jeu DIM, cherchée par le cœur (heure d'été ou non)
@@ -124,10 +124,10 @@ const r1 = (x) => Math.round(x * 10) / 10;
     let c = await ouvrirParBandeau(page, compact);
     R.check('fiche : l’étal du quai, avec la tuile du jour', !!c && c.id === 'quai-1', String(c && c.id));
     R.check('tuile du jour : large, après la grille des quatre offres de la semaine ; sa règle dans le repli',
-      c.ordre && c.jour.large && c.semaine.length === 4 && !c.semaine.some(([id]) => id === JOUR) && c.regle.includes(sp(BAT.comptoir['jour.intro'])), JSON.stringify([c.ordre, c.jour.large, c.semaine, c.regle]));
+      c.ordre && c.jour.large && c.semaine.length === 4 && !c.semaine.some(([id]) => id === JOUR) && c.regle.includes(sp(BAT.comptoir['jour.intro'].replace('{n}', '20').replace('{garde}', '150'))), JSON.stringify([c.ordre, c.jour.large, c.semaine, c.regle]));
     R.check('tuile du jour : « Rachat du jour », ce qui est lu (« 20 Matériaux contre 10 Énergie »), ce que le marchand laisse au village',
       c.jour.etat === 'libre' && c.jour.titre === sp(BAT.comptoir['jour.titre']) && c.jour.troc === `${sp(BAT.comptoir['jour.titre'])} : 20 Matériaux contre 10 Énergie.`
-      && c.jour.garde === sp(BAT.comptoir['jour.garde'].replace('{n}', '150')), JSON.stringify(c.jour));
+      && c.jour.garde === sp(BAT.comptoir['jour.garde'].replace('{seuil}', '170').replace('{n}', '150')), JSON.stringify(c.jour));
     c = await choisirJour(page);
     R.check('barre : la tuile du jour choisie, « Échanger » ouvert, nommé pour le lecteur d’écran',
       !!c && c.jour.choisie && c.barre.etat === 'libre' && c.barre.off === false && c.barre.label === 'Échanger 20 Matériaux contre 10 Énergie', JSON.stringify(c && [c.jour, c.barre]));
@@ -221,7 +221,7 @@ const r1 = (x) => Math.round(x * 10) / 10;
     const g6 = srv.game();
     R.check('169 Matériaux : la partie relue en a bien 169', g6.resources.materials === 169 && await L.resValue(p3, 'materiaux') === 169, res(g6));
     c = await ouvrirParBandeau(p3, compact);
-    const raison = `Il manque 1 Matériau. ${GARDE}`;
+    const raison = `Tu as 169 Matériaux, il en faut 170 : ${GARDE}`;
     R.check('169 Matériaux : la tuile dit ce qui manque (les 150 Matériaux gardés au village comptés)', c.jour.etat === 'verrou' && c.jour.raison === 'Il manque 1 Matériau.', JSON.stringify(c.jour));
     c = await choisirJour(p3);
     R.check('169 Matériaux : la barre montre le bouton verrouillé, et la raison du cœur dessous, reliée au bouton',

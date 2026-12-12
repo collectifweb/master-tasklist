@@ -20,7 +20,8 @@ const JEUDI = '2026-10-08';
 const QUAI = { id: 'quai-1', type: 'quai' };
 const JOUR = 'materiaux-energie-jour';
 const [EM, ME] = ['energie-materiaux', 'materiaux-energie'];
-const GARDE = 'Le marchand en laisse toujours 150 au village pour les chantiers.';
+// la raison écrit le seuil (lot W) : « Il manque 1 Matériau » avec 169 en main se lisait comme une erreur
+const raison = (n) => `Tu as ${n} ${n < 2 ? 'Matériau' : 'Matériaux'}, il en faut 170\u00a0: tu en gardes toujours 150 pour les chantiers.`;
 const DEJA = 'Déjà fait aujourd’hui\u00a0: le marchand rachète de nouveau demain.';
 const PASSE = 'Le marchand a déjà racheté depuis\u00a0: cet échange date d’un jour passé.';
 
@@ -72,10 +73,13 @@ test('170 Matériaux : l’échange passe, il en reste 150 ; la partie note le j
 
 test('moins de 170 Matériaux : refusé, avec ce qui manque et la raison, et rien ne bouge', () => {
   const w = village({ resources: { energy: 50, materials: 169, food: 10 } });
-  assert.equal(refusEchanger(w.game, { offre: JOUR }, at(MARDI)), `Il manque 1 Matériau. ${GARDE}`);
-  assert.throws(() => step(w, echanger, { offre: JOUR }, at(MARDI)), { message: `Il manque 1 Matériau. ${GARDE}` });
-  const w2 = village({ resources: { energy: 0, materials: 10.5, food: 0 } }); // ce qui manque s'arrondit au-dessus
-  assert.equal(refusEchanger(w2.game, { offre: JOUR }, at(MARDI)), `Il manque 160 Matériaux. ${GARDE}`);
+  assert.equal(refusEchanger(w.game, { offre: JOUR }, at(MARDI)), raison(169));
+  assert.throws(() => step(w, echanger, { offre: JOUR }, at(MARDI)), { message: raison(169) });
+  // ce qu'on a s'arrondit au-dessous, comme dans la barre du haut : 169,5 en main ne suffit pas, et se dit 169
+  const w2 = village({ resources: { energy: 0, materials: 169.5, food: 0 } });
+  assert.equal(refusEchanger(w2.game, { offre: JOUR }, at(MARDI)), raison(169));
+  const w3 = village({ resources: { energy: 0, materials: 1, food: 0 } });
+  assert.equal(refusEchanger(w3.game, { offre: JOUR }, at(MARDI)), raison(1));
 });
 
 test('une fois par jour : refusé jusqu’à 3 h 59, de nouveau possible à 4 h', () => {

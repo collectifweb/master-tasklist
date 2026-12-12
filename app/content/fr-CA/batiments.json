@@ -129,9 +129,9 @@
     "contre": "contre",
     "fait": "Fait",
     "fait.quand": "cette semaine",
-    "jour.intro": "Chaque jour, il rachète aussi tes Matériaux en trop.",
+    "jour.intro": "Chaque jour, il rachète aussi {n} Matériaux, à condition qu’il t’en reste au moins {garde}.",
     "jour.titre": "Rachat du jour",
-    "jour.garde": "Il garde toujours {n} Matériaux au village.",
+    "jour.garde": "Dès {seuil} Matériaux : tu en gardes toujours {n}.",
     "jour.fait.quand": "aujourd’hui"
   },
   "commande": {
