@@ -92,6 +92,11 @@ const bandeau = (page) => page.evaluate(() => {
     await L.closeWelcome(page, 1500);
     await page.waitForTimeout(800);
 
+    // ───── lot W : une commande à livrer garde la case « Cette semaine » ; la bulle du repas est sur la Place
+    const w0 = await page.evaluate(() => ({ repas: !document.querySelector('.bandeau-repas').hidden, commande: !document.querySelector('.bandeau-visiteur').hidden,
+      bulle: document.querySelector('.ow-bulle[data-bulle="repas"]')?.dataset.de || null }));
+    R.check('commande à livrer : elle garde « Cette semaine » (pas la ligne du repas) ; la bulle du repas sur la lanterne de la Place', !w0.repas && w0.commande && w0.bulle === 'lanterne-p2', JSON.stringify(w0));
+
     // ───── le bandeau : au temps des sucres, la case de la saison mène à la Place
     const b0 = await bandeau(page);
     R.check('bandeau : la case des sucres remplace le texte de la saison ; réserve pleine, « Faire la partie de sucre »', b0.sucres && !b0.saisonVu && b0.texte === 'Faire la partie de sucre', JSON.stringify(b0));
@@ -150,6 +155,7 @@ const bandeau = (page) => page.evaluate(() => {
     await page.waitForTimeout(600);
     const ile = await page.evaluate(() => ['fete-repas', 'fete-tire', 'fete-tire-cabane'].filter((id) => document.querySelector(`.ow-ent[data-id="${id}"]`)));
     R.check('l’île dresse la tablée sur la Place et la table de tire près de l’érable', ile.join() === 'fete-repas,fete-tire', ile.join());
+    R.check('servi : la bulle du repas part', !(await page.evaluate(() => document.querySelector('.ow-bulle[data-bulle="repas"]'))));
     const b2 = await bandeau(page);
     R.check('bandeau : objectif atteint, la case des sucres disparaît', !b2.sucres && b2.saisonVu && b2.saison === 'Partie de sucre faite', JSON.stringify(b2));
     R.check('aucun défilement horizontal', !(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)));

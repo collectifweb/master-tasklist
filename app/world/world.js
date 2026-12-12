@@ -90,13 +90,15 @@ const CTL_GLYPH = {
 
 /**
  * Pictos des bulles (lot L) : la récolte (panier de la Nourriture), la famille (Habitants), la commande (barque du quai),
- * les plaisanciers au phare (voilier, lot Y), les mêmes tracés que design/icons.svg ; chevrons des flèches au bord.
+ * les plaisanciers au phare (voilier, lot Y), le repas de la semaine (le bol sur sa table, lot W), les mêmes tracés que
+ * design/icons.svg ; chevrons des flèches au bord.
  */
 const BULLE_GLYPH = {
   recolte: '<path d="M3.5 11.5h17l-2.1 8.3H5.6z" fill="currentColor" opacity=".22" stroke="none"/><path d="M3.5 11.5h17l-2.1 8.3H5.6zM9.4 14.3v2.9M14.6 14.3v2.9M7.8 11.5a4.2 4.2 0 0 1 8.4 0M12 7.3c0-1.3.6-2.5 1.7-3.2"/><path d="M12.6 6c.6-1.4 2-2.1 3.6-1.9-.5 1.5-1.9 2.2-3.6 1.9z" fill="currentColor" stroke-width="1.2"/>',
   famille: '<path d="M3.4 19.8c.4-3.7 2.7-5.9 5.6-5.9s5.2 2.2 5.6 5.9z" fill="currentColor" opacity=".22" stroke="none"/><circle cx="9" cy="8.2" r="3.1"/><circle cx="16.4" cy="8.9" r="2.5"/><path d="M3.4 19.8c.4-3.7 2.7-5.9 5.6-5.9s5.2 2.2 5.6 5.9zM16.4 14c2.4.3 3.9 2.5 4.2 5.8h-3.4"/>',
   commande: '<path d="M2.8 14.6h18.4l-2.4 4.3H5.6z" fill="currentColor" opacity=".22" stroke="none"/><path d="M2.8 14.6h18.4l-2.4 4.3H5.6zM5.2 14.6V9.4M12 14.6V9.4M4 9.4h9.2M18 14.6V4.2l3 1.6-3 1.6"/>',
   escale: '<path d="M3.6 16.4h16.8l-2.5 3.6H6.1z" fill="currentColor" opacity=".22" stroke="none"/><path d="M3.6 16.4h16.8l-2.5 3.6H6.1zM12.4 16.4V3.6M12.4 4.4l6.2 9.4h-6.2M10.8 6.8l-5 7h5"/>',
+  repas: '<path d="M7.4 8.6h9.2a4.6 3.5 0 0 1-9.2 0z" fill="currentColor" opacity=".22" stroke="none"/><path d="M7.4 8.6h9.2a4.6 3.5 0 0 1-9.2 0zM10.2 6.2c-.8-.8-.8-1.8 0-2.6M13.8 6.2c-.8-.8-.8-1.8 0-2.6M3 14.2h18M5.6 14.2v6M18.4 14.2v6"/>',
   monte: '<path d="m6 14.5 6-6 6 6" stroke-width="2.6"/>',
   gauche: '<path d="m14.5 6-6 6 6 6" stroke-width="2.4"/>',
   droite: '<path d="m9.5 6 6 6-6 6" stroke-width="2.4"/>',
@@ -572,10 +574,13 @@ export function createWorld(container, options = {}) {
   // plaques ; elles ne se rangent pas au bord : ce qui sort de la zone libre se compte dans une flèche collée au bord
   const bulleEls = new Map(); // id du bâtiment → bouton
   let bulleList = [];          // [{ id, kind }] de la vue affichée
-  // ce qui attend un geste : les bâtiments à bulle, et le phare quand on peut accueillir ses plaisanciers (lot Y)
-  const bullesDe = (v) => [...(v?.batiments || []).filter((b) => b.bulle), ...(v?.escale?.bulle ? [{ id: 'phare', type: 'phare', bulle: { kind: 'escale' } }] : [])];
+  // ce qui attend un geste : les bâtiments à bulle, le phare quand on peut accueillir ses plaisanciers (lot Y), et la
+  // lanterne du milieu de la Place quand le repas de la semaine peut être servi (lot W : la tablée se dresse à côté)
+  const bullesDe = (v) => [...(v?.batiments || []).filter((b) => b.bulle), ...(v?.escale?.bulle ? [{ id: 'phare', type: 'phare', bulle: { kind: 'escale' } }] : []),
+    ...(v?.repas?.bulle ? [{ id: 'lanterne-p2', type: 'place', bulle: { kind: 'repas' } }] : [])];
   function bulleLabel(b) {
     if (b.bulle.kind === 'escale') return t('monde.bulle.escale');
+    if (b.bulle.kind === 'repas') return t('monde.bulle.repas');
     const nom = batimentNom(t, b);
     if (b.bulle.kind === 'recolte') return t(b.bulle.direct ? 'monde.bulle.recolte' : 'monde.bulle.recolte.fiche', { nom, n: fmt(b.bulle.n) });
     return t(`monde.bulle.${b.bulle.kind}`, { nom });

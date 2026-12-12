@@ -16,9 +16,12 @@
 // prochaine famille, « Partie de sucre faite » ; en mai, s'il n'est pas fait, « de retour le 1er mars ». Du
 // 1er mars au 30 avril, tant qu'il n'est pas fait, toute la case mène à la fiche de la Place (data-action="sucres-go"),
 // où la partie se fait, comme la ligne du visiteur mène au quai.
+// Le repas de la semaine (lot W) : quand il peut être servi, « Repas de la semaine à servir » prend la case « Cette
+// semaine » et ouvre la fiche de la Place (data-action="repas-go"). Une commande à livrer garde la case ; le repas passe
+// avant une commande déjà livrée. Le compte des quêtes passe alors dans la carte dépliée, comme avec la commande.
 import {
   bandeau as lireBandeau, commandeDeLaSemaine, alerteTempete, refusPreparer, findEntry, batimentsDuVillage, refusConstruire,
-  degatsActifs, gameDay,
+  degatsActifs, gameDay, refusServirRepas,
 } from '../../core/index.js';
 import { t, tn } from '../content.js';
 import { $, esc, icon, setAttr, setHtml, setText, restart } from './dom.js';
@@ -133,16 +136,20 @@ export function createBandeau(root) {
     q('.bandeau-raison').hidden = !a.raison;
     setAttr(q('.bandeau-today'), 'data-kind', b.aujourdhui.kind);
 
-    const v = b.semaine.kind === 'semaine' ? commandeDeLaSemaine(c.game, c.ledger, c.now) : null;
+    const v0 = b.semaine.kind === 'semaine' ? commandeDeLaSemaine(c.game, c.ledger, c.now) : null;
+    const repas = b.semaine.kind === 'semaine' && !(v0 && !v0.livree) && !refusServirRepas(c.game, c.ledger, {}, c.now);
+    const v = repas ? null : v0; // la ligne de la commande, quand le repas ne prend pas la case
     setText(q('#bandeau-semaine'), semaineText(b.semaine));
-    q('#bandeau-semaine').hidden = !!v;
+    q('#bandeau-semaine').hidden = !!v || repas;
     q('.bandeau-visiteur').hidden = !v;
+    q('.bandeau-repas').hidden = !repas;
+    setAttr(q('.bandeau-repas'), 'aria-label', repas ? t('bandeau.repas.label') : null);
     setText(q('#bandeau-visiteur'), !v ? '' : v.livree ? t(`bandeau.commande.livree.${v.id}`) : tn('bandeau.commande', v.joursRestants));
     setAttr(q('.bandeau-visiteur'), 'data-livree', v?.livree ? 'true' : null);
     setAttr(q('.bandeau-visiteur use'), 'href', `design/icons.svg#i-${v?.livree ? 'check' : 'barque'}`);
     const sd = q('.bandeau-semaine-detail');
-    sd.hidden = !v;
-    setText(sd, v ? semaineText(b.semaine) : '');
+    sd.hidden = !v && !repas;
+    setText(sd, v || repas ? semaineText(b.semaine) : '');
     const liste = q('.bandeau-pas-liste');
     liste.hidden = b.semaine.kind !== 'pas';
     setHtml(liste, b.semaine.kind === 'pas' ? pasHtml(b.semaine) : '');

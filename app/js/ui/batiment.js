@@ -1,4 +1,5 @@
-// Fiche d'un bâtiment (bible §5 ; lot L, « l'état d'abord ») : sous le nom, une ligne d'ambiance ; puis l'état dessiné
+// Fiche d'un bâtiment (bible §5 ; lot L, « l'état d'abord ») : sous le nom, le quartier où il est posé et son niveau
+// (lot W : « Place du village · niveau 1 » ; la phrase d'ambiance ouvre le repli) ; puis l'état dessiné
 // (les crans d'une culture, les places du village, le gain du jour d'un producteur), le prix en pastilles, et le seul geste
 // possible ici (bâtir, semer, récolter, accueillir une famille), chiffré sur son bouton (« Semer · 2 », « Récolter · +5 »).
 // La règle passe dans le repli « Comment ça marche » (« Comment ça pousse » pour une culture). Le dessin est caché au
@@ -8,6 +9,8 @@
 // Rien n'est calculé ici qui ne vienne de core/batiments.js ; les valeurs que les niveaux de quartier changent (récolte
 // selon le lieu, jours de pousse, places par chalet, prix d'une famille, stockage) sont lues au cœur, jamais des
 // constantes de départ. Le geste passe par data-action="bat-geste".
+// Tout en bas, le niveau de ce quartier, replié (lot W, bandeHtml de quartier.js) : le rond clair de la carte et le
+// bâtiment ne font plus deux fiches pour un même coin. Cycle d'import avec quartier.js : tout est lu à l'appel.
 // Quand le marchand est au quai (core/visiteurs.js), la fiche du quai devient son étal (lot G, piste B) : la réserve en
 // tête, puis les quatre offres de la semaine en tuiles 2 × 2 (des boutons radio : ce que tu donnes, une flèche, ce que tu
 // reçois, et l'état, cadenas et ce qui manque ou « Fait cette semaine ») et le rachat du jour (lot T) en tuile large.
@@ -31,13 +34,20 @@ import {
   refusConstruire, refusSemer, refusRecolter, refusAccueillir, logements, stockage, gameDay, eolienneDuJour,
   recolteDe, prixFamille, placesParChalet, valeur, visiteurDeLaSemaine, refusEchanger, IMPREVUS, DEGATS, degatDe, refusReparer,
   saisonDe, degatsALaRecolte, commandeDeLaSemaine, refusLivrer, PRODUCTION, netDuJour, produitCeJour, TOUR_ANNONCE,
-  TEMPETE, alerteTempete, SIROP, compte, productionsDuJour, manque, manqueDetail,
+  TEMPETE, alerteTempete, SIROP, compte, productionsDuJour, manque, manqueDetail, niveauDe,
 } from '../../core/index.js';
+import { EMPLACEMENTS, sectorAt } from '../../world/layout.js';
 import { t } from '../content.js';
+import { quartierModel, bandeHtml } from './quartier.js';
 import { $, esc, icon, setHtml } from './dom.js';
 import { num, numPossede, numManque, numGain, entierGain, shortDate } from './format.js';
 
 const typeOf = (id) => String(id ?? '').replace(/-\d+$/, '');
+/** Le quartier où le bâtiment est posé sur l'île, celui que la carte lit dans son nom (world/world.js) : le quai est à la Place. */
+function secteurDe(id) {
+  const slot = EMPLACEMENTS[typeOf(id)]?.[Number(String(id).match(/-(\d+)$/)?.[1]) - 1];
+  return slot ? slot.sector || sectorAt(Math.floor(slot.r), Math.floor(slot.c)) : null;
+}
 // le {n} de « Ce que ça fait », lu au cœur : ce que l'éolienne et les producteurs du Village donnent par jour travaillé,
 // les jours d'annonce de la tour de guet, la place du grenier
 const N_FAIT = {
@@ -128,14 +138,16 @@ function degatModel(game, id, now) {
 }
 
 /**
- * Modèle de la fiche : { id, type, bati, nom, quoi, fait, regle: [phrase] | null, repli, maintenant, muet, etat: { kind… },
+ * Modèle de la fiche : { id, type, bati, nom, quoi, quartier, ligne, qrt, fait, regle: [phrase], repli, maintenant, muet, etat: { kind… },
  * prix: [pastille] | null, raison, manque, geste: { action, params, label, aria?, attente? } | null,
  * comptoir: [{ id, donne, recoit, prise, raison, court, garde }] | null, duJour: { même forme } | null, commande,
  * reserve: [{ res, n, nom }] | null, degat } (comptoir et duJour : le quai debout, quand le marchand y est ; court : l'état
  * écrit sur la tuile de l'étal ; garde : ce que le rachat du jour laisse au village ; reserve : l'Énergie, les Matériaux
  * et la Nourriture en main, avec l'étal ou la commande ; commande : voir commandeModel ; degat : voir degatModel).
  * maintenant : la phrase d'état, lue seulement quand muet (l'état dessiné la montre), affichée sinon. manque : la raison ne
- * dit que ce qui manque pour payer (les pastilles en pointillés la montrent ; elle n'est plus que lue).
+ * dit que ce qui manque pour payer (les pastilles en pointillés la montrent ; elle n'est plus que lue). quartier : celui où
+ * il est posé ; ligne : « Place du village · niveau 1 », sous le nom ; qrt : quartierModel, pour la bande du pied ; regle
+ * commence par quoi, la phrase d'ambiance (lot W).
  */
 export function batimentModel(c, id) {
   const type = typeOf(id);
@@ -151,7 +163,12 @@ export function batimentModel(c, id) {
     fait: faitText(game, type),
     regle: null, repli: 'bat.fiche.repli', maintenant: '', muet: false, etat: { kind: 'phrase' }, prix: null,
     raison: null, manque: false, geste: null, comptoir: null, duJour: null, commande: null, reserve: null, degat: bati ? degatModel(game, id, now) : null,
+    quartier: secteurDe(id), ligne: '', qrt: null,
   };
+  if (m.quartier) {
+    m.ligne = t('bat.fiche.quartier', { quartier: t(`quartier.${m.quartier}.name`), n: niveauDe(game, m.quartier) });
+    m.qrt = quartierModel(c, m.quartier);
+  }
   if (bati && type !== 'atelier') m.regle = [m.fait]; // l'atelier réparé n'a plus de règle : « Une fois réparé… » est passé
   let cout = null; // ce que le geste coûte : une raison qui ne dit que ce qui en manque se lit dans les pastilles
   if (!bati) {
@@ -278,6 +295,7 @@ export function batimentModel(c, id) {
     m.maintenant = t(`bat.${type}.maintenant`);
   }
   m.manque = !!m.raison && !!cout && m.raison === manque(game, cout);
+  m.regle = [m.quoi, ...(m.regle || [])]; // la phrase d'ambiance ouvre le repli (lot W)
   return m;
 }
 
@@ -338,7 +356,7 @@ function offreHtml(o, choix, quand = t('bat.comptoir.fait.quand')) {
 
 function comptoirHtml(offres, duJour, choix) {
   return `<section class="comptoir etal" aria-labelledby="comptoir-t">
-    <div class="etal-tete"><h3 class="comptoir-titre" id="comptoir-t">${icon('barque')}<span>${esc(t('bat.comptoir.titre'))}</span></h3><p class="etal-sous">${esc(t('bat.comptoir.sous'))}</p></div>
+    <div class="etal-tete"><h3 class="comptoir-titre" id="comptoir-t">${icon('barque')}<span>${esc(t('bat.comptoir.titre'))}</span></h3></div>
     <fieldset class="etal-offres"><legend class="sr-only">${esc(t('bat.comptoir.choisir'))}</legend>
       <div class="etal-grille">${offres.map((o) => offreHtml(o, choix)).join('')}</div>
       ${offreHtml(duJour, choix, t('bat.comptoir.jour.fait.quand'))}</fieldset></section>`;
@@ -446,9 +464,9 @@ function bodyHtml(m, choix) {
   const now = m.muet ? `<p class="sr-only" id="bat-now">${esc(m.maintenant)}</p>` : '';
   const raison = !m.raison ? '' : m.manque ? `<p class="sr-only" id="bat-raison">${esc(m.raison)}</p>`
     : `<p class="bat-raison" id="bat-raison">${icon('lock')}<span>${esc(m.raison)}</span></p>`;
-  const repli = m.regle ? `<details class="repli"><summary>${esc(t(m.repli))}${icon('chevron-down')}</summary>${m.regle.map((p) => `<p>${esc(p)}</p>`).join('')}</details>` : '';
+  const repli = `<details class="repli"><summary>${esc(t(m.repli))}${icon('chevron-down')}</summary>${m.regle.map((p) => `<p>${esc(p)}</p>`).join('')}</details>`;
   return `${m.degat ? degatHtml(m.degat) : ''}${now}${etatHtml(m)}${m.prix ? prixRangHtml(m.prix) : ''}${raison}${m.reserve ? reserveHtml(m.reserve) : ''}${
-    m.commande ? commandeHtml(m.commande) : ''}${m.comptoir ? comptoirHtml(m.comptoir, m.duJour, choix) : ''}${repli}`;
+    m.commande ? commandeHtml(m.commande) : ''}${m.comptoir ? comptoirHtml(m.comptoir, m.duJour, choix) : ''}${repli}${m.qrt ? bandeHtml(m.qrt) : ''}`;
 }
 
 function footHtml(m) {
@@ -473,7 +491,7 @@ export function openBatiment(c, id, { thumb, open } = {}) {
   dlg._thumb = thumb || null;
   dlg.innerHTML = `
     <header class="sheet-head"><div class="qrt-head"><span class="bat-thumb" aria-hidden="true"></span>
-      <div class="qrt-head-text"><h2 class="sheet-title bat-title" id="bat-t"><span class="bat-nom"></span></h2><p class="qrt-ligne bat-ambiance"></p></div></div>
+      <div class="qrt-head-text"><h2 class="sheet-title bat-title" id="bat-t"><span class="bat-nom"></span></h2><p class="qrt-ligne bat-ligne"></p></div></div>
       <button class="btn btn--quiet btn--icon" type="button" data-close aria-label="${esc(t('bat.fiche.fermer'))}">${icon('x')}</button></header>
     <div class="sheet-body bat-body"></div>
     <footer class="sheet-foot bat-foot"></footer>`;
@@ -484,7 +502,7 @@ export function openBatiment(c, id, { thumb, open } = {}) {
 
 function fill(dlg, m) {
   $('.bat-nom', dlg).textContent = m.nom;
-  $('.bat-ambiance', dlg).textContent = m.quoi;
+  $('.bat-ligne', dlg).textContent = m.ligne;
   dlg.dataset.bati = String(m.bati);
   const art = dlg._thumb ? dlg._thumb(m.id) : '';
   const th = $('.bat-thumb', dlg);
@@ -499,12 +517,21 @@ function fill(dlg, m) {
   // le repli reste ouvert, et le focus sur lui, d'une mise à jour à l'autre
   const repli = $('.repli', body);
   const ouvert = !!repli?.open, surRepli = !!repli?.contains(document.activeElement);
+  // de même la bande du quartier (lot W), le focus sur son bouton s'il y était
+  const bande = $('.qrt-bande', body);
+  const bandeOuverte = !!bande?.open, surBande = !!bande?.contains(document.activeElement);
+  const surMonter = surBande && !!document.activeElement.closest('.bande-go');
   const choix = choixEtal(dlg, m);
   setHtml(body, bodyHtml(m, choix?.id));
   const r = $('.repli', body);
   if (r && (ouvert || surRepli)) {
     r.open = ouvert;
     if (surRepli) $('summary', r).focus();
+  }
+  const b = $('.qrt-bande', body);
+  if (b && (bandeOuverte || surBande)) {
+    b.open = bandeOuverte;
+    if (surBande) ((surMonter && b.open && $('.bande-go', b)) || $('summary', b)).focus();
   }
   if (offre && !body.contains(document.activeElement)) $(`input[name="etal-offre"][value="${offre}"]`, body)?.focus();
   if (degat && !body.contains(document.activeElement)) ($('.degat-go', body) || $('.degat-fait', body))?.focus();

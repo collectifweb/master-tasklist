@@ -382,5 +382,10 @@ async function ouvrir(newPage, srv, opts = {}, ctx = {}, time = SAMEDI) {
         sE.stop();
       }
     }
-  }, { tasks: TASKS, game: (core) => village(core), sandbox: true });
+  }, {
+    tasks: TASKS, game: (core) => village(core), sandbox: true,
+    // le repas de la semaine déjà servi (lot W) : sinon, une fois la commande livrée, « Repas de la semaine à servir »
+    // prend la case « Cette semaine », et c'est la commande livrée que ce scénario regarde
+    ledger: (core) => { const lundi = core.weekStart(ymd(0)); return [{ key: `repas:${lundi}`, at: `${ymd(-1)}T15:00:00.000Z`, day: ymd(-1), type: 'repas', semaine: lundi, pe: 0, energy: 15, materials: 0 }]; },
+  });
 })();

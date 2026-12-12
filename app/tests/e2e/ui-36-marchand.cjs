@@ -243,7 +243,7 @@ const res = (g) => JSON.stringify(g.resources);
     R.check('clavier : Espace choisit la tuile, la barre la montre', !!await L.waitFor(async () => (await comptoir(page)).barre?.offre === 'nourriture-energie', 2000));
     let tabs = 0;
     while (tabs < 4 && !await page.evaluate(() => !!document.activeElement?.closest('.etal-go'))) { await page.keyboard.press('Tab'); tabs++; }
-    R.check('clavier : « Échanger » à deux Tab au plus de la tuile (le repli « Comment ça marche » entre les deux)', tabs <= 2 && await page.evaluate(() => !!document.activeElement?.closest('.etal-go')), String(tabs));
+    R.check('clavier : « Échanger » à trois Tab au plus de la tuile (le repli « Comment ça marche » et le niveau du quartier, lot W, entre les deux)', tabs <= 3 && await page.evaluate(() => !!document.activeElement?.closest('.etal-go')), String(tabs));
     await page.keyboard.press('Enter');
     R.check('clavier : l’échange Nourriture → Énergie arrive au serveur', !!await L.waitFor(() => srv.game().resources.food === g1b.resources.food - 10 && srv.game().resources.energy === g1b.resources.energy + 10, 5000), res(srv.game()));
     const focus = await L.waitFor(() => page.evaluate(() => { const a = document.activeElement; return a?.classList.contains('etal-fait') ? { cls: a.className, offre: a.closest('.etal-barre')?.dataset.offre } : null; }), 2000)

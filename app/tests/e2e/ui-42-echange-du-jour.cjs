@@ -197,7 +197,7 @@ const r1 = (x) => Math.round(x * 10) / 10;
     R.check('clavier : Espace choisit la tuile du jour', !!await L.waitFor(async () => (await comptoir(page)).barre?.offre === JOUR, 2000));
     let tabs = 0;
     while (tabs < 4 && !await page.evaluate(() => !!document.activeElement?.closest('.etal-go'))) { await page.keyboard.press('Tab'); tabs++; }
-    R.check('clavier : Tab mène à « Échanger » (deux au plus)', tabs <= 2, String(tabs));
+    R.check('clavier : Tab mène à « Échanger » (trois au plus : le repli et le niveau du quartier, lot W, entre les deux)', tabs <= 3 && await page.evaluate(() => !!document.activeElement?.closest('.etal-go')), String(tabs));
     await page.keyboard.press('Enter');
     const g4 = await L.waitFor(() => { const g = srv.game(); return g.echangeDuJour === DIM ? g : null; }, 5000);
     R.check('clavier : l’échange du dimanche arrive au serveur (−20 Matériaux, +10 Énergie)', !!g4 && r1(g4.resources.materials - gC.resources.materials) === -20 && r1(g4.resources.energy - gC.resources.energy) === 10, `${res(gC)} → ${g4 && res(g4)}`);

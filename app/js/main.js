@@ -480,6 +480,7 @@ function onBulle(info) {
   if (spent.key === key && Date.now() - spent.at < SPEND_AGAIN_MS) return;
   spent = { key, at: Date.now() };
   if (info.bulle === 'escale') { openTravauxSheet('phare'); return; } // les plaisanciers au phare (lot Y)
+  if (info.bulle === 'repas') { openQuartierSheet('place'); return; } // le repas de la semaine : il dépense, la fiche décide (lot W)
   const m = info.bulle === 'recolte' && store.view ? batimentModel(ctx(), info.id) : null;
   if (!m || m.etat.kind !== 'mure' || m.etat.note || m.raison || (m.degat && !m.degat.fini)) { openBatimentSheet(info.id); return; }
   cueillette = info.id;
@@ -653,6 +654,7 @@ document.addEventListener('click', (e) => {
       const quai = store.view && batimentsDuVillage(store.view.game).find((b) => b.type === 'quai');
       return quai && openBatimentSheet(quai.id);
     }
+    case 'repas-go': // « Cette semaine », le repas à servir (lot W) : il se sert depuis la fiche de la Place
     case 'sucres-go': { // « Cette saison », au temps des sucres (lot N) : la partie se fait depuis la fiche de la Place
       bandeau.toggle(false);
       if (target.checkVisibility?.() === false) $('.bandeau-more')?.focus();
@@ -800,7 +802,8 @@ document.addEventListener('click', (e) => {
     case 'qrt-monter': {
       if (spendBlocked(e, target, action)) return;
       // achat impossible : la raison est écrite dans la fiche ; on la redit au lecteur d'écran
-      if (disabled(target)) return announce.say(($('#qrt-raison') || target).textContent.trim());
+      // (fiche du quartier, #qrt-raison, ou bande d'une fiche de bâtiment, #bande-raison, lot W : celle que le bouton nomme)
+      if (disabled(target)) return announce.say((document.getElementById(target.getAttribute('aria-describedby')) || target).textContent.trim());
       markSpent(action, target);
       const r = run('monterQuartier', { quartier: target.dataset.quartier, niveau: Number(target.dataset.niveau) });
       // la fiche se range (lot L), et les feuilles sous elle, de la plus haute à la plus basse (chacune rend le focus à ce

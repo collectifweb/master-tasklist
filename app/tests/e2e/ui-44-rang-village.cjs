@@ -26,8 +26,8 @@ const fiche = (page) => page.evaluate(() => {
   const b = d.querySelector('[data-action="bat-geste"]');
   return {
     open: d.open && !d.classList.contains('is-closing'), id: d.dataset.batId || '', nom: s(d.querySelector('.bat-nom')?.textContent),
-    // l'ambiance sous le nom ; la règle (en tête à bâtir, sinon dans le repli) ; la phrase d'état (lot L)
-    values: [s(d.querySelector('.bat-ambiance')?.textContent), s((d.querySelector('.bat-etat[data-etat="apercu"] .bat-etat-texte') || d.querySelector('.repli > p'))?.textContent), s(d.querySelector('#bat-now')?.textContent)],
+    // le quartier sous le nom (lot W) ; la règle (en tête à bâtir, sinon dans le repli, après l'ambiance) ; la phrase d'état (lot L)
+    values: [s(d.querySelector('.bat-ligne')?.textContent), s((d.querySelector('.bat-etat[data-etat="apercu"] .bat-etat-texte') || d.querySelector('.repli > p:nth-of-type(2)'))?.textContent), s(d.querySelector('#bat-now')?.textContent)],
     raison: s(d.querySelector('#bat-raison')?.textContent),
     geste: b ? { label: s(b.textContent), off: b.getAttribute('aria-disabled') === 'true', h: Math.round(b.getBoundingClientRect().height) } : null,
   };

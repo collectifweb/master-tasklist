@@ -17,6 +17,7 @@ import { saisonDe } from '../core/objectifs.js';
 import { etatOuvrage, OUVRAGE_IDS } from '../core/travaux.js';
 import { etatDecors } from '../core/decors.js';
 import { etatEscales, refusAccueillirEscale } from '../core/escales.js';
+import { refusServirRepas } from '../core/nourriture.js';
 import { CRATE_SPOTS, ANCHOR_OBJECT, SECTOR_LANDMARK, EMPLACEMENTS, TEMPETE_BORD } from './layout.js';
 
 export const MAX_CRATES = CRATE_SPOTS.length;
@@ -157,8 +158,10 @@ export function deriveView(game, tasks = [], { now, anchors, ledger } = {}) {
   const esc = etatEscales(g, reg, now ?? new Date());
   if (esc.debout) Object.assign(travaux.phare, { allume: esc.allume, escale: esc.escale === 'attend' });
   const escale = esc.escale === 'attend' ? { bulle: !refusAccueillirEscale(g, reg, {}, now ?? new Date()) } : null;
+  // le repas de la semaine (lot W) : une bulle sur la Place tant qu'il peut être servi (rien ne l'empêche)
+  const repas = refusServirRepas(g, reg, {}, now ?? new Date()) ? null : { bulle: true };
   // décors posés par le joueur (lot K), dans l'ordre des coins ; les coins libres servent au mode de pose
   const d = etatDecors(g);
   const decors = { poses: Object.entries(d.poses).map(([coin, decor]) => ({ coin, decor })), libres: d.libres };
-  return { today, sectors, crates, reflets, refletAnchors, batiments, imprevus, fetes, neige: isSnowSeason(today), tempete, avis, bandes: bandesGagnees(g.habitants), travaux, decors, escale };
+  return { today, sectors, crates, reflets, refletAnchors, batiments, imprevus, fetes, neige: isSnowSeason(today), tempete, avis, bandes: bandesGagnees(g.habitants), travaux, decors, escale, repas };
 }

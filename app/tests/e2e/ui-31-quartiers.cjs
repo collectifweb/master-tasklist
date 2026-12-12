@@ -39,7 +39,7 @@ const fiche = (page) => page.evaluate(() => {
       const c = d.querySelector('.qrt-compare');
       if (!c) return null;
       const vals = [...c.querySelectorAll('.qrt-val b')].map((x) => sp(x.textContent));
-      return { label: sp(c.querySelector('.qrt-compare-t').textContent), avant: vals[0], apres: vals[1] ?? null, ecart: sp(c.querySelector('.qrt-ecart')?.textContent) || null,
+      return { label: sp(c.querySelector('.qrt-compare-t').textContent), avant: vals[0], apres: vals[1] ?? null, ecart: c.querySelector('.qrt-ecart') ? 'présent' : null,
         legendes: [...c.querySelectorAll('.qrt-legende')].map((x) => sp(x.textContent)).join(' | '), sr: sp(c.querySelector('.sr-only').textContent), muet: c.querySelector('.qrt-compare-row').getAttribute('aria-hidden') === 'true' };
     })(),
     // « permis 1 plein, energie 80 plein… » ; une pastille qui manque : « permis 3 pointillés il manque 3 »
@@ -125,7 +125,7 @@ L.runScenario('31. Niveaux de quartier : fiche, achat par permis, catalogue et c
   let f = await fiche(page);
   R.check('toucher la plaque ouvre la fiche des Champs', f.open && f.quartier === 'champs' && f.titre === 'Champs', JSON.stringify(f));
   R.check('en-tête : « Quartier · niveau 0 »', f.ligne === 'Quartier · niveau 0', f.ligne);
-  R.check('l’avant et l’après : « Nourriture par récolte du potager », 4 → 5, « +1 », légendes « maintenant » et « niveau 1 »', f.compare && f.compare.label === 'Nourriture par récolte du potager' && f.compare.avant === '4' && f.compare.apres === '5' && f.compare.ecart === '+1' && f.compare.legendes === 'maintenant | niveau 1', JSON.stringify(f.compare));
+  R.check('l’avant et l’après : « Nourriture par récolte du potager », 4 → 5, sans pastille d’écart (lot W), légendes « maintenant » et « niveau 1 »', f.compare && f.compare.label === 'Nourriture par récolte du potager' && f.compare.avant === '4' && f.compare.apres === '5' && f.compare.ecart === null && f.compare.legendes === 'maintenant | niveau 1', JSON.stringify(f.compare));
   R.check('… dessin muet, phrase lue « Maintenant : 4 Nourriture par récolte du potager. Niveau 1 : 5 … »', f.compare.muet && f.compare.sr === 'Maintenant : 4 Nourriture par récolte du potager. Niveau 1 : 5 Nourriture par récolte du potager.', f.compare.sr);
   R.check('prix en pastilles : permis 1, Énergie 80, Matériaux 60, aucune en pointillés ; phrase lue « Prix : 1 permis, 80 Énergie et 60 Matériaux. »', f.pastilles === 'permis 1 plein, energie 80 plein, materiaux 60 plein' && f.prix === 'Prix : 1 permis, 80 Énergie et 60 Matériaux.', JSON.stringify({ p: f.pastilles, prix: f.prix }));
   R.check('plus de permis en main dans la fiche (la tuile « Permis » les dit)', !f.permis);
@@ -312,7 +312,7 @@ L.runScenario('31. Niveaux de quartier : fiche, achat par permis, catalogue et c
   await L.waitFor(() => page.evaluate(() => document.getElementById('dlg-quartier').open), 2000);
   await page.waitForTimeout(450);
   f = await fiche(page);
-  R.check('Entrée : fiche de la Mairie posée sur la carte en liste, 18 → 15, « −3 », « moins cher »', f.open && f.quartier === 'mairie' && f.pile.join() === 'dlg-plan,dlg-quartier' && f.compare.avant === '18' && f.compare.apres === '15' && f.compare.ecart === '\u22123' && f.compare.legendes === 'maintenant | niveau 1 | moins cher', JSON.stringify({ q: f.quartier, pile: f.pile, compare: f.compare }));
+  R.check('Entrée : fiche de la Mairie posée sur la carte en liste, 18 → 15, « niveau 1 · moins cher »', f.open && f.quartier === 'mairie' && f.pile.join() === 'dlg-plan,dlg-quartier' && f.compare.avant === '18' && f.compare.apres === '15' && f.compare.ecart === null && f.compare.legendes === 'maintenant | niveau 1 · moins cher', JSON.stringify({ q: f.quartier, pile: f.pile, compare: f.compare }));
   await shot(page, '31-plan-fiche');
   await page.keyboard.press('Escape');
   await closed(page, 'dlg-quartier');

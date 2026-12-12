@@ -809,11 +809,6 @@
   gap: 2px var(--sp-2);
   margin-bottom: var(--sp-3);
 }
-.etal-sous {
-  margin: 0;
-  font-size: var(--text-14);
-  color: var(--text-soft);
-}
 .etal-reserve {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1275,7 +1270,7 @@
   font-size: var(--text-14);
   color: var(--text-soft);
 }
-/* L'avant et l'après d'un niveau (lot L) : « 4 → 5 » en gros, l'écart en pastille sauge, les légendes dessous */
+/* L'avant et l'après d'un niveau (lot L) : « 4 → 5 » en gros, les légendes dessous (plus de pastille d'écart, lot W) */
 .qrt-compare {
   display: grid;
   gap: var(--sp-2);
@@ -1292,7 +1287,7 @@
 }
 .qrt-compare-row {
   display: grid;
-  grid-template-columns: auto auto auto 1fr;
+  grid-template-columns: auto auto 1fr;
   align-items: center;
   gap: 2px var(--sp-3);
 }
@@ -1314,21 +1309,83 @@
 .qrt-val--apres b { font-size: 2.875rem; font-weight: var(--w-heavy); }
 .qrt-val--apres .icon { width: 28px; height: 28px; }
 .qrt-fleche { width: 28px; height: 28px; color: var(--c-sage); }
-.qrt-ecart {
-  justify-self: end;
-  padding: 6px 12px;
-  border-radius: var(--r-pill);
-  background: var(--c-sage-wash);
-  color: var(--c-sage-deep);
-  font-family: var(--font-num);
-  font-size: var(--text-18);
-  font-weight: var(--w-heavy);
-  white-space: nowrap;
-}
 .qrt-legende { font-size: 0.8125rem; color: var(--text-muted); }
 .qrt-legende--apres { font-weight: var(--w-bold); color: var(--c-sage-deep); }
-.qrt-legende--sens { justify-self: end; font-weight: var(--w-bold); color: var(--c-sage-deep); }
 .qrt-note { margin: 0; font-size: var(--text-14); color: var(--text-soft); }
+/* Le niveau du quartier au pied de la fiche d'un bâtiment (lot W) : un repli sous un filet, comme l'étal. Son résumé se
+   touche en entier (44 px au moins) : le picto du quartier dans un rond de lavis sauge (le rond clair de la carte), et à
+   son coin la marque des plaques (chevron en papier sur sauge profonde, cerclé de papier) quand on a de quoi monter ;
+   « Niveau 2 du quartier » en gras sauge profonde, ce qu'il fait dessous en encre douce, puis le chevron du repli. Déplié : l'avant et l'après, le prix
+   et « Monter au niveau 2 » en bouton secondaire : le geste du bâtiment reste le seul principal. */
+.qrt-bande {
+  padding-top: var(--sp-3);
+  border-top: 1px solid var(--c-line);
+}
+.qrt-bande > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: var(--target);
+  margin: 0 calc(-1 * var(--sp-2));
+  padding: var(--sp-1) var(--sp-2);
+  border-radius: var(--r-md);
+  list-style: none;
+  cursor: pointer;
+}
+.qrt-bande > summary::-webkit-details-marker { display: none; }
+.qrt-bande > summary:focus { outline: none; }
+.qrt-bande > summary:focus-visible { outline: 3px solid var(--c-focus); outline-offset: 2px; }
+@media (hover: hover) {
+  .qrt-bande > summary:hover .qrt-bande-t { text-decoration: underline; text-underline-offset: 3px; }
+}
+.qrt-bande-picto {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--c-sage-wash);
+  color: var(--c-sage-deep);
+}
+.qrt-bande-picto .icon { width: 24px; height: 24px; }
+.qrt-bande-texte {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.qrt-bande-t { font-size: var(--text-15); font-weight: var(--w-bold); color: var(--c-sage-deep); }
+.qrt-bande-effet { font-size: var(--text-14); color: var(--text-soft); }
+.qrt-bande-pret {
+  position: absolute;
+  top: -6px;
+  right: -8px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  box-sizing: border-box;
+  border: 2px solid var(--c-paper);
+  border-radius: 50%;
+  background: var(--c-sage-deep);
+  color: var(--c-paper);
+}
+.qrt-bande-pret .icon { width: 12px; height: 12px; }
+.qrt-bande-chevron {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--c-sage-deep);
+  transition: transform var(--t-short) var(--ease-out);
+}
+.qrt-bande[open] .qrt-bande-chevron { transform: rotate(180deg); }
+.qrt-bande-corps {
+  display: grid;
+  gap: var(--sp-4);
+  padding-top: var(--sp-3);
+}
 
 /* Fiche du phare (lot O) : ce que c'est, puis l'avant et l'après de la prochaine étape en dessins, à la même échelle ;
    pendant les travaux, le chantier et ses jours en crans. Les quatre étapes nommées dessous, cochées une fois finies. */

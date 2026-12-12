@@ -216,7 +216,7 @@ Taux validés par Alex le 6 octobre, après une simulation (`tests/core/simulati
 
 **L'échange du jour, tel qu'il est construit** (lot T, 8 octobre 2026, décisions d'Alex) :
 - en plus de ses quatre offres de la semaine, le marchand rachète chaque jour 20 Matériaux contre 10 Énergie, une fois par jour de jeu (le jour change à 4 h). Laisser passer un jour ne fait rien perdre, et rien ne s'accumule ;
-- il ne rachète que le surplus : il laisse toujours 150 Matériaux au village pour les chantiers, il en faut donc au moins 170. En dessous, la ligne reste visible avec un cadenas et sa raison (« Il manque N Matériaux. Le marchand en laisse toujours 150 au village pour les chantiers. ») ;
+- il ne rachète que le surplus : il laisse toujours 150 Matériaux au village pour les chantiers, il en faut donc au moins 170. En dessous, la ligne reste visible avec un cadenas et sa raison, qui écrit le seuil depuis le lot W (12 décembre 2026 : « Il manque 1 Matériau » se lisait comme une erreur) : « Tu as 169 Matériaux, il en faut 170 : tu en gardes toujours 150 pour les chantiers. » ;
 - il paie moins que l'offre de la semaine dans le même sens (15 Matériaux contre 15 Énergie), qui garde son intérêt. Aucun aller-retour ne rapporte : il vend 1 Matériau 2 Énergie et le rachète une demi-Énergie ;
 - ni permis, ni tâche touchée, ni entrée au registre des gains ;
 - à l'écran : dans le comptoir, sous les offres de la semaine, une phrase (« Chaque jour, il rachète aussi tes Matériaux en trop. ») puis la ligne « 20 Matériaux → 10 Énergie » et « Échanger » ; l'échange fait, « ✓ Fait aujourd'hui » jusqu'au lendemain, 4 h.

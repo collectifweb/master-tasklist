@@ -1,4 +1,5 @@
-// 26. Fiches des bâtiments : un vrai toucher sur la carte ouvre la fiche ; sous le nom, la ligne d'ambiance ; à bâtir, ce
+// 26. Fiches des bâtiments : un vrai toucher sur la carte ouvre la fiche ; sous le nom, le quartier et son niveau (lot W ;
+// la ligne d'ambiance ouvre le repli) ; à bâtir, ce
 // que ça fera, puis le prix en pastilles (lot L) ; un geste verrouillé reste visible, à plat, avec sa raison écrite et un cadenas, et l'activer
 // ne fait que redire la raison ; cibles de 44 px ; au clavier, « Carte en liste » mène à la même fiche et le geste se
 // fait avec Entrée ; la liste montre l'état de chaque emplacement. Titres fictifs.
@@ -18,9 +19,10 @@ const sheetInfo = (page) => page.evaluate(() => {
   const th = d.querySelector('.bat-thumb');
   return {
     open: d.open && !d.classList.contains('is-closing'), id: d.dataset.batId || '', nom: txt(d.querySelector('.bat-nom')),
-    ambiance: txt(d.querySelector('.bat-ambiance')), apercu: txt(d.querySelector('.bat-etat[data-etat="apercu"] .bat-etat-texte')),
+    ligne: txt(d.querySelector('.bat-ligne')), ambiance: txt(d.querySelector('.repli > p')), apercu: txt(d.querySelector('.bat-etat[data-etat="apercu"] .bat-etat-texte')),
     now: txt(d.querySelector('#bat-now')), nowLu: !!d.querySelector('#bat-now.sr-only'), anciennes: d.querySelectorAll('.help-line').length,
-    pastilles: [...d.querySelectorAll('.qrt-pastilles .pastille')].map((p) => `${p.dataset.res} ${txt(p)}${p.hasAttribute('data-manque') ? ' manque' : ''}`).join(', '),
+    // le prix du bâtiment, pas celui du niveau du quartier, replié au pied (lot W)
+    pastilles: [...d.querySelectorAll('.qrt-pastilles .pastille')].filter((p) => !p.closest('.qrt-bande')).map((p) => `${p.dataset.res} ${txt(p)}${p.hasAttribute('data-manque') ? ' manque' : ''}`).join(', '),
     raison: txt(d.querySelector('#bat-raison')), cadenas: !!d.querySelector('#bat-raison use[href$="#i-lock"]'),
     geste: b ? { label: txt(b), off: b.getAttribute('aria-disabled') === 'true', desc: b.getAttribute('aria-describedby'), cadenas: !!b.querySelector('use[href$="#i-lock"]'), box: box(b) } : null,
     fermer: box(d.querySelector('[data-close]')),
@@ -61,7 +63,7 @@ L.runScenario('26. fiches des bâtiments : ambiance, prix en pastilles, verrou, 
   const s = await L.waitFor(async () => { const x = await sheetInfo(page); return x.open ? x : null; }, 3000);
   R.check('le toucher ouvre sa fiche', s && s.id === 'grenier-1' && s.nom === 'Emplacement du grenier', JSON.stringify(s));
   if (!s) return;
-  R.check('sous le nom, la ligne d’ambiance ; plus les trois lignes d’aide', s.ambiance === 'Un grand terrain plat, piqueté pour un grenier.' && s.anciennes === 0, JSON.stringify([s.ambiance, s.anciennes]));
+  R.check('sous le nom, le quartier où il est posé et son niveau ; l’ambiance en tête du repli ; plus les trois lignes d’aide', s.ligne === 'Mairie · niveau 0' && s.ambiance === 'Un grand terrain plat, piqueté pour un grenier.' && s.anciennes === 0, JSON.stringify([s.ligne, s.ambiance, s.anciennes]));
   R.check('en tête, ce que ça fera : le stockage en plus', s.apercu === 'Garde 40 Nourriture de plus en réserve.', s.apercu);
   R.check('le prix en pastilles (30 Matériaux, en pointillés s’il en manque), dit par la phrase lue', s.pastilles === `materiaux 30${g0.resources.materials < 30 ? ' manque' : ''}` && s.now === 'Coûte 30 Matériaux.' && s.nowLu, JSON.stringify([s.pastilles, s.now, s.nowLu]));
   R.check('la raison du verrou reste écrite, avec un cadenas (elle ne dit pas un manque)', s.raison === 'Hameau : encore 3 habitants.' && s.cadenas, JSON.stringify([s.raison, s.cadenas]));
