@@ -2371,6 +2371,9 @@ Ordre changé en route : le cœur (O2) avant la mesure (O1), pour que la simulat
 
 ## Les bulles de récolte qui couvrent les voisins (accord d'Alex du 24 décembre 2026 : chercher et montrer)
 
-- [ ] Chercher, avec /impeccable, une place des bulles de récolte qui ne couvre plus les bâtiments voisins.
-- [ ] La mesurer aux trois largeurs (zones de toucher, cultures mûres un mercredi de juillet, comme le diagnostic du scénario 50).
-- [ ] Montrer les captures à Alex. Rien ne change dans le jeu ni ne part en ligne sans son accord.
+- [x] Chercher, avec /impeccable, une place des bulles de récolte qui ne couvre plus les bâtiments voisins.
+  *Essai dans une copie à part du dépôt (rien de changé dans le jeu). Chaque bulle prend la première de trois places qui ne couvre ni un autre bâtiment (une caisse, le phare) ni une bulle déjà posée : au-dessus (2 points sur 64 tolérés), à droite, à gauche. Sa queue pointe toujours le bâtiment ; de côté, la bulle fait 56 × 48. Les repères fixes (clôtures, lanternes, établi, glacière) n'ouvrent que la fiche du quartier, que sa plaque ouvre aussi : ils ne font que départager deux places. La place ne dépend que du contenu, pas du défilement. La flèche au bord de côté prend la hauteur libre la plus proche (160 px au plus) où elle ne couvre ni un bâtiment ni une bulle qu'elle ne compte pas.*
+- [x] La mesurer aux trois largeurs (zones de toucher, cultures mûres un mercredi de juillet, comme le diagnostic du scénario 50).
+  *Part de la zone de toucher encore atteinte, avant → après. À 390 px : parcelle 1 de 10 à 91 % (le reste à la flèche au bord), atelier de 48 à 83 %. À 834 px : parcelle 1 de 28 à 81 %, parcelle 2 de 76 à 89 %, atelier de 48 à 83 %. À 1280 px : parcelle 1 de 42 à 81 %, parcelle 2 de 81 à 89 %, atelier de 53 à 83 %. Ce qui manque après vient des dessins voisins eux-mêmes (la serre 1 devant l'atelier, la parcelle 2 devant la parcelle 1), déjà là sans bulle, ou de la propre bulle de la parcelle. Seule bulle sur un autre bâtiment : celle de la serre 2 à 1280 px, 2 points sur 196 du chalet 2 (1 %), dans la tolérance. Onze scénarios qui touchent aux bulles, aux flèches ou aux plaques (12, 30, 31, 43, 44, 45, 49, 50, 52, 53, 54) réussis sur la copie d'essai, 1 167 vérifications.*
+- [x] Montrer les captures à Alex (planche avant/après, 24 décembre vers 9 h 45). Rien ne change dans le jeu ni ne part en ligne sans son accord.
+- [ ] Sur son accord : reporter l'essai dans le dépôt, `sw.js` à la version suivante, `DESIGN.md` (bulles de la carte), série complète des scénarios.
