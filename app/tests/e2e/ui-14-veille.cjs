@@ -6,8 +6,24 @@ const TASKS = [
   { id: 'v1', task: 'Changer une ampoule', domain: 'Maison', difficulty: 3, length: 2, priority: 10, status: 'todo', created: day(-1) },
   { id: 'v2', task: 'Ratisser les feuilles', domain: 'Terrain', difficulty: 3, length: 3, priority: 4, status: 'todo', created: day(-3) },
 ];
+// Au moment où la fin de visite s'ouvre : les gestes encore en attente d'envoi dans la file de l'appareil (sans les gestes
+// de tenue de la partie, que l'app ne compte pas non plus, js/store.js). Le titre se choisit à cet instant : sur une
+// machine chargée, l'écriture de la dernière quête peut ne pas être revenue, et « À demain » est alors le bon titre.
+const ATTENTE = () => {
+  const tenue = new Set(['openApp', 'advanceTime', 'markLetterShown', 'migrateGame', 'voirAccueil']);
+  document.addEventListener('DOMContentLoaded', () => {
+    const d = document.getElementById('dlg-veille');
+    new MutationObserver(() => {
+      if (!d.open || window.__attente !== undefined) return;
+      let q = [];
+      try { q = JSON.parse(localStorage.getItem('oree.queue.v2') || '[]'); } catch {}
+      window.__attente = q.filter((e) => !tenue.has(e.name)).length;
+    }).observe(d, { attributes: true, attributeFilter: ['open'] });
+  });
+};
 L.runScenario('14. Tout est enregistré, à demain : fin de visite', async ({ R, srv, newPage, size }) => {
-  const { page } = await newPage();
+  const { page, context } = await newPage();
+  await context.addInitScript(ATTENTE);
   await page.goto(srv.url);
   await L.ready(page);
   await L.openPanel(page);
@@ -22,7 +38,9 @@ L.runScenario('14. Tout est enregistré, à demain : fin de visite', async ({ R,
   await page.waitForTimeout(600);
   const title = (await page.textContent('#veille-t')).trim();
   const online = await page.evaluate(() => !document.querySelector('#sync:not([hidden])[data-sync="offline"], #sync:not([hidden])[data-sync="error"]'));
-  R.check('le titre est « Tout est enregistré, à demain » (serveur joignable)', title === 'Tout est enregistré, à demain', title);
+  const attente = await page.evaluate(() => window.__attente);
+  R.check(`le titre est « ${attente ? 'À demain' : 'Tout est enregistré, à demain'} » (serveur joignable, ${attente} geste${attente > 1 ? 's' : ''} en attente à l’ouverture)`,
+    typeof attente === 'number' && title === (attente ? 'À demain' : 'Tout est enregistré, à demain'), title);
   R.check('« Tout est enregistré » n’apparaît que si c’est vrai', !/Tout est enregistré/.test(title) || online);
   const txt = await page.textContent('#dlg-veille');
   R.check('sans quête, elle le dit sans reproche', /Rien ne presse/.test(txt));
