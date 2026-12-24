@@ -56,12 +56,7 @@ Autour du jeu : la vidéo de présentation de 40 secondes (11 octobre, `docs/cap
 
 ## En cours ou en attente
 
-- Les retours d’Alex du 12 décembre sont en ligne (2.22). Sur son téléphone Android, Alex a vu le clavier proposer des mots dans le champ d’une tâche.
-- Sur les retours de jeu d’Alex du 23 octobre, tout est en ligne : les plaques et l’éolienne (2.17), l’étal et le panneau caché (2.18), puis le fil de lumière de nouveau visible sur téléphone (2.18.1).
-- La ronde d’ajustements du dessin de l’île, notée par Alex le 28 octobre, est en ligne : les routes (2.20).
-- L’installation d’une amie : le défaut de l’iPhone a disparu chez elle (elle l’a confirmé le 12 octobre), et le bouton « Mettre à jour » a marché chez son hébergeur, d’après Alex le 24 décembre. C’est le premier vrai hébergeur où il sert.
-- Le nom du jeu : « L’Orée », définitif depuis le 24 décembre. La vidéo de présentation finit maintenant sur ce nom ; la revue d’octobre dit encore « Quêtes du foyer » (`PRODUCT.md`).
-- La vérification ouverte depuis le 5 octobre est faite : le 24 décembre, deux tâches ajoutées par Hermes ont paru aussitôt dans l’app, d’après Alex.
+Rien pour l’instant.
 
 ## À venir
 
