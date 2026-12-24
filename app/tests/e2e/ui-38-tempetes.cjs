@@ -287,11 +287,19 @@ const at = (day, h = 15) => new Date(`${day}T${String(h).padStart(2, '0')}:00:00
       await L.waitFor(async () => { const x = await fiche(p3); return x.open && x.id === CIBLE; }, 4000);
       await p3.waitForTimeout(700);
       const gR = srvB.game();
+      const prodE = () => srvB.ledger().filter((e) => e.type === 'prod' && e.batiment === 'eolienne' && e.day === J);
+      const prod0 = prodE().length;
       await L.said(p3, true);
       await p3.focus('#dlg-batiment .degat-go');
       await p3.keyboard.press('Enter');
       const dR = await L.waitFor(() => { const x = (srvB.game().degats || []).find((y) => y.id === `neige:${J}`); return x?.fin ? x : null; }, 5000);
-      R.check('second appareil : déneigé, 2 Énergie', dR?.par === 'paiement' && Math.round((gR.resources.energy - srvB.game().resources.energy) * 10) / 10 === 2, `${res(gR)} → ${res(srvB.game())}`);
+      // l'éolienne déneigée en payant tourne aussitôt (imprevus.js, `reparer`) : sa part du jour s'ajoute au prix payé.
+      // Le bâtiment enseveli dépend de la date de la tempête, donc du jour où le scénario tourne.
+      const partE = CIBLE.startsWith('eolienne') ? core.EOLIENNE_ENERGIE : 0;
+      if (partE) await L.waitFor(() => prodE().length > prod0, 3000); // le registre s'écrit après l'état du jeu
+      R.check(`second appareil : déneigé, 2 Énergie${partE ? `, puis l’éolienne donne ses ${partE}` : ''}`, dR?.par === 'paiement'
+        && Math.round((srvB.game().resources.energy - gR.resources.energy) * 10) / 10 === partE - 2
+        && prodE().length - prod0 === (partE ? 1 : 0) && (!partE || prodE().at(-1).energy === partE), `${res(gR)} → ${res(srvB.game())} ${JSON.stringify(prodE())}`);
       R.check('second appareil : « Bâtiment déneigé, pour 2 Énergie. » est lu', (await dits(p3)).some((x) => x.startsWith('Bâtiment déneigé, pour 2 Énergie.')), JSON.stringify(await dits(p3)));
       const motD = await L.waitFor(async () => { const m = sp(await bulle(p3)); return variantes('tempete.deneige').includes(m) ? m : null; }, 6000);
       R.check('second appareil : Fanal le salue (« tempete.deneige »)', !!motD, String(await bulle(p3)));
