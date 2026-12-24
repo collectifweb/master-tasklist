@@ -819,7 +819,8 @@ export function createWorld(container, options = {}) {
   // de l'un à l'autre. La caméra ne s'éloigne pas sous l'échelle proche : plus loin, deux repères voisins se chevauchent.
   // onAnnuler({ commande }) : commande, la pose cède la place à une autre commande de la carte (rien à rouvrir).
   function coinPoint(coin) { const { r, c } = COINS_ILE[coin]; return P(c + 0.5, r + 0.5); }
-  function minScale(lv) { return pose ? Math.max(lv[0], Math.min(NEAR_SCALE, lv[lv.length - 1])) : lv[0]; }
+  // en pose, les coins sont tous sur l'île d'origine : pas plus loin qu'elle entière (fit0), ni que l'échelle proche
+  function minScale(lv) { return pose ? Math.max(lv[0], camera.fit0, Math.min(NEAR_SCALE, lv[lv.length - 1])) : lv[0]; }
   function syncPose() {
     if (!pose) return;
     const libres = (shown?.decors?.libres || []).filter((c) => COINS_ILE[c]);
