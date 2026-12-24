@@ -58,7 +58,7 @@ Tu relances un petit village du Nord québécois, au bord d'un lac. Chaque vraie
 
 Le prochain rang est toujours affiché avec ce qui manque, par exemple : « Hameau : encore 2 habitants. »
 
-Chaque rang transforme l'île dès qu'il est atteint (décision 53, 24 décembre 2026, à venir) : au Bourg, la forêt recule tout autour ; à la Ville, des maisons à étages et des rues, une gare et un train, un pont vers une île voisine.
+Chaque rang transforme l'île dès qu'il est atteint (décision 53, 24 décembre 2026) : au Village, la forêt recule du côté des Champs (une bande de terre et une petite érablière) ; au Bourg, elle recule tout autour, l'île passe de 12 × 12 à 22 × 21 cases, le village d'origine au milieu, une route en fait le tour, le quai et le phare suivent le rivage, et les piquets des bâtiments du Bourg attendent sur la terre gagnée (étape 1, sur la branche de travail depuis le 24 décembre, pas encore en ligne) ; à la Ville, des maisons à étages et des rues, une gare et un train, un pont vers une île voisine (à venir). Une partie qui avait déjà ce rang voit la forêt reculer une fois sur chaque appareil.
 
 La bande du Hameau (lot F, 8 octobre 2026) : quand le village atteint 3 habitants, la forêt du fond recule. L'île gagne deux cases de profondeur sur les deux tiers de son bord du fond, côté Garage et Mairie, sans changer de taille à l'écran. La lisière est replantée au nouveau bord, quelques souches restent sur la terre gagnée. Elle arrive vide et attend les bâtiments du rang Village (décision 38). Rien n'est écrit dans la partie : elle se lit dans le nombre d'habitants, qui ne baisse jamais, et ne repart donc pas.
 
