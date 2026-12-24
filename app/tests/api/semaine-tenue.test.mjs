@@ -4,9 +4,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer, fmt } from './helpers.mjs';
-import { completeQuest, migrateState, hydrateLedger, addDays, SEMAINE_TENUE } from '../../core/index.js';
+import { completeQuest, migrateState, hydrateLedger, addDays, gameDay, weekStart, SEMAINE_TENUE } from '../../core/index.js';
 
-const LUNDI = '2026-10-05';
+// le lundi d'il y a trois semaines : une lecture ne renvoie que les entrées des 60 derniers jours (LEDGER_DAYS), et
+// c'est d'elles que le client déduit les jours travaillés
+const LUNDI = weekStart(addDays(gameDay(new Date()), -21));
 const at = (day) => `${day}T14:00:00Z`;
 const QUETES = Array.from({ length: 8 }, (_, k) => ({ id: `q${k}`, task: `Quête ${k}`, domain: 'Maison', difficulty: 3, length: 2, priority: 5, status: 'todo', created: '2026-10-01', deadline: null }));
 
@@ -31,15 +33,15 @@ test('semaine tenue par l’API : acceptée au 5e jour travaillé, une seule cl�
   const cinq = await terminer(s, 'q4', at(addDays(LUNDI, 4)), 'j4');
   assert.equal(cinq.res.status, 200);
   const entree = cinq.r.entries.find((e) => e.type === 'semaine');
-  assert.equal(entree.key, 'semaine:2026-10-05');
+  assert.equal(entree.key, `semaine:${LUNDI}`);
   assert.equal(entree.materials, SEMAINE_TENUE.materials);
-  assert.deepEqual(await cles(s), ['semaine:2026-10-05']);
+  assert.deepEqual(await cles(s), [`semaine:${LUNDI}`]);
   // l'entrée est relue telle quelle par le serveur, avec ses Matériaux
   const j = await (await s.get()).json();
-  assert.equal(j.ledger.find((e) => e.key === 'semaine:2026-10-05').materials, SEMAINE_TENUE.materials);
+  assert.equal(j.ledger.find((e) => e.key === `semaine:${LUNDI}`).materials, SEMAINE_TENUE.materials);
   // le même envoi rejoué (même opId) : rien n'est réappliqué
   assert.equal((await s.op(cinq.r.ops, 'j4')).status, 200);
-  assert.deepEqual(await cles(s), ['semaine:2026-10-05']);
+  assert.deepEqual(await cles(s), [`semaine:${LUNDI}`]);
   // la même entrée sous un autre envoi (second appareil resté en arrière) : refusée par la clé unique
   const dup = await s.op([{ type: 'ledger.append', entries: [entree] }]);
   assert.equal(dup.status, 409);
@@ -48,5 +50,5 @@ test('semaine tenue par l’API : acceptée au 5e jour travaillé, une seule cl�
   const six = await terminer(s, 'q5', at(addDays(LUNDI, 5)), 'j5');
   assert.equal(six.res.status, 200);
   assert.equal(six.r.entries.some((e) => e.type === 'semaine'), false);
-  assert.deepEqual(await cles(s), ['semaine:2026-10-05']);
+  assert.deepEqual(await cles(s), [`semaine:${LUNDI}`]);
 }));

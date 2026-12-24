@@ -55,7 +55,8 @@ test('ajout puis suppression', () => withServer({}, async (s) => {
 }));
 
 test('lot tout-ou-rien : clé du registre en double', () => withServer({}, async (s) => {
-  const e = (key) => ({ key, at: '2026-10-05T10:00:00Z', pe: 5 });
+  // datée d'aujourd'hui : une lecture ne renvoie que les entrées des 60 derniers jours (LEDGER_DAYS)
+  const e = (key) => ({ key, at: new Date().toISOString(), pe: 5 });
   let r = await s.op([{ type: 'ledger.append', entries: [e('reward:a1:1')] }]);
   assert.equal(r.status, 200);
   const before = s.readTasksRaw();
