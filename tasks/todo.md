@@ -2397,7 +2397,7 @@ Décisions d'Alex (bible, décision 53) : au Bourg, la forêt recule tout autour
 
 - [x] Maquettes de l'île à chaque rang, montrées à Alex le 24 décembre vers 16 h 31 : une planche des cinq rangs à la même échelle, et le Bourg et la Ville vus à l'échelle où la carte s'ouvrirait sur tablette (0,75). Page à part, hors git, dans `.claude/maquettes-rangs/` (servie par `php -S` depuis la racine du dépôt) : elle reprend `world/models.js`, `world/layout.js` et le dessin du socle de `world/terrain.js` ; neuf dessins nouveaux dans le même style (`nouveaux.js` : maison à étages, marché, école, centrale solaire, garage à chasse-neige, gare, train, pont, musée). Aucun fichier du jeu changé.
   - Proposé, pas décidé : la bande du Village porte une érablière et deux chalets ; le Bourg a l'île de 22 × 21 cases (de u −6 à 16, de v −6 à 15), un boulevard autour du village d'origine, treize chalets de plus, cinq parcelles, le quai et le phare au nouveau rivage ; la Ville change les chalets en maisons à étages, pave les rues, pose la gare, le train, le pont et l'île voisine (8 × 8) avec le musée. Des chalets en plus voudraient dire plus de 3 chalets (`BATIMENTS.chalet.max`) : une règle du jeu à décider.
-- [ ] Avis d'Alex sur les maquettes.
+- [x] Avis d'Alex sur les maquettes, le 24 décembre à 16 h 58 : elles lui plaisent, sans changement demandé.
 - [ ] Plan détaillé de l'île qui grandit (grille, cadrage, places des objets, essais à refaire), à valider.
 - [ ] Le Bourg : la terre gagnée, ses bâtiments (marché, école, centrale solaire, garage à chasse-neige ; rôles et prix par simulation), l'animation du passage, montrée une fois aux parties déjà au Bourg.
 - [ ] La Ville.
