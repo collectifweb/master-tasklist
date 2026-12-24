@@ -4,15 +4,27 @@
 //     boîte, comptés s'ils sont dans la zone et dans l'écran). À son ancienne place (r 0,5 c 10,6), le mât de l'éolienne
 //     prenait les trois quarts de celle de la cabane à sucre (26 % lui restaient) ;
 //   - aucun défilement horizontal.
-// Données fictives seulement.
+// Date fixe, un mercredi de juillet : les cultures semées le jour même poussent (de novembre à décembre, tout ce qui est
+// en terre au potager compte comme mûr, et leurs bulles de récolte couvraient la parcelle 1), aucune neige ni tempête.
+// Les imprévus de la semaine sont déjà tirés (l'orignal, sans effet). Données fictives seulement.
 const L = require('./lib.cjs');
+
+// un mercredi de juillet à venir, 10 h à Montréal
+function mercrediDeJuillet() {
+  const now = new Date();
+  let d = new Date(Date.UTC(now.getUTCFullYear(), 6, 8, 14));
+  if (d <= now) d = new Date(Date.UTC(now.getUTCFullYear() + 1, 6, 8, 14));
+  while (d.getUTCDay() !== 3) d.setUTCDate(d.getUTCDate() + 1);
+  return d;
+}
+const NOW = mercrediDeJuillet();
 
 const SEUIL = 50;
 const TYPES = ['chalet', 'chalet', 'chalet', 'parcelle', 'parcelle', 'parcelle', 'atelier', 'serre', 'serre', 'quai', 'eolienne', 'grenier', 'tour', 'scierie', 'poulailler', 'cabane'];
 
 function partie(core) {
-  const g = L.quietState(core);
-  const auj = core.gameDay(new Date());
+  const g = L.quietState(core, NOW);
+  const auj = core.gameDay(NOW);
   g.habitants = 6;
   g.premiersPas = Object.fromEntries(core.PAS_IDS.map((id) => [id, core.addDays(auj, -30)]));
   g.resources = { energy: 60, materials: 80, food: 10 };
@@ -51,6 +63,7 @@ const parts = (page, ids) => page.evaluate((ids) => {
 L.runScenario('50 · rien de touchable caché derrière un autre objet', async ({ R, srv, tag, core, newPage, shot }) => {
   const ids = partie(core).batiments.map((b) => b.id);
   const { page } = await newPage();
+  await page.clock.install({ time: NOW });
   await page.goto(srv.url);
   await L.ready(page);
   await L.closeWelcome(page, 1200);
@@ -62,4 +75,9 @@ L.runScenario('50 · rien de touchable caché derrière un autre objet', async (
   R.check(`chaque bâtiment à l'écran se touche sur au moins ${SEUIL} % de sa zone (${tag})`, caches.length === 0, JSON.stringify(Object.fromEntries(caches)));
   R.check(`aucun défilement horizontal (${tag})`, !(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)));
   await shot(page, '50-a-portee');
-}, { game: partie });
+}, {
+  game: partie,
+  ledger: (core) => core.calendrierImprevus(core.gameDay(NOW)).creneaux.map((c) => ({
+    key: `imprevu:${c.jour}`, at: NOW.toISOString(), day: core.addDays(core.gameDay(NOW), -7), type: 'imprevu', imprevu: 'orignal', pe: 0, energy: 0, materials: 0,
+  })),
+});
