@@ -2398,7 +2398,19 @@ Décisions d'Alex (bible, décision 53) : au Bourg, la forêt recule tout autour
 - [x] Maquettes de l'île à chaque rang, montrées à Alex le 24 décembre vers 16 h 31 : une planche des cinq rangs à la même échelle, et le Bourg et la Ville vus à l'échelle où la carte s'ouvrirait sur tablette (0,75). Page à part, hors git, dans `.claude/maquettes-rangs/` (servie par `php -S` depuis la racine du dépôt) : elle reprend `world/models.js`, `world/layout.js` et le dessin du socle de `world/terrain.js` ; neuf dessins nouveaux dans le même style (`nouveaux.js` : maison à étages, marché, école, centrale solaire, garage à chasse-neige, gare, train, pont, musée). Aucun fichier du jeu changé.
   - Proposé, pas décidé : la bande du Village porte une érablière et deux chalets ; le Bourg a l'île de 22 × 21 cases (de u −6 à 16, de v −6 à 15), un boulevard autour du village d'origine, treize chalets de plus, cinq parcelles, le quai et le phare au nouveau rivage ; la Ville change les chalets en maisons à étages, pave les rues, pose la gare, le train, le pont et l'île voisine (8 × 8) avec le musée. Des chalets en plus voudraient dire plus de 3 chalets (`BATIMENTS.chalet.max`) : une règle du jeu à décider.
 - [x] Avis d'Alex sur les maquettes, le 24 décembre à 16 h 58 : elles lui plaisent, sans changement demandé.
-- [ ] Plan détaillé de l'île qui grandit (grille, cadrage, places des objets, essais à refaire), à valider.
-- [ ] Le Bourg : la terre gagnée, ses bâtiments (marché, école, centrale solaire, garage à chasse-neige ; rôles et prix par simulation), l'animation du passage, montrée une fois aux parties déjà au Bourg.
-- [ ] La Ville.
-- [ ] La bande du Village.
+- [x] Plan validé par Alex le 24 décembre vers 17 h 05, en trois étapes envoyées l'une après l'autre (bible, décision 54). Chalets en plus : à bâtir, chaque nouveau rang en permet davantage (étape 2, rythme réglé par simulation). L'étape 1 part seule, avant les bâtiments.
+
+### Étape 1 — L'île grandit au Bourg (commencée le 24 décembre, accord d'Alex)
+
+Au 11e habitant, la forêt recule tout autour : l'île passe de 12 × 12 à 22 × 21 cases (u de −6 à 16, v de −6 à 15), le village d'origine au milieu, rien n'y change de place ; le quai et le phare suivent le nouveau rivage ; les routes vont aux nouveaux bords, un boulevard fait le tour ; la terre gagnée rejoint le quartier voisin ; les piquets des quatre bâtiments du Bourg y paraissent, en décor (pas encore à bâtir) ; la bande du Village (terre et érablière, en décor) vient avec. Rien n'est écrit dans la partie (la taille se lit dans les habitants) ; l'animation se rejoue une fois par appareil pour une partie déjà au Bourg. Tablette et ordinateur : la carte s'ouvre de près et défile, « Toute l'île » la montre en entier.
+
+- [ ] Logique : les bandes du Village et du Bourg (`core/village.js`), leurs tests.
+- [ ] Plan de l'île selon le rang (`world/layout.js`) : pièces de terre, quartiers de la terre gagnée, routes et boulevard, quai et phare au rivage, lisière et décor, plaques, fronts de givre, piquets des bâtiments à venir.
+- [ ] Terrain et cadrage (`world/terrain.js`, `world/camera.js`, `world/world.js`) : l'emprise suit le rang.
+- [ ] L'animation du passage (`world/moments.js`), et sa reprise une fois par appareil.
+- [ ] Captures aux trois largeurs ; mesures (plaques, bulles, zones de toucher) ; temps de rendu sur téléphone.
+- [ ] Essais : logique, scénarios concernés, un scénario du Bourg ; série complète.
+- [ ] Doc (bible §4, `ARCHITECTURE.md`, `DESIGN.md`, plan public), captures à Alex, envoi sur son accord.
+
+### Étape 2 — Les bâtiments du Bourg (marché, école, centrale solaire, garage à chasse-neige, chalets en plus)
+### Étape 3 — La Ville (maisons à étages, rues pavées, gare et train, pont, île voisine et musée ; rôle de la gare et du musée à décider)
