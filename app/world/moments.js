@@ -212,8 +212,10 @@ function etapeStep(ctx, ev) {
 /**
  * Un nouveau rang gagne une bande de terrain : les arbres du bord, au droit de la bande, s'effacent en s'enfonçant ; la
  * terre monte de derrière l'île ; la lisière se replante au bord neuf, d'un bout à l'autre, et les souches restent.
- * L'interface dit la phrase, le monde dessine. Une bande déjà là (gagnée sur un autre appareil) ne rejoue rien ; en
- * mouvement réduit, la bande et ses arbres viennent en un fondu court.
+ * Au Bourg (l'île qui grandit), toute la lisière part, la carte s'éloigne pour montrer l'île entière, et la terre gagnée
+ * monte tout autour. L'interface dit la phrase, le monde dessine. Une bande déjà là ne rejoue rien, sauf celles que l'hôte
+ * a retenues (world.retenir : jamais vues sur cet appareil), rejouées une fois par le moment « ile » ; en mouvement
+ * réduit, la bande et ses arbres viennent en un fondu court.
  */
 function bandeStep(ctx) {
   const neuves = () => (ctx.target?.bandes || []).filter((id) => !(ctx.shown.bandes || []).includes(id));
@@ -230,13 +232,16 @@ function bandeStep(ctx) {
   const run = async () => {
     const ids = neuves().filter((id) => BANDES_ILE[id]);
     if (!ids.length) { apply(); return; }
-    const b = BANDES_ILE[ids[0]];
-    const [x, y] = P(b.c + b.w / 2, b.r + b.h);
-    ctx.reveal(x, y - 30, 110);
+    // l'île agrandie contient les autres bandes : c'est elle qui monte
+    const id = ids.includes('bourg') ? 'bourg' : ids[0];
+    const b = BANDES_ILE[id];
+    const [x, y] = b.ile ? P(5, 4.5) : P(b.c + b.w / 2, b.r + b.h);
+    if (!b.ile) ctx.reveal(x, y - 30, 110);
     const avant = new Map(ctx.scene.nodes);
     if (ctx.reduced) {
       apply();
-      await Promise.all([ctx.bande(ids[0]), ...[...ctx.scene.nodes.values()].filter((n) => !avant.has(n.id)).map((n) => n.el)].map((el) => fade(ctx, el)));
+      if (b.ile) ctx.eloigner();
+      await Promise.all([ctx.bande(id), ...[...ctx.scene.nodes.values()].filter((n) => !avant.has(n.id)).map((n) => n.el)].map((el) => fade(ctx, el)));
       return;
     }
     // 1. les arbres du bord s'effacent en s'enfonçant (ils partent avec l'apply, la scène les retire)
@@ -249,19 +254,21 @@ function bandeStep(ctx) {
     await ctx.fx.wait(380);
     // 2. la terre monte de derrière l'île (le socle et le sol de l'île, dessinés après, en cachent le pied)
     apply();
-    const g = ctx.bande(ids[0]);
-    if (g) ctx.fx.anim(g, [{ opacity: 0, transform: 'translateY(22px)' }, { opacity: 1, transform: 'none' }], { duration: 760, easing: 'cubic-bezier(.16,1,.3,1)' });
-    ctx.fx.ring(x, y - 20, 70, { dur: 900, delay: 180 });
+    if (b.ile) ctx.eloigner();
+    const g = ctx.bande(id);
+    if (g) ctx.fx.anim(g, [{ opacity: 0, transform: `translateY(${b.ile ? 40 : 22}px)` }, { opacity: 1, transform: 'none' }], { duration: b.ile ? 1100 : 760, easing: 'cubic-bezier(.16,1,.3,1)' });
+    ctx.fx.ring(x, y - 20, b.ile ? 260 : 70, { dur: b.ile ? 1300 : 900, delay: 180 });
     // 3. la lisière se replante d'un bout à l'autre, puis les souches et les piquets
     const neufs = [...ctx.scene.nodes.values()].filter((n) => !avant.has(n.id))
       .sort((p, q) => ordre(p) - ordre(q) || p.e.c - q.e.c);
+    const pas = Math.min(60, 2400 / Math.max(1, neufs.length)); // l'île agrandie : 60 arbres et plus, en autant de temps
     neufs.forEach((n, i) => {
-      const delay = 320 + i * 60;
+      const delay = 320 + i * pas;
       ctx.fx.anim(art(n), [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 460, delay, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'backwards' });
       if (n.shadow) ctx.fx.anim(n.shadow, [{ opacity: 0 }, { opacity: 1 }], { duration: 460, delay, fill: 'backwards' });
     });
     ctx.fx.twinkle([[x - 60, y - 34], [x + 34, y - 52], [x - 8, y - 20]]);
-    await ctx.fx.wait(320 + neufs.length * 60 + 460);
+    await ctx.fx.wait(320 + neufs.length * pas + 460);
   };
   return { apply, run, text: () => '' };
 }
@@ -374,7 +381,7 @@ function escaleStep(ctx, ev) {
   return { apply, run, text: () => '' };
 }
 
-export const MOMENTS = new Set(['reward', 'quartier-monte', 'reflet', 'veille', 'etape', 'rang', 'cueillette', 'travaux-etape-payee', 'travaux-etape-finie', 'phare-allume', 'escale-accueillie']);
+export const MOMENTS = new Set(['reward', 'quartier-monte', 'reflet', 'veille', 'etape', 'rang', 'ile', 'cueillette', 'travaux-etape-payee', 'travaux-etape-finie', 'phare-allume', 'escale-accueillie']);
 function stepsFor(ctx, ev) {
   switch (ev.type) {
     case 'reward': return [rewardStep(ctx, ev)];
@@ -382,7 +389,7 @@ function stepsFor(ctx, ev) {
     case 'reflet': return [refletStep(ctx, ev.objectId ?? ev.object ?? ev.anchor)];
     case 'veille': return [veilleStep(ctx)];
     case 'etape': return [etapeStep(ctx, ev)];
-    case 'rang': return [bandeStep(ctx)];
+    case 'rang': case 'ile': return [bandeStep(ctx)];
     case 'cueillette': return [cueilletteStep(ctx, ev)];
     case 'travaux-etape-payee': case 'travaux-etape-finie': return [travauxStep(ctx, ev)];
     case 'phare-allume': case 'escale-accueillie': return [escaleStep(ctx, ev)];

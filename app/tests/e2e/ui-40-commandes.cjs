@@ -369,15 +369,22 @@ async function ouvrir(newPage, srv, opts = {}, ctx = {}, time = SAMEDI) {
           R.check('convoi : 30 Matériaux, par le registre', e.materials === cE.recoit.materials && Math.round((gAp.resources.materials - gAv.resources.materials) * 10) / 10 === cE.recoit.materials, JSON.stringify({ e, m: [gAv.resources.materials, gAp.resources.materials] }));
         }
         if (pAp !== pAv) R.check(`${id} : le compteur « Permis » de la barre suit`, !!await L.waitFor(async () => (await L.resValue(pE, 'permis')) === pAp, 3000), String(await L.resValue(pE, 'permis')));
-        const fF = await L.waitFor(async () => { const x = await fiche(pE); return x.etat === 'fait' ? x : null; }, 3000) || await fiche(pE);
-        R.check(`${id} : « Commande livrée » et sa ligne`, fF.etat === 'fait' && fF.fait === sp(`${BAT.commande.fait} ${BAT.commande[`${id}.fait`]}`), JSON.stringify(fF.fait));
+        if (famille) {
+          // le rang Village gagne sa bande du côté des Champs (l'île qui grandit) : la fiche se range, la bande monte
+          const vu = await L.waitFor(() => pE.evaluate(() => !document.getElementById('dlg-batiment').open && !!document.querySelector('[data-bande="village"]')), 4000);
+          R.check('famille : la fiche se range, la bande du Village monte sur la carte', !!vu);
+          await pE.waitForTimeout(2500);
+        } else {
+          const fF = await L.waitFor(async () => { const x = await fiche(pE); return x.etat === 'fait' ? x : null; }, 3000) || await fiche(pE);
+          R.check(`${id} : « Commande livrée » et sa ligne`, fF.etat === 'fait' && fF.fait === sp(`${BAT.commande.fait} ${BAT.commande[`${id}.fait`]}`), JSON.stringify(fF.fait));
+        }
         const dits = (await L.said(pE)).map((x) => sp(x.text));
         const tete = sp(`Commande livrée ${au(id)} : ${dE}.`);
-        // le mot du rang porte son nom (gabarit {rang}) : le village passe au rang Village
-        const merci = famille ? variantes('permis.rang').map((m) => m.replace('{rang}', core.rangDuVillage(gAp.habitants).name)) : variantes(`commande.livree.${id}`);
-        R.check(`${id} : une seule phrase lue, « ${tete} … », et le mot de Fanal (${famille ? 'permis.rang' : `commande.livree.${id}`})`, dits.filter((t) => t.startsWith('Commande livrée')).length === 1 && dits.some((t) => t.startsWith(tete) && merci.some((m) => t.endsWith(`Fanal : ${m}`))), JSON.stringify(dits));
+        // le mot du rang porte son nom (gabarit {rang}) : le village passe au rang Village, qui gagne sa bande
+        const merci = famille ? variantes('permis.rang.village').map((m) => m.replace('{rang}', core.rangDuVillage(gAp.habitants).name)) : variantes(`commande.livree.${id}`);
+        R.check(`${id} : une seule phrase lue, « ${tete} … », et le mot de Fanal (${famille ? 'permis.rang.village' : `commande.livree.${id}`})`, dits.filter((t) => t.startsWith('Commande livrée')).length === 1 && dits.some((t) => t.startsWith(tete) && merci.some((m) => t.endsWith(`Fanal : ${m}`))), JSON.stringify(dits));
         await shot(pE, `40-${id}`);
-        await fermer(pE);
+        if (!famille) await fermer(pE);
         const bE = await bandeau(pE);
         R.check(`${id} : bandeau « ${sp(UI[`bandeau.commande.livree.${id}`])} »`, bE.text === sp(UI[`bandeau.commande.livree.${id}`]) && bE.livree && !bE.coupe, JSON.stringify(bE));
         await pE.close();

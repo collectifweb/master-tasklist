@@ -178,8 +178,11 @@ function guardPage(page) {
 }
 
 /** Contexte + page avec collecte des erreurs console. */
-async function newPage(browser, [w, h], opts = {}) {
+async function newPage(browser, [w, h], { ileNeuve = false, ...opts } = {}) {
   const context = await browser.newContext({ viewport: { width: w, height: h }, ...opts });
+  // l'île qui grandit (js/main.js, oree.ile.v1) : un appareil d'essai a déjà vu les bandes du Village et du Bourg, sauf
+  // pour le scénario qui essaie leur reprise (ileNeuve)
+  if (!ileNeuve) await context.addInitScript(() => { try { if (localStorage.getItem('oree.ile.v1') === null) localStorage.setItem('oree.ile.v1', '["village","bourg"]'); } catch { /* sans stockage */ } });
   const page = await context.newPage();
   page.errors = [];
   page.expected = [];

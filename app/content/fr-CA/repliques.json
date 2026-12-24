@@ -98,6 +98,45 @@
         {"id": "permis.rang.bande.05", "voix": "fanal", "texte": "Une bande de terre neuve au fond de l’île. Vide pour l’instant. {rang}, et un permis."}
       ]
     },
+    "permis.rang.village": {
+      "quand": "Une famille fait passer le village au rang Village, qui gagne une bande de terrain du côté des Champs, avec une petite érablière (l’île qui grandit, décision 53), et donne un permis. Remplace permis.rang pour ce rang-là. La variable {rang} est le nom du nouveau rang.",
+      "frequence": 1,
+      "variantes": [
+        {"id": "permis.rang.village.01", "voix": "fanal", "texte": "{rang}. La forêt a reculé du côté des Champs, et la Mairie envoie un permis."},
+        {"id": "permis.rang.village.02", "voix": "fanal", "texte": "Une bande de terre neuve à côté des Champs, érables compris. {rang}, et un permis."},
+        {"id": "permis.rang.village.03", "voix": "fanal", "texte": "{rang}, officiellement. La lisière recule encore. Les érables, eux, restent."},
+        {"id": "permis.rang.village.04", "voix": "fanal", "texte": "Les arbres du côté des Champs ont fait de la place. {rang}, et un permis."},
+        {"id": "permis.rang.village.05", "voix": "fanal", "texte": "{rang}. L’île gagne une bande de terre, et toi, un permis. Garde les érables."}
+      ]
+    },
+    "permis.rang.bourg": {
+      "quand": "Une famille fait passer le village au rang Bourg : la forêt recule tout autour et l’île grandit, le village d’origine au milieu (l’île qui grandit, décision 53), et la Mairie donne un permis. Remplace permis.rang pour ce rang-là. La variable {rang} est le nom du nouveau rang. La terre gagnée arrive vide, à part des bosquets et des piquets.",
+      "frequence": 1,
+      "variantes": [
+        {"id": "permis.rang.bourg.01", "voix": "fanal", "texte": "{rang}. La forêt a reculé tout autour. L’île a grandi, et toi, tu as un permis."},
+        {"id": "permis.rang.bourg.02", "voix": "fanal", "texte": "Regarde les bords : la forêt a reculé partout. {rang}, avec un permis."},
+        {"id": "permis.rang.bourg.03", "voix": "fanal", "texte": "{rang}, officiellement. De la place, maintenant. Beaucoup de place."},
+        {"id": "permis.rang.bourg.04", "voix": "fanal", "texte": "Une route fait le tour du village. Le quai a suivi le rivage. {rang}, et un permis."},
+        {"id": "permis.rang.bourg.05", "voix": "fanal", "texte": "{rang}. De la terre neuve de tous les côtés. Vide pour l’instant, pas pour longtemps."}
+      ]
+    },
+    "ile.revue.village": {
+      "quand": "Une fois sur un appareil : la partie avait déjà le rang Village, la carte montre la bande du côté des Champs qui arrive (l’île qui grandit, décision 53). Pas de permis ni de rang neuf. Aucune variable.",
+      "frequence": 1,
+      "variantes": [
+        {"id": "ile.revue.village.01", "voix": "fanal", "texte": "Pendant que tu regardais ailleurs, la forêt a reculé du côté des Champs."},
+        {"id": "ile.revue.village.02", "voix": "fanal", "texte": "Tiens, la lisière a reculé à côté des Champs. Les érables sont restés."}
+      ]
+    },
+    "ile.revue.bourg": {
+      "quand": "Une fois sur un appareil : la partie avait déjà le rang Bourg, la carte montre la forêt qui recule tout autour et l’île qui grandit (l’île qui grandit, décision 53). Pas de permis ni de rang neuf. Aucune variable.",
+      "frequence": 1,
+      "variantes": [
+        {"id": "ile.revue.bourg.01", "voix": "fanal", "texte": "Un Bourg, ça prend de la place. La forêt a reculé tout autour."},
+        {"id": "ile.revue.bourg.02", "voix": "fanal", "texte": "La forêt a reculé tout autour. L’île a grandi, et le quai a suivi le rivage."},
+        {"id": "ile.revue.bourg.03", "voix": "fanal", "texte": "Regarde les bords : l’île a grandi. Une route fait le tour du village, maintenant."}
+      ]
+    },
     "semaine.tenue": {
       "quand": "Le bonus de la semaine tenue tombe, avec la quête payée qui le déclenche (quête terminée ou ajoutée déjà faite). Passe après permis.gagne : un seul mot de Fanal par geste. Ne jamais dire un nombre de jours, ne jamais parler de série.",
       "frequence": 1,

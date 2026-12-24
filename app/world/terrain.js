@@ -2,12 +2,25 @@
 // grille dans un groupe par secteur (data-sector : la zone de carte d'un quartier), projeté par une matrice
 // affine. Chaque case est un <g class="ow-tile"> de deux triangles (aplats low-poly).
 import { P, f, pts, rng, HW, HH } from './iso.js';
-import { N, CELLS, SECTOR_ORDER, BANDES_ILE, bandeCells, groundDetails, sectorOutline, routes } from './layout.js';
+import { N, CELLS, SECTOR_ORDER, BANDES_ILE, bandeCells, groundDetails, sectorOutline, routes, sectorAt, ileAgrandie } from './layout.js';
 
 export const D = 74; // épaisseur visible du socle
-export const TERRAIN = { x: -560, y: -90, w: 1120, h: 690 };
+const ILE0 = { r: 0, c: 0, h: N, w: N };
+// emprise (px monde) autour d'une île { r, c, h, w } : marges à gauche, en haut, à droite, en bas de ses coins
+function autour(g, [l, t, r, b]) {
+  const T = P(g.c, g.r), L = P(g.c, g.r + g.h), B = P(g.c + g.w, g.r + g.h), Rt = P(g.c + g.w, g.r);
+  return { x: L[0] - l, y: T[1] - t, w: Rt[0] + r - L[0] + l, h: B[1] + b - T[1] + t };
+}
+const M_TERRAIN = [176, 90, 176, 216], M_BOUNDS = [46, 150, 46, 106];
+export const TERRAIN = autour(ILE0, M_TERRAIN); // { x: -560, y: -90, w: 1120, h: 690 }
 /** Emprise utile pour le cadrage (île, arbres du fond, socle, un peu de lac). */
-export const BOUNDS = { x: -430, y: -150, w: 860, h: 640 };
+export const BOUNDS = autour(ILE0, M_BOUNDS); // { x: -430, y: -150, w: 860, h: 640 }
+/** L'île, avec ces bandes gagnées : l'île agrandie au Bourg, sinon celle d'origine (les bandes du Hameau et du Village
+ * n'en changent pas l'emprise). */
+export const ileDe = (bandes = []) => ileAgrandie(bandes) || ILE0;
+/** Emprise du terrain dessiné, et celle du cadrage, avec ces bandes gagnées. */
+export const terrainBox = (bandes = []) => autour(ileDe(bandes), M_TERRAIN);
+export const boundsFor = (bandes = []) => autour(ileDe(bandes), M_BOUNDS);
 
 const lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
 
@@ -117,31 +130,96 @@ function allonge([[u0, v0], [u1, v1]], t) {
 function bandeSVG(id, details) {
   const b = BANDES_ILE[id];
   const o = [];
-  const A = P(b.c + b.w, b.r), Bp = P(b.c + b.w, b.r + b.h);
-  const b1 = strata(o, A, Bp, 'r', 11, b.h / N);
-  o.push(lipStrip(A, Bp, b1, 0, 1).replace('SIDE', 'r'));
+  if (b.ile) socle(o, b, true);
+  else if (b.r + b.h <= 0) {
+    // bande du fond : sa face +u
+    const A = P(b.c + b.w, b.r), Bp = P(b.c + b.w, b.r + b.h);
+    const b1 = strata(o, A, Bp, 'r', 11, b.h / N);
+    o.push(lipStrip(A, Bp, b1, 0, 1).replace('SIDE', 'r'));
+  } else {
+    // bande du côté des Champs : sa face +v
+    const A = P(b.c, b.r + b.h), Bp = P(b.c + b.w, b.r + b.h);
+    const b1 = strata(o, A, Bp, 'l', 12, b.w / N);
+    o.push(lipStrip(A, Bp, b1, 0, 1).replace('SIDE', 'l'));
+  }
   const R = rng(b.c * 7 + b.r * 13 + 5);
   o.push(GRID);
   for (const [r, c] of bandeCells([id])) o.push(tileSVG(r, c, R()));
   // la route qui la traverse part de sous l'île (le sol de l'île, dessiné après, en cache le début et son bout rond)
-  o.push(routesSVG((routes([id]).bandes[id] || []).map((s) => ({ seg: allonge(s, -0.4), carre: false }))));
+  // (sur l'île agrandie, le boulevard n'en part pas : il fait le tour, ses bouts sont ronds)
+  const avecBandes = b.ile ? Object.keys(BANDES_ILE) : [id];
+  o.push(routesSVG((routes(avecBandes).bandes[id] || []).map((s, i) => ({ seg: !b.ile || i < 4 ? allonge(s, -0.4) : s, carre: false }))));
   o.push('</g>');
   for (const d of details.filter((x) => x.bande === id)) o.push(detailSVG(d));
+  if (b.ile) o.push(aretes(b));
   return `<g class="ow-ground ow-bande" data-bande="${id}">${o.join('')}</g>`;
 }
 
-/** SVG du terrain. Les groupes de secteur portent data-sector ; chaque bande gagnée (lot F), data-bande. */
+/**
+ * Socle d'une île { r, c, h, w } (ses deux faces visibles), échelle et barque sous la route avant. bourg : l'île
+ * agrandie, dont la bande d'herbe du rebord suit le quartier de chaque case du bord ; sinon, les lèvres de l'île
+ * d'origine, par quartier, rendues pour les groupes de secteur.
+ */
+function socle(o, g, bourg = false) {
+  const L = P(g.c, g.r + g.h), B = P(g.c + g.w, g.r + g.h), Rt = P(g.c + g.w, g.r);
+  const b1L = strata(o, L, B, 'l', bourg ? 15 : 5, g.w / N);
+  const b1R = strata(o, B, Rt, 'r', bourg ? 16 : 6, g.h / N);
+  // échelle et barque sous la route avant (u = 6) ; le quai lui-même est un bâtiment (vieux quai à rebâtir, models.js)
+  const lt = lerp(L, B, (6 - g.c) / g.w);
+  let rungs = '';
+  for (let d = 8; d < D - 2; d += 7) rungs += `M${f(lt[0] - 4)},${f(lt[1] + d - 2)}l8,4`;
+  o.push(`<path d="M${f(lt[0] - 4)},${f(lt[1] - 1)}v${D}M${f(lt[0] + 4)},${f(lt[1] + 3)}v${D}${rungs}" class="k-woodd-l" stroke-width="1.3"/>`);
+  const [bx, by] = P(7.05, g.r + g.h + 0.55, -D);
+  o.push(`<path d="M${f(bx - 22)},${f(by - 6)}Q${f(bx)},${f(by + 9)} ${f(bx + 22)},${f(by + 5)}L${f(bx + 18)},${f(by - 3)}Q${f(bx)},${f(by - 13)} ${f(bx - 22)},${f(by - 6)}Z" class="woodb-l"/>`);
+  o.push(`<path d="M${f(bx - 17)},${f(by - 5.5)}Q${f(bx)},${f(by + 3)} ${f(bx + 17)},${f(by + 1)}Q${f(bx)},${f(by - 9)} ${f(bx - 17)},${f(by - 5.5)}Z" class="woodd-t"/>`);
+  if (!bourg) {
+    return {
+      champs: [lipStrip(L, B, b1L, 0, 6 / 12).replace('SIDE', 'l')],
+      atelier: [lipStrip(L, B, b1L, 6 / 12, 1).replace('SIDE', 'l'), lipStrip(B, Rt, b1R, 0, 6 / 12).replace('SIDE', 'r')],
+      mairie: [lipStrip(B, Rt, b1R, 6 / 12, 1).replace('SIDE', 'r')],
+    };
+  }
+  // lèvres de l'île agrandie : un morceau par suite de cases du même quartier le long de chaque bord
+  const lip = (A, Bp, b1, side, n, quartier) => {
+    let k0 = 0;
+    for (let k = 1; k <= n; k++) {
+      if (k < n && quartier(k) === quartier(k0)) continue;
+      o.push(`<g data-sector="${quartier(k0)}">${lipStrip(A, Bp, b1, k0 / n, k / n).replace('SIDE', side)}</g>`);
+      k0 = k;
+    }
+  };
+  lip(L, B, b1L, 'l', g.w, (k) => sectorAt(g.r + g.h - 1, g.c + k));
+  lip(B, Rt, b1R, 'r', g.h, (k) => sectorAt(g.r + g.h - 1 - k, g.c + g.w - 1));
+  return {};
+}
+
+// liserés clairs des arêtes d'une île { r, c, h, w } : le fond (gauche et droite) et l'avant
+function aretes(g) {
+  const L = P(g.c, g.r + g.h), B = P(g.c + g.w, g.r + g.h), Rt = P(g.c + g.w, g.r), T = P(g.c, g.r);
+  const path = (list) => `M${pts(list).replace(/ /g, 'L')}`;
+  return `<path d="${path([L, T, Rt])}" class="ow-edge"/><path d="${path([L, B, Rt])}" class="ow-edge ow-edge-front"/>`;
+}
+
+/**
+ * SVG du terrain. Les groupes de secteur portent data-sector ; chaque bande gagnée (lot F), data-bande. Au Bourg, l'île
+ * agrandie (une seule bande, data-bande="bourg") porte le socle, le rivage et les arêtes ; l'île d'origine n'est plus que
+ * son sol, au milieu, sans socle ni lèvres.
+ */
 export function terrainSVG(bandes = []) {
   bandes = bandes.filter((id) => Object.hasOwn(BANDES_ILE, id));
+  const grande = ileAgrandie(bandes);
+  const g = ileDe(bandes), box = terrainBox(bandes);
   const R = rng(42);
   const o = [];
-  const L = P(0, N), B = P(N, N), Rt = P(N, 0), T = P(0, 0);
+  const L = P(g.c, g.r + g.h), B = P(g.c + g.w, g.r + g.h), Rt = P(g.c + g.w, g.r), T = P(g.c, g.r);
   const Lb = [L[0], L[1] + D], Bb = [B[0], B[1] + D], Rb = [Rt[0], Rt[1] + D];
 
-  // ---- lac
-  for (let i = 0; i < 70; i++) {
-    const x = TERRAIN.x + R() * TERRAIN.w, y = TERRAIN.y + R() * TERRAIN.h;
-    if (Math.abs(x) / 470 + Math.abs(y - 230) / 290 < 1.06) continue;
+  // ---- lac (même densité de rides sur un terrain plus grand ; aucune sur l'île ni son socle)
+  const cx = (L[0] + Rt[0]) / 2, cy = (T[1] + Bb[1]) / 2 + 1, ax = (Rt[0] - L[0]) / 2 + 86, ay = (Bb[1] - T[1]) / 2 + 61;
+  const n = Math.round((70 * box.w * box.h) / (TERRAIN.w * TERRAIN.h));
+  for (let i = 0; i < n; i++) {
+    const x = box.x + R() * box.w, y = box.y + R() * box.h;
+    if (Math.abs(x - cx) / ax + Math.abs(y - cy) / ay < 1.06) continue;
     const w = 6 + R() * 18;
     o.push(`<path d="M${f(x - w)},${f(y)}q${f(w)},-2.6 ${f(2 * w)},0" class="ow-ripple"/>`);
   }
@@ -151,27 +229,12 @@ export function terrainSVG(bandes = []) {
   const rd = D * 0.38;
   o.push(`<polygon points="${pts([Lb, Bb, Rb, [Rb[0], Rb[1] + rd], [Bb[0], Bb[1] + rd], [Lb[0], Lb[1] + rd]])}" class="ow-reflect"/>`);
 
-  // ---- bandes gagnées, avant le socle de l'île : il cache le pied de leur falaise
+  // ---- bandes gagnées, avant le socle de l'île : il cache le pied de leur falaise. Au Bourg, l'île agrandie seule.
   const details = groundDetails(9, bandes);
-  for (const id of bandes) o.push(bandeSVG(id, details));
+  for (const id of grande ? ['bourg'] : bandes) o.push(bandeSVG(id, details));
 
-  // ---- socle (deux faces visibles) ; la bande d'herbe du rebord suit le secteur
-  const b1L = strata(o, L, B, 'l', 5);
-  const b1R = strata(o, B, Rt, 'r', 6);
-  const lips = {
-    champs: [lipStrip(L, B, b1L, 0, 6 / 12).replace('SIDE', 'l')],
-    atelier: [lipStrip(L, B, b1L, 6 / 12, 1).replace('SIDE', 'l'), lipStrip(B, Rt, b1R, 0, 6 / 12).replace('SIDE', 'r')],
-    mairie: [lipStrip(B, Rt, b1R, 6 / 12, 1).replace('SIDE', 'r')],
-  };
-
-  // échelle et barque sous la route avant ; le quai lui-même est un bâtiment (vieux quai à rebâtir, models.js)
-  const lt = lerp(L, B, 6 / 12);
-  let rungs = '';
-  for (let d = 8; d < D - 2; d += 7) rungs += `M${f(lt[0] - 4)},${f(lt[1] + d - 2)}l8,4`;
-  o.push(`<path d="M${f(lt[0] - 4)},${f(lt[1] - 1)}v${D}M${f(lt[0] + 4)},${f(lt[1] + 3)}v${D}${rungs}" class="k-woodd-l" stroke-width="1.3"/>`);
-  const [bx, by] = P(7.05, 12.55, -D);
-  o.push(`<path d="M${f(bx - 22)},${f(by - 6)}Q${f(bx)},${f(by + 9)} ${f(bx + 22)},${f(by + 5)}L${f(bx + 18)},${f(by - 3)}Q${f(bx)},${f(by - 13)} ${f(bx - 22)},${f(by - 6)}Z" class="woodb-l"/>`);
-  o.push(`<path d="M${f(bx - 17)},${f(by - 5.5)}Q${f(bx)},${f(by + 3)} ${f(bx + 17)},${f(by + 1)}Q${f(bx)},${f(by - 9)} ${f(bx - 17)},${f(by - 5.5)}Z" class="woodd-t"/>`);
+  // ---- socle de l'île d'origine (deux faces visibles) ; la bande d'herbe du rebord suit le secteur
+  const lips = grande ? {} : socle(o, ILE0);
 
   // ---- dessus, un groupe par secteur
   for (const id of SECTOR_ORDER) {
@@ -180,20 +243,32 @@ export function terrainSVG(bandes = []) {
   // routes de l'île, par-dessus le sol de tous les secteurs ; celle qui continue sur une bande déborde un peu du bord,
   // pour couvrir le liseré de la dernière case
   o.push(`<g class="ow-routes">${GRID}${routesSVG(routes(bandes).ile.map((x) => ({ seg: x.suite ? allonge(x.seg, 0.05) : x.seg, carre: x.suite })))}</g></g>`);
-  // liserés clairs des arêtes. Une bande du bord du fond côté Mairie (r = 0) : le liseré du fond en fait le tour, et
-  // l'arête du haut de sa falaise est une arête avant.
+  if (!grande) o.push(aretesOrigine(bandes));
+  return `<svg class="ow-terrain" viewBox="${box.x} ${box.y} ${box.w} ${box.h}" width="${box.w}" height="${box.h}" aria-hidden="true" focusable="false">${o.join('')}</svg>`;
+}
+
+// liserés clairs des arêtes de l'île d'origine. Une bande gagnée : le liseré du fond en fait le tour, et l'arête du haut
+// de sa falaise est une arête avant (celle du Hameau, au bout côté Mairie ; celle du Village, au bout côté avant).
+function aretesOrigine(bandes) {
+  const L = P(0, N), B = P(N, N), Rt = P(N, 0), T = P(0, 0);
   const path = (list) => `M${pts(list).replace(/ /g, 'L')}`;
-  const fond = [[L, T]];
-  for (const id of bandes.slice().sort((x, y) => BANDES_ILE[x].c - BANDES_ILE[y].c)) {
-    const b = BANDES_ILE[id], u1 = b.c + b.w, v0 = b.r + b.h;
+  const fond = [[L]], avant = [];
+  if (bandes.includes('village')) {
+    const b = BANDES_ILE.village, v1 = b.r + b.h;
+    fond.at(-1).push(P(0, v1));
+    avant.push([P(0, v1), P(b.c, v1)]);
+    fond.push([P(b.c, v1), P(b.c, b.r), P(0, b.r)]);
+  }
+  fond.at(-1).push(T);
+  if (bandes.includes('hameau')) {
+    const b = BANDES_ILE.hameau, u1 = b.c + b.w, v0 = b.r + b.h;
     fond.at(-1).push(P(b.c, v0), P(b.c, b.r), P(u1, b.r));
-    o.push(`<path d="${path([P(u1, b.r), P(u1, v0)])}" class="ow-edge ow-edge-front"/>`);
+    avant.push([P(u1, b.r), P(u1, v0)]);
     fond.push([P(u1, v0)]);
   }
   fond.at(-1).push(Rt);
-  for (const s of fond) o.push(`<path d="${path(s)}" class="ow-edge"/>`);
-  o.push(`<path d="M${pts([L, B, Rt]).replace(/ /g, 'L')}" class="ow-edge ow-edge-front"/>`);
-  return `<svg class="ow-terrain" viewBox="${TERRAIN.x} ${TERRAIN.y} ${TERRAIN.w} ${TERRAIN.h}" width="${TERRAIN.w}" height="${TERRAIN.h}" aria-hidden="true" focusable="false">${o.join('')}</svg>`;
+  return [...avant.map((s) => `<path d="${path(s)}" class="ow-edge ow-edge-front"/>`), ...fond.map((s) => `<path d="${path(s)}" class="ow-edge"/>`),
+    `<path d="${path([L, B, Rt])}" class="ow-edge ow-edge-front"/>`].join('');
 }
 
 /** Vecteur écran (px) d'un pas d'une case le long de la normale sortante d'un bord. */

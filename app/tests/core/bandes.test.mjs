@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { BANDES, bandesGagnees, rangDuVillage, createInitialState } from '../../core/index.js';
 import { deriveView } from '../../world/view.js';
 import {
-  N, CELLS, DECOR, EMPLACEMENTS, LANDMARKS, BANDES_ILE, bandeCells, decorFor, sectorAt, surRoute,
+  N, CELLS, DECOR, EMPLACEMENTS, LANDMARKS, BANDES_ILE, bandeCells, decorFor, sectorAt, surRoute, routes,
 } from '../../world/layout.js';
 import { P } from '../../world/iso.js';
 import { promeneurs } from '../../world/habitants.js';
@@ -16,14 +16,18 @@ const NOW = new Date('2026-10-20T15:00:00Z');
 const ARBRES = new Set(['epinette', 'arbre', 'erable']);
 const key = ([r, c]) => `${r},${c}`;
 
-test('bandes : une seule pour l’instant, celle du Hameau', () => {
-  assert.deepEqual(BANDES, [{ id: 'hameau', rang: 'hameau' }]);
+test('bandes : une par rang du Hameau au Bourg (lot F, puis l’île qui grandit)', () => {
+  assert.deepEqual(BANDES, [{ id: 'hameau', rang: 'hameau' }, { id: 'village', rang: 'village' }, { id: 'bourg', rang: 'bourg' }]);
 });
 
-test('bandes : aucune au Campement, celle du Hameau dès le 3e habitant, et rien de plus après', () => {
+test('bandes : aucune au Campement, le Hameau dès le 3e habitant, le Village dès le 6e, le Bourg dès le 11e, rien de plus après', () => {
   for (const n of [0, 1, 2]) assert.deepEqual(bandesGagnees(n), [], `${n} habitants`);
-  for (const n of [3, 5, 6, 11, 21, 40, 1e9]) assert.deepEqual(bandesGagnees(n), ['hameau'], `${n} habitants`);
+  for (const n of [3, 5]) assert.deepEqual(bandesGagnees(n), ['hameau'], `${n} habitants`);
+  for (const n of [6, 10]) assert.deepEqual(bandesGagnees(n), ['hameau', 'village'], `${n} habitants`);
+  for (const n of [11, 21, 40, 1e9]) assert.deepEqual(bandesGagnees(n), ['hameau', 'village', 'bourg'], `${n} habitants`);
   assert.equal(rangDuVillage(3).id, 'hameau');
+  assert.equal(rangDuVillage(6).id, 'village');
+  assert.equal(rangDuVillage(11).id, 'bourg');
 });
 
 test('bandes : un nombre d’habitants illisible ou négatif ne gagne rien', () => {
@@ -125,12 +129,14 @@ const lire = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url), 'utf8')
 const rep = lire('../../content/fr-CA/repliques.json');
 const bat = lire('../../content/fr-CA/batiments.json');
 
-test('réplique : le Hameau, qui gagne une bande, a la sienne ; les autres rangs gardent « permis.rang »', async () => {
+test('réplique : le Hameau, le Village et le Bourg, qui gagnent une bande, ont la leur ; la Ville garde « permis.rang »', async () => {
   globalThis.document ??= { baseURI: 'http://localhost/' }; // content.js lit l'adresse de la page à l'import
   const { situationFor } = await import('../../js/ui/speech.js');
   const rang = (id) => [{ type: 'rang', id, name: 'x', habitants: 3 }, { type: 'permis', source: 'rang', dispo: 1 }];
   assert.equal(situationFor('accueillir', {}, [{ type: 'famille', habitants: 3 }, ...rang('hameau')]), 'permis.rang.bande');
-  assert.equal(situationFor('accueillir', {}, [{ type: 'famille', habitants: 6 }, ...rang('village')]), 'permis.rang');
+  assert.equal(situationFor('accueillir', {}, [{ type: 'famille', habitants: 6 }, ...rang('village')]), 'permis.rang.village');
+  assert.equal(situationFor('accueillir', {}, [{ type: 'famille', habitants: 11 }, ...rang('bourg')]), 'permis.rang.bourg');
+  assert.equal(situationFor('accueillir', {}, [{ type: 'famille', habitants: 21 }, ...rang('ville')]), 'permis.rang');
   assert.equal(situationFor('livrer', {}, [{ type: 'commande', visiteur: 'famille' }, ...rang('hameau')]), 'permis.rang.bande');
   assert.equal(situationFor('accueillir', {}, [{ type: 'famille', habitants: 2 }]), 'famille.arrive');
 });
@@ -184,4 +190,131 @@ test('lot B : la vue ne montre les emplacements d’une bande qu’une fois la b
   assert.deepEqual(village(vue(6)).map((b) => [b.id, b.refus]), [['tour-1', null], ['scierie-1', null], ['poulailler-1', null], ['cabane-1', null]]);
   // les autres emplacements ne bougent pas : même liste au Campement qu'avant le lot
   assert.equal(vue(2).length, 3 + 3 + 1 + 2 + 1 + 1 + 1);
+});
+
+// ───────── L'île qui grandit (décisions 53 et 54) : la bande du Village, l'île agrandie du Bourg ─────────
+const TOUTES = ['hameau', 'village', 'bourg'];
+const dans = (o, u, v) => v >= o.r - 0.2 && v < o.r + (o.h || 1) + 0.1 && u >= o.c - 0.2 && u < o.c + (o.w || 1) + 0.1;
+
+test('île qui grandit : la vue lit les trois bandes au Bourg, sans rien écrire dans la partie', () => {
+  const g = { ...createInitialState(NOW), habitants: 12 };
+  const avant = JSON.stringify(g);
+  assert.deepEqual(deriveView(g, [], { now: NOW }).bandes, TOUTES);
+  assert.equal(JSON.stringify(g), avant);
+});
+
+test('île qui grandit : la bande du Village longe le bord côté Champs, hors des coins, et sa route s’arrête sur la lisière', () => {
+  const b = BANDES_ILE.village;
+  assert.ok(b.c + b.w === 0 && b.r > 0 && b.r + b.h < N, JSON.stringify(b));
+  const cases = bandeCells(['village']);
+  assert.equal(cases.length, b.w * b.h);
+  assert.ok(cases.every(([r, c]) => c < 0 && r >= 0 && r < N));
+  // la lisière replantée sur la colonne du fond de la bande ; des souches sur l'ancien bord ; l'érablière
+  const d = decorFor(['hameau', 'village']);
+  const arbres = d.filter((e) => ARBRES.has(e.model) && !e.erabliere);
+  assert.ok(arbres.some((e) => e.c === b.c && e.r >= b.r && e.r < b.r + b.h));
+  assert.ok(!arbres.some((e) => Math.floor(e.c) === 0 && e.r >= b.r && e.r < b.r + b.h), 'aucun arbre sur l’ancien bord au droit de la bande');
+  assert.equal(d.filter((e) => e.erabliere).length, 3);
+  const route = routes(['hameau', 'village']).bandes.village;
+  assert.deepEqual(route, [[[0, 6], [-1.15, 6]]]);
+  assert.ok(arbres.some((e) => e.c === b.c && Math.abs(e.r + 0.5 - 6) < 1.1), 'la route finit sur la lisière');
+});
+
+test('île qui grandit : au Bourg, l’île va de −6 à 16 en u et de −6 à 15 en v, l’île d’origine au milieu', async () => {
+  const { ileAgrandie } = await import('../../world/layout.js');
+  const g = ileAgrandie(TOUTES);
+  assert.deepEqual({ ...g }, { r: -6, c: -6, h: 21, w: 22, ile: true });
+  assert.equal(ileAgrandie(['hameau', 'village']), null);
+  const cases = bandeCells(TOUTES);
+  assert.equal(cases.length, 22 * 21 - N * N, 'toutes les cases hors de l’île d’origine, chacune une fois');
+  assert.equal(new Set(cases.map(key)).size, cases.length);
+  // chaque case gagnée a un quartier (le quartier s'étend sur la terre gagnée)
+  for (const [r, c] of cases) assert.ok(['place', 'champs', 'atelier', 'mairie', 'ecole', 'garage'].includes(sectorAt(r, c)), `${r},${c}`);
+});
+
+test('île qui grandit : au Bourg, les quatre routes vont au nouveau bord, et le boulevard fait le tour du village', async () => {
+  const { BOULEVARD } = await import('../../world/layout.js');
+  const r = routes(TOUTES);
+  assert.ok(r.ile.every((x) => x.suite), 'chaque route de l’île d’origine continue sur la terre gagnée');
+  const bouts = r.bandes.bourg.slice(0, 4).map((s) => s[1]);
+  assert.deepEqual(bouts, [[6, 14.95], [6, -5.15], [-5.15, 6], [15.3, 6]]);
+  assert.equal(r.bandes.bourg.length, 8);
+  for (const [u, v] of BOULEVARD) assert.ok((u < 0 || u > N) && (v < 0 || v > N), `${u},${v} hors de l’île d’origine`);
+});
+
+test('île qui grandit : au Bourg, le quai et le phare suivent le rivage ; ailleurs, rien ne change de place', async () => {
+  const { emplacement, ouvrage, OUVRAGES_ILE } = await import('../../world/layout.js');
+  assert.deepEqual(emplacement('quai', 0, ['hameau', 'village']), EMPLACEMENTS.quai[0]);
+  assert.deepEqual(ouvrage('phare', ['hameau', 'village']), OUVRAGES_ILE.phare);
+  assert.equal(emplacement('quai', 0, TOUTES).r, EMPLACEMENTS.quai[0].r + 3);
+  assert.equal(emplacement('quai', 0, TOUTES).c, EMPLACEMENTS.quai[0].c);
+  assert.deepEqual([ouvrage('phare', TOUTES).r, ouvrage('phare', TOUTES).c], [OUVRAGES_ILE.phare.r + 3, OUVRAGES_ILE.phare.c - 6]);
+  for (const t of Object.keys(EMPLACEMENTS).filter((x) => x !== 'quai')) {
+    EMPLACEMENTS[t].forEach((s, i) => assert.deepEqual(emplacement(t, i, TOUTES), s, `${t}-${i + 1}`));
+  }
+});
+
+test('île qui grandit : au Bourg, la lisière recule aux nouveaux bords ; rien n’est posé sur une route, un repère ou un emplacement', async () => {
+  const { CHANTIERS_BOURG } = await import('../../world/layout.js');
+  const d = decorFor(TOUTES);
+  const arbres = d.filter((e) => ARBRES.has(e.model) && !e.erabliere);
+  const neufBord = (e) => e.r === -6 || e.c === -6;
+  assert.ok(!arbres.some((e) => !neufBord(e) && (e.r === 0 || e.c === 0 || e.r === -2 || e.c === -2)), 'plus aucun arbre sur les anciens bords');
+  assert.ok(arbres.filter((e) => e.r === -6).length >= 15 && arbres.filter((e) => e.c === -6).length >= 15, 'la lisière aux nouveaux bords');
+  assert.equal(d.filter((e) => e.model === 'cloture' && e.travers).length, 1, 'un seul garde-fou, au bout de la route de droite');
+  assert.equal(d.filter((e) => e.model === 'piquets').length, Object.keys(CHANTIERS_BOURG).length);
+  assert.equal(new Set(d.map((e) => e.id)).size, d.length, 'identifiants uniques');
+  const occupe = [...LANDMARKS, ...Object.values(EMPLACEMENTS).flat()];
+  for (const e of d.filter((x) => !DECOR.some((y) => y.id === x.id) && x.model !== 'piquets' && x.model !== 'cloture')) {
+    const u = e.c + 0.5, v = e.r + 0.5;
+    assert.ok(!surRoute(u, v, 0.55, TOUTES), `${e.id} sur une route`);
+    for (const o of occupe) assert.ok(!dans(o, u, v), `${e.id} sur ${o.id || o.r + ',' + o.c}`);
+    for (const [id, c] of Object.entries(CHANTIERS_BOURG)) assert.ok(!dans(c, u, v), `${e.id} sur le chantier ${id}`);
+  }
+  // les chantiers ne touchent ni route ni repère
+  for (const [id, c] of Object.entries(CHANTIERS_BOURG)) {
+    for (let u = c.c; u <= c.c + c.w; u += 0.25) for (let v = c.r; v <= c.r + c.h; v += 0.25) assert.ok(!surRoute(u, v, 0.45, TOUTES), `chantier ${id} sur une route en ${u},${v}`);
+  }
+});
+
+test('île qui grandit : le terrain et le cadrage s’élargissent au Bourg seulement', async () => {
+  const { TERRAIN, BOUNDS, terrainBox, boundsFor, terrainSVG } = await import('../../world/terrain.js');
+  assert.deepEqual(TERRAIN, { x: -560, y: -90, w: 1120, h: 690 });
+  assert.deepEqual(BOUNDS, { x: -430, y: -150, w: 860, h: 640 });
+  for (const b of [[], ['hameau'], ['hameau', 'village']]) {
+    assert.deepEqual(terrainBox(b), TERRAIN);
+    assert.deepEqual(boundsFor(b), BOUNDS);
+  }
+  const t = terrainBox(TOUTES), c = boundsFor(TOUTES);
+  assert.ok(t.w > TERRAIN.w * 1.4 && t.h > TERRAIN.h * 1.3 && c.w > BOUNDS.w * 1.6, JSON.stringify([t, c]));
+  // au Bourg, une seule bande dessinée, l'île agrandie ; l'île d'origine n'a plus de socle
+  const svg = terrainSVG(TOUTES);
+  assert.deepEqual([...svg.matchAll(/data-bande="(\w+)"/g)].map((m) => m[1]), ['bourg']);
+  assert.ok(svg.includes(`viewBox="${t.x} ${t.y} ${t.w} ${t.h}"`));
+  const village = terrainSVG(['hameau', 'village']);
+  assert.deepEqual([...village.matchAll(/data-bande="(\w+)"/g)].map((m) => m[1]), ['hameau', 'village']);
+});
+
+test('île qui grandit : les fronts de givre arrivent par les bords de l’île agrandie au Bourg', async () => {
+  const { avisEdge, AVIS_EDGE } = await import('../../world/layout.js');
+  for (const s of Object.keys(AVIS_EDGE)) {
+    assert.deepEqual(avisEdge(s, ['hameau', 'village']), AVIS_EDGE[s], s);
+    const e = avisEdge(s, TOUTES);
+    for (const [u, v] of [e.a, e.b]) assert.ok(u === -6 || u === 16 || v === -6 || v === 15, `${s} : ${u},${v}`);
+  }
+});
+
+test('répliques du Village, du Bourg et de la reprise : variantes de Fanal courtes, sans chiffre, ids uniques', () => {
+  for (const [id, min, gabarit] of [['permis.rang.village', 4, true], ['permis.rang.bourg', 4, true], ['ile.revue.village', 2, false], ['ile.revue.bourg', 2, false]]) {
+    const vs = rep.situations[id].variantes;
+    assert.ok(vs.length >= min && vs.length <= 5, `${id} : ${vs.length}`);
+    for (const v of vs) {
+      const s = v.texte.replace('{rang}', 'Bourg');
+      assert.ok(v.id.startsWith(`${id}.`) && v.voix === 'fanal', v.id);
+      assert.ok(s.split(/\s+/).length <= rep.voix.fanal.motsMax && s.length <= 86, `${v.id} : ${s.length}`);
+      assert.ok(!/\d/.test(s) && !/\{(?!rang\})/.test(v.texte) && v.texte.includes('{rang}') === gabarit, v.id);
+    }
+    assert.equal(new Set(vs.map((v) => v.id)).size, vs.length);
+  }
+  for (const k of ['rang.village', 'rang.bourg', 'ile.village', 'ile.bourg']) assert.ok(/^La forêt/.test(bat.sr[k]), k);
 });

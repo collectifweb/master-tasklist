@@ -1,7 +1,7 @@
 // Point d'entrée : branche l'état (store.js) sur l'écran (ui/*.js) et sur le monde (world-bridge.js).
 import {
   SORTS, gameDay, daysBetween, topCards, queteDefaut, visiteurDeLaSemaine, batimentsDuVillage, IMPREVUS, DEGATS, TEMPETE, alerteTempete,
-  findEntry, allureDe, commandeDeLaSemaine, BANDES, OUVRAGES, JOURS_PAR_ETAPE,
+  findEntry, allureDe, commandeDeLaSemaine, BANDES, OUVRAGES, JOURS_PAR_ETAPE, bandesGagnees,
 } from '../core/index.js';
 import { Store, POLL_MS } from './store.js';
 import { token } from './api-client.js';
@@ -63,7 +63,7 @@ const story = createStory({
   setEconomie: (v) => { if (world) world.setEconomie(v); },
   lightBandeau: () => bandeau.light(),
   focusBandeau: () => { if (!document.activeElement || document.activeElement === document.body) $('.bandeau-today').focus(); },
-  arrivee: () => { annonceAllure(); annonceVisiteur(); annonceImprevu(); annonceTempete(); },
+  arrivee: () => { revoirIle(); annonceAllure(); annonceVisiteur(); annonceImprevu(); annonceTempete(); },
 });
 /** Le clavier repart du Fil du jour (« Fait » de la quête n° 1) quand une feuille ouverte seule se ferme ; panneau caché
  *  (l'état de départ depuis le lot G5), de « Quêtes », sans le faire revenir. */
@@ -97,6 +97,7 @@ function renderAll({ deferHud = false } = {}) {
   else if (deferHud && !reducedMotion()) { clearTimeout(hudTimer); hudTimer = setTimeout(flushHud, 320); }
   else { clearTimeout(hudTimer); hud.render(c.game, { animate: true }); }
   if (world) world.render(c.game, c.tasks, c.ledger);
+  noterIle();
   refreshBatiment(c); // après le monde : la fiche reprend son dessin dans le nouvel état
   refreshQuartier(c);
   refreshTravaux(c);
@@ -216,8 +217,12 @@ function batimentSay(events) {
     else if (e.type === 'semis') out.push(t('bat.sr.semis', { nom: nom(e.id), cout: coutText(e.cout) }));
     else if (e.type === 'recolte') out.push(t(entierGain(e.perdu) > 0 ? `bat.sr.recolte.${entierGain(e.nourriture) > 0 ? 'perdu' : 'plein'}` : 'bat.sr.recolte', { n: numGain(e.nourriture), perdu: numGain(e.perdu) }) + (e.ours ? ` ${t('bat.sr.recolte.ours', { n: numGain(e.ours) })}` : ''));
     else if (e.type === 'famille') out.push(t(e.habitants === 1 ? 'bat.sr.famille.one' : 'bat.sr.famille', { n: e.habitants }));
-    // un rang qui gagne une bande de terrain (le Hameau, lot F) le dit dans la même phrase
-    else if (e.type === 'rang') out.push(t('bat.sr.rang', { rang: e.name }) + (BANDES.some((b) => b.rang === e.id) ? ` ${t('bat.sr.rang.bande')}` : ''));
+    // un rang qui gagne une bande de terrain (le Hameau, lot F ; le Village et le Bourg, l'île qui grandit) le dit dans la
+    // même phrase
+    else if (e.type === 'rang') {
+      const b = BANDES.find((x) => x.rang === e.id);
+      out.push(t('bat.sr.rang', { rang: e.name }) + (b ? ` ${t(b.id === 'hameau' ? 'bat.sr.rang.bande' : `bat.sr.rang.${b.id}`)}` : ''));
+    }
     else if (e.type === 'quartier-monte') out.push(monteText(e));
     else if (e.type === 'echange') out.push(t('bat.sr.echange', { donne: ressource(e.donne).texte, recoit: ressource(e.recoit).texte }));
     else if (e.type === 'commande') out.push(t('bat.sr.commande', { au: t(`bat.commande.${e.visiteur}.au`), donne: ressourcesText(e.donne) }));
@@ -864,6 +869,46 @@ function annonceVisiteur() {
   announce.say(`${reply.nom}\u00a0: ${reply.texte}`);
 }
 
+// L'île qui grandit (décision 53) : une partie qui avait déjà le rang Village ou Bourg quand cet appareil a ouvert la carte
+// voit une fois la forêt reculer, après l'accueil, la lettre et le bilan ; la carte retient ces bandes jusque-là
+// (world.retenir). Le Hameau n'est pas rejoué : sa bande est plus ancienne. oree.ile.v1 = bandes déjà vues ici. Sans
+// stockage, rien n'est retenu ni rejoué.
+const ILE_KEY = 'oree.ile.v1';
+const ILE_REJOUEES = ['village', 'bourg'];
+let ileDecidee = false, ileRetenue = false;
+const ileGagnee = () => bandesGagnees(store.view.game.habitants).filter((x) => ILE_REJOUEES.includes(x));
+function ileVue() {
+  try { const v = JSON.parse(localStorage.getItem(ILE_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch { return null; }
+}
+/** Avant le premier rendu de la carte : retient les bandes jamais vues sur cet appareil. */
+function retenirIle() {
+  ileDecidee = true;
+  const vues = ileVue();
+  const ids = vues && store.view ? ileGagnee().filter((x) => !vues.includes(x)) : [];
+  if (!ids.length) return;
+  ileRetenue = true;
+  world.retenir(ids);
+}
+/** Les bandes dessinées sont vues : notées, pour ne pas les rejouer (un rang gagné ici l'a déjà été, avec son moment). */
+function noterIle() {
+  if (!ileDecidee || ileRetenue || !store.view) return;
+  const vues = ileVue();
+  const b = ileGagnee();
+  if (!vues || b.every((x) => vues.includes(x))) return;
+  try { localStorage.setItem(ILE_KEY, JSON.stringify([...new Set([...vues, ...b])])); } catch { /* sans stockage : rien de rejoué */ }
+}
+function revoirIle() {
+  if (!ileRetenue || !world || !store.view) return;
+  if (document.querySelector('dialog[open]')) { setTimeout(revoirIle, 1500); return; }
+  ileRetenue = false;
+  const bourg = ileGagnee().includes('bourg');
+  world.revoir();
+  noterIle();
+  announce.say(t(bourg ? 'bat.sr.ile.bourg' : 'bat.sr.ile.village'));
+  const reply = pickReply(bourg ? 'ile.revue.bourg' : 'ile.revue.village', { now: ctx().now, quartier: 'place', length: 0, vars: replyVars(null, 'place') });
+  if (reply) speech.showText(reply.nom, reply.texte);
+}
+
 // Un imprévu du jour (lot I) : Fanal le raconte une fois sur cet appareil, à l'ouverture où il arrive, après l'accueil, la
 // lettre, le bilan et le mot du marchand (il attend que la bulle en cours se ferme). Une seule réplique par ouverture : le
 // dernier imprévu inscrit aujourd'hui (le mauvais, quand un bon manqué arrive le même jour).
@@ -1072,6 +1117,7 @@ async function start() {
     setTimeout(() => story.welcome(), world ? 400 : 0);
     if (!world) return;
     world.setQuestsShown(app.dataset.panel !== 'cache'); // « Quêtes » naît « déplié » ; le panneau part caché
+    retenirIle();
     world.render(store.view.game, store.view.tasks, store.view.ledger);
     const host = $('#dlg-plan');
     host.innerHTML = `<header class="sheet-head"><span></span><button class="btn btn--quiet btn--icon" type="button" data-close aria-label="${esc(t('plan.close'))}"><svg class="icon" aria-hidden="true"><use href="${document.querySelector('.res-tile use').getAttribute('href').split('#')[0]}#i-x"/></svg></button></header><div class="sheet-body" id="plan-host"></div>`;

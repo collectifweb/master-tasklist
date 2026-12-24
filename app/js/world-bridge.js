@@ -16,6 +16,8 @@
 //   mode de pose, des repères sur les coins libres de l'île ; w.finPose() le quitte sans rien appeler
 //   w.batiments(game, ledger) → emplacements de l'île dans l'ordre du cœur ; w.focusEntity(id) cadre l'un d'eux
 //   w.setQuestsShown(bool) → état du bouton « Quêtes »
+//   w.retenir(ids) avant le premier rendu : ces bandes gagnées ne se dessinent pas encore ; w.revoir() les montre par leur
+//   moment (l'île qui grandit, une fois par appareil)
 //   w.plan(conteneur, { onFocusSector, onQuartier, onBatiment }) → { render, focus, destroy }
 export async function initWorld({ container, slot, content, announce, onImpact, onSelect, threadFrom, compteur, now, reducedMotion, economie, controls, panelId }) {
   let mod, view;
@@ -46,6 +48,8 @@ export async function initWorld({ container, slot, content, announce, onImpact, 
       focusSector: safe(world.focusSector),
       focusEntity: safe(world.focusEntity),
       setQuestsShown: safe(world.setQuestsShown),
+      retenir: safe(world.retenir),
+      revoir: safe(world.revoir, null),
       clearSelection: safe(world.clearSelection),
       thumb: safe(world.thumb, ''),
       thumbType: safe(world.thumbType, ''),

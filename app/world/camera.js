@@ -14,6 +14,9 @@ export class Camera {
   constructor({ root, scroller, content, stage, plaques, insets, onChange }) {
     Object.assign(this, { root, scroller, content, stage, plaques, onChange });
     this.fixedInsets = insets || null;
+    // bounds : l'emprise à cadrer, celle de l'île agrandie au Bourg ; fit0 : l'échelle où l'île d'origine tient (BOUNDS),
+    // celle du départ, pour que le village garde sa taille à l'écran quand l'île grandit (elle se fait défiler)
+    this.bounds = BOUNDS; this.fit0 = 1;
     this.s = 1; this.fit = 1; this.ox = 0; this.oy = 0;
     this.sx = 0; this.sy = 0; this.W = 0; this.H = 0; this.top = 0; this.bottom = 0;
     this.probeTop = this.probe('--world-safe-top');
@@ -40,17 +43,40 @@ export class Camera {
     const maxCover = this.H * 0.55;
     if (this.top + this.bottom > maxCover) { const k = maxCover / (this.top + this.bottom); this.top *= k; this.bottom *= k; }
     const freeH = Math.max(80, this.H - this.top - this.bottom);
-    this.fit = Math.max(0.28, Math.min(1.25, (this.W - 2 * PAD) / BOUNDS.w, freeH / BOUNDS.h));
+    const fitOf = (b) => Math.max(0.28, Math.min(1.25, (this.W - 2 * PAD) / b.w, freeH / b.h));
+    this.fit = fitOf(this.bounds);
+    this.fit0 = fitOf(BOUNDS);
   }
 
-  /** Échelle de départ : toute l'île si les cibles restent ≥ 44 px, sinon le cadrage rapproché. */
-  defaultScale() { return this.fit >= NEAR_SCALE ? this.fit : NEAR_SCALE; }
+  /** Échelle de départ : toute l'île d'origine si les cibles restent ≥ 44 px, sinon le cadrage rapproché. */
+  defaultScale() { return this.fit0 >= NEAR_SCALE ? this.fit0 : NEAR_SCALE; }
   get far() { return this.s * TILE_W < MIN_TARGET; }
-  levels() { return [...new Set([this.fit, ...(this.fit < NEAR_SCALE ? [NEAR_SCALE] : []), ...LEVELS.filter((l) => l > this.fit + 0.05)])].sort((a, b) => a - b); }
+  /** Vrai si l'emprise à cadrer dépasse celle de l'île d'origine (le Bourg). */
+  get agrandie() { return this.fit0 > this.fit + 0.001; }
+  levels() {
+    // au Bourg, un palier de plus : l'île d'origine entière (les paliers fixes trop proches de lui s'effacent)
+    const ile0 = this.fit0 > this.fit + 0.05 ? [this.fit0] : [];
+    return [...new Set([this.fit, ...(this.fit < NEAR_SCALE ? [NEAR_SCALE] : []), ...ile0,
+      ...LEVELS.filter((l) => l > this.fit + 0.05 && !ile0.some((x) => Math.abs(l - x) < 0.1))])].sort((a, b) => a - b);
+  }
+
+  /** Change l'emprise à cadrer (l'île qui grandit) en gardant fixe le point du monde au centre de la zone libre. */
+  setBounds(b) {
+    if (['x', 'y', 'w', 'h'].every((k) => this.bounds[k] === b[k])) return;
+    const fc = this.freeCenter();
+    const [wx, wy] = this.toWorld(...fc);
+    this.bounds = b;
+    if (!this.W) return;
+    this.measure();
+    this.layout(Math.max(this.s, this.fit));
+    const [cx, cy] = this.toContent(wx, wy);
+    this.scrollToView(cx - fc[0], cy - fc[1], false);
+  }
 
   /** Calcule et applique la mise en page pour l'échelle s. Ne touche pas au défilement. */
   layout(s) {
     this.s = s;
+    const BOUNDS = this.bounds;
     const bw = BOUNDS.w * s, bh = BOUNDS.h * s;
     const freeH = Math.max(80, this.H - this.top - this.bottom);
     const cw = Math.max(this.W, bw + 2 * PAD);

@@ -9,10 +9,12 @@ export function situationFor(action, params, events, task) {
   // un dégât réglé : la neige d'une tempête a sa propre réplique (lot H)
   const regle = () => (events.some((e) => e.type === 'reparation' && e.imprevu === 'neige') ? 'tempete.deneige' : 'imprevu.regle');
   const lengthOf = task ? (task.frozen ? task.frozen.length : task.length) : 0;
-  // un nouveau rang : sa réplique, ou celle de la bande de terrain qu'il gagne (le Hameau, lot F)
+  // un nouveau rang : sa réplique, ou celle de la bande de terrain qu'il gagne (le Hameau, lot F ; le Village et le Bourg,
+  // l'île qui grandit)
   const rang = () => {
     const r = events.find((e) => e.type === 'rang');
-    return r && BANDES.some((b) => b.rang === r.id) ? 'permis.rang.bande' : 'permis.rang';
+    const b = r && BANDES.find((x) => x.rang === r.id);
+    return !b ? 'permis.rang' : b.id === 'hameau' ? 'permis.rang.bande' : `permis.rang.${b.id}`;
   };
   const doneFlow = () => {
     if (has('sans-gain')) return null;

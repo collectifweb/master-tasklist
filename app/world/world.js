@@ -43,11 +43,11 @@
 import { P, f } from './iso.js';
 import { ensurePalette, BASE } from './palette.js';
 import {
-  SECTOR_ORDER, SECTOR_CENTER, plaqueAnchor, LANDMARKS, CRATE_SPOTS, AVIS_EDGE, FANAL_HOME, sectorAt, EMPLACEMENTS,
-  IMPREVU_SPOTS, FETE_SPOTS, decorFor, OUVRAGES_ILE, COINS_ILE,
+  SECTOR_ORDER, SECTOR_CENTER, plaqueAnchor, LANDMARKS, CRATE_SPOTS, avisEdge, FANAL_HOME, sectorAt, emplacement,
+  IMPREVU_SPOTS, FETE_SPOTS, decorFor, ouvrage, COINS_ILE,
 } from './layout.js';
 import { deriveView } from './view.js';
-import { terrainSVG, TERRAIN, BOUNDS, frontSVG, edgeNormal, D } from './terrain.js';
+import { terrainSVG, BOUNDS, terrainBox, boundsFor, ileDe, frontSVG, edgeNormal, D } from './terrain.js';
 import { Scene } from './scene.js';
 import { artFor, QUAI_MARCHAND_H, QUAI_BATEAU_W, PHARE_ESCALE } from './models.js';
 import { createTicker, createBus } from './ticker.js';
@@ -61,7 +61,9 @@ export { createWorldPlan } from './plan.js';
 
 const SVGNS = 'http://www.w3.org/2000/svg';
 const LIGHT = { lanterne: 'lantern', etabli: 'lamp', chalet: 'window', grenier: 'window', tour: 'lantern', cabane: 'window' };
-const HORIZON_Y = -128; // ligne d'horizon (px monde), derrière les arbres du fond
+const HORIZON_Y = -128; // ligne d'horizon (px monde), derrière les arbres du fond de l'île d'origine
+// celle de l'île avec ces bandes gagnées : au Bourg, elle recule avec le fond de l'île agrandie
+const horizonDe = (bandes) => HORIZON_Y + P(ileDe(bandes).c, ileDe(bandes).r)[1];
 const HAB_MS = 250; // l'île vivante : profondeur des habitants recopiée quatre fois par seconde (scene.habDepths)
 const AMBIENT_MS = 9000; // en économie de batterie, l'île respire quelques secondes après chaque activité, puis s'immobilise
 const FRONT_FAR = 1.8; // recul du front de givre à l'annonce d'une tempête (cases), jusqu'au rivage le jour même
@@ -133,7 +135,7 @@ export function entitiesFor(v, tasks = []) {
   }
   // bâtiments du joueur, un par emplacement : debout, ou chalet vide, atelier abîmé, vieux quai, piquets d'un chantier
   for (const b of v.batiments || []) {
-    const slot = EMPLACEMENTS[b.type][Number(b.id.slice(b.type.length + 1)) - 1];
+    const slot = emplacement(b.type, Number(b.id.slice(b.type.length + 1)) - 1, v.bandes);
     const lac = slot.lac ? D / 32 : 0; // au niveau de l'eau : décalé d'autant que le socle est épais
     const e = {
       id: b.id, sector: slot.sector || sectorAt(Math.floor(slot.r), Math.floor(slot.c)),
@@ -159,7 +161,7 @@ export function entitiesFor(v, tasks = []) {
   // semaine où on l'allume (lot Y), avec son faisceau ; le voilier des plaisanciers qui attend est dans son emprise,
   // comme le bateau d'un visiteur au quai (PHARE_ESCALE).
   for (const [id, t] of Object.entries(v.travaux || {})) {
-    const slot = OUVRAGES_ILE[id];
+    const slot = ouvrage(id, v.bandes);
     if (!slot) continue;
     const lac = slot.lac ? D / 32 : 0;
     const escale = !!t.escale && id === 'phare';
@@ -276,22 +278,30 @@ export function createWorld(container, options = {}) {
 
   const terrainHost = el('div', 'ow-terrain-host', { 'aria-hidden': 'true' });
   // le terrain se redessine quand une bande de terrain est gagnée (lot F) ; dessiné une fois sinon
-  let terrainKey = null;
+  // au Bourg, l'île agrandie élargit aussi le voile du givre, la ligne d'horizon et l'emprise du cadrage
+  let terrainKey = null, bandesTerrain = [], horizonY = HORIZON_Y;
   function syncTerrain(bandes = []) {
     const k = bandes.join(' ');
     if (k === terrainKey) return;
-    terrainKey = k;
+    terrainKey = k; bandesTerrain = bandes; horizonY = horizonDe(bandes);
+    const box = terrainBox(bandes);
     terrainHost.innerHTML = terrainSVG(bandes);
-    Object.assign(terrainHost.firstElementChild.style, { left: TERRAIN.x + 'px', top: TERRAIN.y + 'px' });
+    Object.assign(terrainHost.firstElementChild.style, { left: box.x + 'px', top: box.y + 'px' });
+    if (veils) {
+      veils.setAttribute('viewBox', `${box.x} ${box.y} ${box.w} ${box.h}`);
+      veils.setAttribute('width', box.w); veils.setAttribute('height', box.h);
+      Object.assign(veils.style, { left: box.x + 'px', top: box.y + 'px' });
+    }
+    placeStars?.();
+    camera?.setBounds(boundsFor(bandes));
   }
+  let veils = null, camera = null, placeStars = null;
   syncTerrain();
 
-  const veils = doc.createElementNS(SVGNS, 'svg');
+  veils = doc.createElementNS(SVGNS, 'svg');
   veils.setAttribute('class', 'ow-veils');
-  veils.setAttribute('viewBox', `${TERRAIN.x} ${TERRAIN.y} ${TERRAIN.w} ${TERRAIN.h}`);
-  veils.setAttribute('width', TERRAIN.w); veils.setAttribute('height', TERRAIN.h);
   veils.setAttribute('aria-hidden', 'true');
-  Object.assign(veils.style, { left: TERRAIN.x + 'px', top: TERRAIN.y + 'px' });
+  terrainKey = null; syncTerrain();
   // front de givre : la tempête annoncée (lot H) ; caché tant qu'aucune ne l'est
   veils.innerHTML = '<g class="ow-front" hidden><g class="ow-front-move"></g></g>';
   const frontHost = veils.querySelector('.ow-front');
@@ -309,11 +319,9 @@ export function createWorld(container, options = {}) {
   for (const s of SECTOR_ORDER) { groups[s] = el('div', 'ow-ents', { 'data-sector': s }); ents.appendChild(groups[s]); }
   const dusk = el('div', 'ow-dusk', { 'aria-hidden': 'true' });
   const stars = el('div', 'ow-stars', { 'aria-hidden': 'true' });
-  for (let k = 0; k < 9; k++) {
-    const s = el('i', 'ow-nightstar');
-    s.style.transform = `translate(${f(-380 + ((k * 97) % 760))}px, ${f(HORIZON_Y - 40 - ((k * 53) % 90))}px)`;
-    stars.appendChild(s);
-  }
+  for (let k = 0; k < 9; k++) stars.appendChild(el('i', 'ow-nightstar'));
+  placeStars = () => [...stars.children].forEach((s, k) => { s.style.transform = `translate(${f(-380 + ((k * 97) % 760))}px, ${f(horizonY - 40 - ((k * 53) % 90))}px)`; });
+  placeStars();
   const lights = el('div', 'ow-lights', { 'aria-hidden': 'true' });
   const fxw = el('div', 'ow-fxw', { 'aria-hidden': 'true' });
   stage.append(terrainHost, aurore, veils, fxg, shadows, ents, dusk, stars, lights, fxw);
@@ -370,7 +378,8 @@ export function createWorld(container, options = {}) {
   const ticker = createTicker(win);
   const bus = createBus();
   const scene = new Scene({ shadows, lights, groups }, { label: labelOf });
-  const camera = new Camera({ root, scroller, content, stage, plaques, insets: options.insets, onChange: onLayout });
+  camera = new Camera({ root, scroller, content, stage, plaques, insets: options.insets, onChange: onLayout });
+  camera.setBounds(boundsFor(bandesTerrain));
   const fx = new Fx({ camera, ticker, layers: { view: fxv, world: fxw, ground: fxg } });
 
 
@@ -423,20 +432,20 @@ export function createWorld(container, options = {}) {
   // ---------------------------------------------------------------------------- application d'une vue
   // ---- front de givre (lot H) : posé au rivage du bord visé, reculé selon le temps qui reste avant la tempête (v.avis).
   // Il avance d'un jour à l'autre (transition --t-day), jamais au repos.
-  let frontSector = null;
+  let frontSector = null, frontIle = null; // le bord visé, et l'île où il est dessiné (elle grandit au Bourg)
   function frontShift(progress, extra = 0) {
-    const [nx, ny] = edgeNormal(AVIS_EDGE[frontSector]);
+    const [nx, ny] = edgeNormal(avisEdge(frontSector, bandesTerrain));
     const d = FRONT_FAR * (1 - Math.max(0, Math.min(1, progress))) + extra;
     return `translate(${f(nx * d)}px, ${f(ny * d)}px)`;
   }
   function applyFront(v) {
     const a = v.avis;
-    const s = a && AVIS_EDGE[a.sector] ? a.sector : null;
+    const s = a && avisEdge(a.sector, bandesTerrain) ? a.sector : null;
     if (!s) {
       if (!frontHost.hasAttribute('hidden')) frontHost.setAttribute('hidden', '');
       return;
     }
-    if (frontSector !== s) { frontSector = s; frontMove.innerHTML = frontSVG(AVIS_EDGE[s]); frontHost.dataset.sector = s; }
+    if (frontSector !== s || frontIle !== terrainKey) { frontSector = s; frontIle = terrainKey; frontMove.innerHTML = frontSVG(avisEdge(s, bandesTerrain)); frontHost.dataset.sector = s; }
     if (frontHost.hasAttribute('hidden')) frontHost.removeAttribute('hidden');
     const tr = frontShift(a.progress);
     if (frontMove.style.transform !== tr) frontMove.style.transform = tr;
@@ -928,7 +937,13 @@ export function createWorld(container, options = {}) {
     return res;
   }
 
-  function derive(p) { return deriveView(p.game, p.tasks, { now: nowOf(), anchors: options.anchors, ledger: p.ledger }); }
+  // bandes gagnées que l'hôte retient (world.retenir) : jamais vues sur cet appareil, la carte les montre par leur moment
+  let retenues = [];
+  function derive(p) {
+    const v = deriveView(p.game, p.tasks, { now: nowOf(), anchors: options.anchors, ledger: p.ledger });
+    if (retenues.length) v.bandes = v.bandes.filter((b) => !retenues.includes(b));
+    return v;
+  }
 
   function applyPending() {
     if (!pending || destroyed) return;
@@ -949,7 +964,7 @@ export function createWorld(container, options = {}) {
   function onLayout() {
     root.style.setProperty('--ow-top', camera.top.toFixed(0) + 'px');
     root.style.setProperty('--ow-bottom', camera.bottom.toFixed(0) + 'px');
-    const [, hy] = camera.toContent(0, HORIZON_Y);
+    const [, hy] = camera.toContent(0, horizonY);
     content.style.setProperty('--ow-horizon', Math.max(0, hy).toFixed(0) + 'px');
     const lod = camera.far ? 'loin' : 'pres';
     if (root.dataset.lod !== lod) root.dataset.lod = lod;
@@ -987,8 +1002,10 @@ export function createWorld(container, options = {}) {
     camera.measure();
     const s = camera.defaultScale();
     camera.layout(s);
-    if (s > camera.fit + 0.001) camera.centerOn(...sectorPoint(defaultActive()));
-    else camera.centerOn(0, BOUNDS.y + BOUNDS.h / 2);
+    // l'île d'origine entière, comme avant le Bourg ; sinon le quartier actif, ou toute l'île
+    if (Math.abs(s - camera.fit0) < 0.001) camera.centerOn(0, BOUNDS.y + BOUNDS.h / 2);
+    else if (s > camera.fit + 0.001) camera.centerOn(...sectorPoint(defaultActive()));
+    else camera.centerOn(0, camera.bounds.y + camera.bounds.h / 2);
   }
 
   function zoomTo(dir, focusView) {
@@ -1000,7 +1017,7 @@ export function createWorld(container, options = {}) {
     const bas = s < minScale(lv) - 0.001; // mode de pose : pas plus loin que l'échelle proche
     s = Math.max(s, minScale(lv));
     camera.setScale(s, focusView);
-    if (dir === 'fit' && !bas) camera.centerOn(0, BOUNDS.y + BOUNDS.h / 2);
+    if (dir === 'fit' && !bas) camera.centerOn(0, camera.bounds.y + camera.bounds.h / 2);
     wake();
   }
 
@@ -1380,7 +1397,7 @@ export function createWorld(container, options = {}) {
     const [wx, wy] = camera.toWorld(fx0, fy0);
     camera.measure();
     const lv = camera.levels();
-    const s = wasFit ? camera.defaultScale() : Math.max(lv[0], Math.min(lv[lv.length - 1], camera.s));
+    const s = wasFit ? (camera.agrandie ? camera.fit : camera.defaultScale()) : Math.max(lv[0], Math.min(lv[lv.length - 1], camera.s));
     camera.layout(s);
     camera.centerOn(wx, wy);
   });
@@ -1405,6 +1422,12 @@ export function createWorld(container, options = {}) {
     get shown() { return shown; }, get target() { return target; }, get tasks() { return tasks; },
     get reduced() { return reduced; },
     updatePlaque, reveal,
+    /** Montre l'île entière (le moment du Bourg) : l'échelle la plus éloignée, au centre de l'emprise. */
+    eloigner() {
+      camera.setScale(camera.fit);
+      camera.centerOn(0, camera.bounds.y + camera.bounds.h / 2);
+      syncLimits();
+    },
     /** Cadre de près un point du monde (le moment du phare, lot O) : l'échelle proche au moins, comme focusEntity. */
     rapprocher(x, y) {
       if (camera.s < NEAR_SCALE - 0.001) camera.setScale(NEAR_SCALE);
@@ -1534,6 +1557,17 @@ export function createWorld(container, options = {}) {
         scheduled = false;
         if (!playing && !queued) applyPending();
       });
+    },
+    /**
+     * L'île qui grandit, une fois par appareil : ces bandes gagnées ne se dessinent pas encore (à appeler avant le premier
+     * render) ; revoir() les montre par leur moment (« ile »). Rien n'est écrit dans la partie.
+     */
+    retenir(ids = []) { retenues = Array.isArray(ids) ? ids.filter((x) => typeof x === 'string') : []; },
+    /** Joue le moment des bandes retenues, s'il y en a ; renvoie la promesse de play, ou null. */
+    revoir() {
+      if (destroyed || !retenues.length) return null;
+      retenues = []; // le moment relit la partie (runPlay) : la cible a toutes ses bandes, la carte affichée pas encore
+      return this.play([{ type: 'ile' }]);
     },
     /** Joue les événements dans l'ordre. Renvoie une promesse résolue à la fin (ou après un saut). */
     play(events, opts = {}) {

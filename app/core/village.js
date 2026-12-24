@@ -39,11 +39,12 @@ export function rangDuVillage(habitants) {
 }
 
 /**
- * Bandes de terrain gagnées sur la forêt (bible §4, lot F), dans l'ordre : chacune vient avec un rang. Les habitants ne
- * baissent jamais, donc une bande gagnée ne repart pas ; rien n'est écrit dans la partie. Leur place sur l'île :
- * world/layout.js (BANDES_ILE).
+ * Bandes de terrain gagnées sur la forêt (bible §4, lot F ; décisions 53 et 54), dans l'ordre : chacune vient avec un
+ * rang. Au Hameau, la forêt du fond recule ; au Village, celle du côté des Champs ; au Bourg, elle recule tout autour et
+ * l'île grandit (« l'île qui grandit », étape 1). Les habitants ne baissent jamais, donc une bande gagnée ne repart pas ;
+ * rien n'est écrit dans la partie. Leur place sur l'île : world/layout.js (BANDES_ILE).
  */
-export const BANDES = [{ id: 'hameau', rang: 'hameau' }];
+export const BANDES = [{ id: 'hameau', rang: 'hameau' }, { id: 'village', rang: 'village' }, { id: 'bourg', rang: 'bourg' }];
 
 /** Identifiants des bandes gagnées avec ce nombre d'habitants. */
 export function bandesGagnees(habitants) {
