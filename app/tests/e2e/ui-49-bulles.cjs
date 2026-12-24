@@ -11,18 +11,29 @@
 //     peut venir » ;
 //   - en mouvement réduit (second serveur, même partie), la récolte se fait sans vol ;
 //   - aucune tâche réelle touchée, aucun défilement horizontal.
-// Données fictives seulement.
+// Date fixe, un mercredi de juillet : le potager dort de novembre à avril (on n'y sème pas, et ce qui y est en terre
+// compte comme mûr dès le 1er novembre), aucune tempête, pas de bilan du dimanche. Les imprévus des semaines en jeu sont
+// déjà tirés au registre (l'orignal, sans effet). Données fictives seulement.
 const L = require('./lib.cjs');
 
 const sp = (s) => String(s || '').replace(/\s+/g, ' ').trim();
-const jour = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
+// un mercredi de juillet à venir, 10 h à Montréal
+function mercrediDeJuillet() {
+  const now = new Date();
+  let d = new Date(Date.UTC(now.getUTCFullYear(), 6, 8, 14));
+  if (d <= now) d = new Date(Date.UTC(now.getUTCFullYear() + 1, 6, 8, 14));
+  while (d.getUTCDay() !== 3) d.setUTCDate(d.getUTCDate() + 1);
+  return d;
+}
+const NOW = mercrediDeJuillet();
+const jour = (n) => new Date(NOW.getTime() + n * 86400000).toISOString().slice(0, 10);
 const TASKS = [
   { id: 'b1', task: 'Ranger le garde-manger', domain: 'Maison', difficulty: 3, length: 2, priority: 7, status: 'todo', created: jour(-6) },
   { id: 'b2', task: 'Tailler la haie', domain: 'Terrain', difficulty: 5, length: 5, priority: 5, status: 'todo', created: jour(-4) },
 ];
 
 function partie(core) {
-  const g = L.quietState(core);
+  const g = L.quietState(core, NOW);
   g.premiersPas = { tache: jour(-9), terminer: jour(-9), semer: jour(-9), famille: jour(-8), chalet: jour(-8) };
   g.habitants = 5;
   const b = (type, n = 1) => ({ id: `${type}-${n}`, type });
@@ -35,11 +46,16 @@ function partie(core) {
   g.lastOpenDay = jour(-1); g.lastSeenDay = jour(-1);
   return g;
 }
-// les jours de visite (lot J) : les cultures ont poussé
-const registre = () => Array.from({ length: 12 }, (_, i) => {
-  const d = jour(i - 12);
-  return { key: `bonus:ouverture:${d}`, at: `${d}T13:00:00.000Z`, day: d, type: 'bonus', bonus: 'ouverture', pe: 0, energy: 1, materials: 0 };
-});
+// les jours de visite (lot J) : les cultures ont poussé ; les imprévus de la semaine et de la précédente, déjà tirés
+const registre = (core) => [
+  ...Array.from({ length: 12 }, (_, i) => {
+    const d = jour(i - 12);
+    return { key: `bonus:ouverture:${d}`, at: `${d}T13:00:00.000Z`, day: d, type: 'bonus', bonus: 'ouverture', pe: 0, energy: 1, materials: 0 };
+  }),
+  ...[jour(-7), jour(0)].flatMap((d) => core.calendrierImprevus(core.weekStart(d)).creneaux).map((c) => ({
+    key: `imprevu:${c.jour}`, at: `${jour(-14)}T13:00:00.000Z`, day: jour(-14), type: 'imprevu', imprevu: 'orignal', pe: 0, energy: 0, materials: 0,
+  })),
+];
 
 /** Bulles et flèches à l'écran : rectangle, nom lu, et si un toucher en leur milieu les atteint. */
 const etat = (page) => page.evaluate(() => {
@@ -77,6 +93,7 @@ L.runScenario('49 · les bulles de la carte : récolte d\'un toucher, réserve p
   const taches = JSON.stringify(srv.readTasks());
   const { page, context } = await newPage();
   await context.addInitScript(L.VOICES);
+  await page.clock.install({ time: NOW });
   await page.goto(srv.url);
   await L.ready(page);
   await L.closeWelcome(page);
@@ -189,9 +206,10 @@ L.runScenario('49 · les bulles de la carte : récolte d\'un toucher, réserve p
   await page.close();
 
   // mouvement réduit : la récolte se fait sans vol (second serveur, même partie)
-  const srv2 = await L.startServer({ tasks: TASKS, game: partie(core), ledger: registre() });
+  const srv2 = await L.startServer({ tasks: TASKS, game: partie(core), ledger: registre(core) });
   try {
     const { page: p2 } = await newPage({}, { reducedMotion: 'reduce' });
+    await p2.clock.install({ time: NOW });
     await p2.goto(srv2.url);
     await L.ready(p2);
     await L.closeWelcome(p2);
