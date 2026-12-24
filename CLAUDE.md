@@ -47,7 +47,7 @@ python3 -m json.tool tasks.example.json > /dev/null
 
 L'app doit être servie par PHP (pas en `file://`). La vérification manuelle se fait dans Chromium aux largeurs **390×844, 834×1112 et 1280×900**, sans défilement horizontal, en testant l’ajout/la modification d’une tâche et le placement d’une construction.
 
-Ne pas exécuter `sync-tasks-remote.sh` : il agit sur les données de production. Sa configuration réelle (hôte, port, clé, chemins) est lue dans `~/.config/oree/sync.env`, hors du dépôt ; `sync.env.example` ne contient que des valeurs fictives. `TASKS_WORKFLOW.md` décrit ce flux (un agent écrit `tasks.json`, synchronisé chaque minute par SSH avec l’hébergement).
+Ne pas exécuter `sync-tasks-remote.sh` : il agit sur les données de production. La partie d’Alex en production est une partie de référence : il autorise à la lire quand c’est utile (24 décembre 2026), en lecture seule, sur une copie locale hors du dépôt (`game-state.json`, `ledger.jsonl` de `~/todo/app/api/data/` par SSH), effacée après usage ; seuls des totaux, sans titre de tâche, sont gardés, hors du dépôt (`.claude/economie-alex.md`). Sa configuration réelle (hôte, port, clé, chemins) est lue dans `~/.config/oree/sync.env`, hors du dépôt ; `sync.env.example` ne contient que des valeurs fictives. `TASKS_WORKFLOW.md` décrit ce flux (un agent écrit `tasks.json`, synchronisé chaque minute par SSH avec l’hébergement).
 
 ## Modèle de tâche et score
 
