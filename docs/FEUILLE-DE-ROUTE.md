@@ -2,7 +2,7 @@
 
 Ce qui est fait, ce qui est en cours et ce qui vient. Cette page se met à jour à chaque envoi en production. Le détail de chaque lot (mesures, essais, décisions) est dans `tasks/todo.md`. Les règles du jeu sont dans `docs/BIBLE-JEU.md`.
 
-*Dernière mise à jour : 12 décembre 2026.*
+*Dernière mise à jour : 24 décembre 2026.*
 
 ## Où en est le jeu
 
@@ -56,9 +56,10 @@ Autour du jeu : la vidéo de présentation de 40 secondes (11 octobre, `docs/cap
 - Les retours d’Alex du 12 décembre sont en ligne (2.22). Sur son téléphone Android, Alex a vu le clavier proposer des mots dans le champ d’une tâche.
 - Sur les retours de jeu d’Alex du 23 octobre, tout est en ligne : les plaques et l’éolienne (2.17), l’étal et le panneau caché (2.18), puis le fil de lumière de nouveau visible sur téléphone (2.18.1).
 - La ronde d’ajustements du dessin de l’île, notée par Alex le 28 octobre, est en ligne : les routes (2.20).
-- L’installation d’une amie : le défaut de l’iPhone a disparu chez elle (elle l’a confirmé le 12 octobre). Reste à savoir si le bouton « Mettre à jour » marche chez son hébergeur : il n’a encore servi chez aucun vrai hébergeur.
-- Le nom du jeu : « L’Orée », gardé pour l’instant. Un nom qui dise mieux le village du Nord reste possible ; la vidéo et la revue d’octobre disent « Quêtes du foyer » (`PRODUCT.md`). Le carton de fin de la vidéo sera refait quand le nom sera arrêté.
-- Une vérification ouverte depuis le 5 octobre : une tâche ajoutée par Hermes doit apparaître dans l’app en 30 secondes au plus.
+- L’installation d’une amie : le défaut de l’iPhone a disparu chez elle (elle l’a confirmé le 12 octobre), et le bouton « Mettre à jour » a marché chez son hébergeur, d’après Alex le 24 décembre. C’est le premier vrai hébergeur où il sert.
+- Le nom du jeu : « L’Orée », définitif depuis le 24 décembre. La vidéo et la revue d’octobre disent encore « Quêtes du foyer » (`PRODUCT.md`) : le carton de fin de la vidéo reste à refaire.
+- La vérification ouverte depuis le 5 octobre est faite : le 24 décembre, deux tâches ajoutées par Hermes ont paru aussitôt dans l’app, d’après Alex.
+- Les bulles de récolte de la carte : quand les parcelles et la serre sont mûres, elles couvrent en partie des bâtiments voisins, à toutes les tailles d’écran essayées. Une autre place est à l’étude (24 décembre).
 
 ## À venir
 
