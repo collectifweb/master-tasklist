@@ -341,7 +341,10 @@ async function ouvrir(newPage, srv, opts = {}, ctx = {}, time = SAMEDI) {
       // la famille du Sud : 5 habitants dans 3 chalets (une place libre) ; à 6, le village passe au rang Village
       const gE = village(core, { date: jour, ...(famille ? { habitants: 5, chalets: 3 } : {}) });
       const cE = core.commandeDeLaSemaine(gE, [], jour.toISOString());
-      const sE = await L.startServer({ tasks: TASKS, game: gE, sandbox: true });
+      // le repas de la semaine déjà servi, comme en partie A : la famille livrée remplit le dernier chalet, plus rien ne
+      // retient le repas, et « Repas de la semaine à servir » prendrait la case de la commande livrée
+      const veille = core.addDays(core.gameDay(jour), -1), lundiE = core.weekStart(core.gameDay(jour));
+      const sE = await L.startServer({ tasks: TASKS, game: gE, sandbox: true, ledger: [{ key: `repas:${lundiE}`, at: `${veille}T15:00:00.000Z`, day: veille, type: 'repas', semaine: lundiE, pe: 0, energy: 15, materials: 0 }] });
       try {
         const pE = await ouvrir(newPage, sE, {}, {}, jour);
         await pE.waitForTimeout(600);
