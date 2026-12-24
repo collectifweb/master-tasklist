@@ -59,7 +59,7 @@ Autour du jeu : la vidéo de présentation de 40 secondes (11 octobre, `docs/cap
 - L’installation d’une amie : le défaut de l’iPhone a disparu chez elle (elle l’a confirmé le 12 octobre), et le bouton « Mettre à jour » a marché chez son hébergeur, d’après Alex le 24 décembre. C’est le premier vrai hébergeur où il sert.
 - Le nom du jeu : « L’Orée », définitif depuis le 24 décembre. La vidéo et la revue d’octobre disent encore « Quêtes du foyer » (`PRODUCT.md`) : le carton de fin de la vidéo reste à refaire.
 - La vérification ouverte depuis le 5 octobre est faite : le 24 décembre, deux tâches ajoutées par Hermes ont paru aussitôt dans l’app, d’après Alex.
-- Les bulles de récolte de la carte : quand les parcelles et la serre sont mûres, elles couvrent en partie des bâtiments voisins, à toutes les tailles d’écran essayées. Une autre place est à l’étude (24 décembre).
+- Les bulles de récolte de la carte : quand les parcelles et la serre étaient mûres, elles couvraient en partie des bâtiments voisins, à toutes les tailles d’écran essayées. Elles se posent maintenant à côté de leur bâtiment quand, au-dessus, elles en couvriraient un autre. C’est prêt, pas encore en ligne (24 décembre).
 
 ## À venir
 
