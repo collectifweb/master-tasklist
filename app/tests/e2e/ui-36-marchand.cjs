@@ -33,6 +33,11 @@ const SAMEDI = nextSaturday();
 const ymd = (n) => new Date(SAMEDI.getTime() + n * 86400000).toISOString().slice(0, 10);
 const LUNDI = ymd(-5);
 const LUNDI_SUIVANT = ymd(2);
+// les imprévus des deux semaines en jeu, déjà tirés (l'orignal, sans effet) : sinon, un imprévu du samedi ou du lundi
+// prend la parole de Fanal à la place du visiteur (le 28 décembre 2026, une bonne pêche)
+const calme = (core) => [LUNDI, LUNDI_SUIVANT].flatMap((l) => core.calendrierImprevus(l).creneaux).map((c) => ({
+  key: `imprevu:${c.jour}`, at: `${ymd(-30)}T15:00:00.000Z`, day: ymd(-30), type: 'imprevu', imprevu: 'orignal', pe: 0, energy: 0, materials: 0,
+}));
 const TASKS = [
   { id: 'm1', task: 'Ranger la remise', domain: 'Terrain', difficulty: 3, length: 3, priority: 7, status: 'todo', created: ymd(-4) },
   { id: 'm2', task: 'Trier les papiers', domain: 'Administratif', difficulty: 2, length: 2, priority: 6, status: 'todo', created: ymd(-3) },
@@ -121,7 +126,7 @@ const res = (g) => JSON.stringify(g.resources);
     const compact = tag < 700;
 
     // ───── Partie A : sans quai, puis le quai rebâti
-    const sans = await L.startServer({ tasks: TASKS, game: village(core, { quai: false }) });
+    const sans = await L.startServer({ tasks: TASKS, game: village(core, { quai: false }), ledger: calme(core) });
     try {
       const { page: p0, context: c0 } = await newPage();
       await c0.addInitScript(L.VOICES);
@@ -317,5 +322,5 @@ const res = (g) => JSON.stringify(g.resources);
     c = await ouvrirParBandeau(page, compact);
     R.check('lundi : plus aucune offre « Fait cette semaine »', c.offres.every((o) => o.etat !== 'fait'), JSON.stringify(c.offres.map((o) => [o.id, o.etat, o.raison])));
     await shot(page, '36-lundi');
-  }, { tasks: TASKS, game: (core) => village(core, { quai: true }), sandbox: true });
+  }, { tasks: TASKS, game: (core) => village(core, { quai: true }), ledger: calme, sandbox: true });
 })();
