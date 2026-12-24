@@ -2388,3 +2388,15 @@ Ordre changé en route : le cœur (O2) avant la mesure (O1), pour que la simulat
   *Envoyé le 24 décembre à 11 h 33 : étiquette `v2.22.1` = 4686cd1 (dossier `app/` identique à celui de la série, `161130c`), poussée avec la branche. Contrôle de confidentialité avant l'étiquette : 39 motifs, rien trouvé. Photo de la production `api/data/backups/avant-v2.22.1-20261224-113326/` (partie, registre, opérations, météo et `tasks.json`, 5 empreintes identiques). `deploy-prod.sh v2.22.1` : app 200, API 401 sans code et 200 avec, données 403, réglage vide, `oree-coquille-v42`, bac à sable éteint, `main` sur GitHub avancée à v2.22.1. En ligne, `world/world.js`, `world/scene.js`, `css/world.css` et `sw.js` ont la même empreinte que dans l'étiquette. Sur GitHub, la vidéo de `main` fait 8 675 514 octets (la nouvelle). Pas vérifié de mon côté : une partie jouée en ligne (le code d'accès ne se saisit pas à la place d'Alex).*
 - [x] Photos de la production : accord d'Alex le 24 décembre vers 12 h 08. Les 19 d'octobre (`avant-v2-20261006-134011` à `avant-v2.15-20261012-131221`) supprimées par leur nom ; il ne reste que `avant-v2.22.1-20261224-113326`. L'API répond toujours 200 avec le code.
 - [x] `avant-v2.22.1-20261224-113326` supprimée le 24 décembre vers 15 h 47 : Alex a vu la nouvelle version (« c'est nickel »). Plus aucune photo `avant-` sur le serveur ; l'API répond toujours 200 avec le code.
+
+## Chaque rang transforme l'île (décisions d'Alex du 24 décembre 2026, vers 16 h)
+
+Constat d'Alex : passé au Bourg, il n'a vu aucun changement sur l'île. Lu dans le code : seul le Hameau change l'île (`BANDES` n'a que la bande du Hameau, `core/village.js`) ; au Village, les piquets des quatre bâtiments étaient déjà sur cette bande ; au Bourg, un permis, une réplique de Fanal, et le phare (sur l'île, éteint, dès le départ) et les décors deviennent achetables ; la Ville n'existe que comme nom de rang.
+
+Décisions d'Alex (bible, décision 53) : au Bourg, la forêt recule tout autour (la même île, nettement plus grande, le village d'origine au milieu) ; sur tablette et ordinateur, la carte se fait défiler comme sur téléphone, « Toute l'île » la montre en entier ; la Ville a des maisons à étages et des rues, une gare et un train, un pont vers une île voisine ; des maquettes d'abord.
+
+- [ ] Maquettes de l'île à chaque rang (Campement, Hameau, Village, Bourg, Ville), faites avec le dessin du jeu, montrées à Alex avant tout code du jeu (passe par /impeccable).
+- [ ] Plan détaillé de l'île qui grandit (grille, cadrage, places des objets, essais à refaire), à valider.
+- [ ] Le Bourg : la terre gagnée, ses bâtiments (marché, école, centrale solaire, garage à chasse-neige ; rôles et prix par simulation), l'animation du passage, montrée une fois aux parties déjà au Bourg.
+- [ ] La Ville.
+- [ ] La bande du Village.

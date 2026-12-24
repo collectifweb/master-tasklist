@@ -62,6 +62,7 @@ Rien pour l’instant.
 
 Décidé dans la bible, pas encore construit. Aucun lot n’est fixé pour ces éléments. Les nouveautés, en pause du 12 au 30 octobre pour les retours de jeu, reprennent avec les Grands travaux.
 
+- Chaque rang qui change l’île dès qu’il est atteint (décision d’Alex du 24 décembre). Au Bourg, la forêt recule tout autour et l’île devient nettement plus grande. À la Ville : des maisons à étages et des rues, une gare et un train, un pont vers une île voisine. Des maquettes de chaque rang viennent d’abord.
 - Le reste des rangs Bourg et Ville. Le jeu compte déjà ces rangs (Bourg à 11 habitants, Ville à 21, puis un palier tous les 15) ; seuls les Grands travaux s’y ouvrent pour l’instant. Au Bourg : une nouvelle bande de terrain, un marché, une école qui fait produire un peu plus les habitants, une centrale solaire, un garage à chasse-neige qui protège des tempêtes. À la Ville : une île voisine reliée par un pont, une gare, un musée. À chaque palier suivant : du terrain, un bâtiment, un permis, un nouveau visiteur.
 - Une bande de terrain au rang Village : seule celle du Hameau existe.
 - Les quartiers : les niveaux 4 et plus, et le niveau 3 du Garage (la tournée d’hiver).
