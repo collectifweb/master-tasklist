@@ -2413,4 +2413,6 @@ Au 11e habitant, la forêt recule tout autour : l'île passe de 12 × 12 à 22 �
 - [ ] Doc (bible §4, `ARCHITECTURE.md`, `DESIGN.md`, plan public), captures à Alex, envoi sur son accord.
 
 ### Étape 2 — Les bâtiments du Bourg (marché, école, centrale solaire, garage à chasse-neige, chalets en plus)
+
+Retour d'Alex du 24 décembre à 17 h 00 (à reprendre au plan de l'étape 2) : au rang Bourg, il peine à réunir les Matériaux et l'Énergie des améliorations, même en faisant ses tâches. Il veut des essais de jouabilité pour voir les déséquilibres, une cadence qui monte avec le rang (plus de capacités et des défis plus grands en parallèle, comme dans les jeux habituels), des choses à acheter de plus en plus chères, fonctionnelles ou pour le plaisir (« le train, ça apporte quoi ? »), la fierté d'améliorer sa ville. Il envisage des « boosters » pour que certaines tâches vaillent plus avec le temps. Règle en place à confronter : une quête rapporte toujours la même chose (`PRODUCT.md` ligne 43, bible §4 et §9 « Ce que l'allure ne change jamais »).
 ### Étape 3 — La Ville (maisons à étages, rues pavées, gare et train, pont, île voisine et musée ; rôle de la gare et du musée à décider)
