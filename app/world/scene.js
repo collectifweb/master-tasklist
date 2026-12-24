@@ -149,6 +149,7 @@ export class Scene {
       if (y1 - y0 < MIN_HIT) pts0.push([x0, y1 - MIN_HIT], [x1, y1 - MIN_HIT]);
       if (x1 - x0 < MIN_HIT) { const cx = (x0 + x1) / 2; pts0.push([cx - MIN_HIT / 2, y1 - 12], [cx + MIN_HIT / 2, y1 - 12]); }
       const poly = hull(pts0);
+      n.hitPoly = poly; // repère local, comme le dessin : les bulles évitent de couvrir les autres zones de toucher
       hit = `<polygon class="ow-hit" points="${pts(poly)}"/>`;
       const hx = poly.map((p) => p[0]), hy = poly.map((p) => p[1]);
       const l = Math.min(art.x, ...hx), t = Math.min(art.y, ...hy);

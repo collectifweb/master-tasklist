@@ -520,6 +520,14 @@
   border-right: 7px solid transparent;
   border-top: 9px solid var(--c-paper);
 }
+/* À droite ou à gauche de son bâtiment quand, au-dessus, elle couvrirait un autre objet : 56 × 48, la queue pointe le
+   bâtiment de côté. */
+.ow-bulle:is([data-cote="droite"], [data-cote="gauche"]) { width: 56px; height: 48px; }
+.ow-bulle[data-cote="gauche"] .ow-bulle-flot { flex-direction: row; }
+.ow-bulle[data-cote="droite"] .ow-bulle-flot { flex-direction: row-reverse; }
+.ow-bulle:is([data-cote="droite"], [data-cote="gauche"]) .ow-bulle-queue { border: 7px solid transparent; margin: 0; }
+.ow-bulle[data-cote="gauche"] .ow-bulle-queue { border-right: 0; border-left: 9px solid var(--c-paper); margin-left: -2px; }
+.ow-bulle[data-cote="droite"] .ow-bulle-queue { border-left: 0; border-right: 9px solid var(--c-paper); margin-right: -2px; }
 .ow-bulle:active .ow-bulle-rond { transform: scale(0.94); }
 .ow-bulle:focus { outline: none; }
 .ow-bulle:focus-visible .ow-bulle-rond { outline: 3px solid var(--c-focus); outline-offset: 2px; }

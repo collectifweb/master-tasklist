@@ -605,13 +605,81 @@ export function createWorld(container, options = {}) {
     placeBulles();
     placePlaques();
   }
+  /** Zones de toucher des objets, dans le contenu : [{ id, poly, repere }]. Un repère fixe (clôture, lanterne, établi…)
+   *  n'ouvre que la fiche de son quartier, que sa plaque ouvre aussi. */
+  function zonesDeToucher() {
+    const out = [];
+    for (const [id, n] of scene.nodes) {
+      if (!n.e.interactive || !n.hitPoly) continue;
+      out.push({ id, repere: !!n.e.landmark, poly: n.hitPoly.map(([x, y]) => camera.toContent(n.X + x, n.Y + y)) });
+    }
+    return out;
+  }
+  const dansPoly = (x, y, poly) => {
+    let dedans = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const [xi, yi] = poly[i], [xj, yj] = poly[j];
+      if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) dedans = !dedans;
+    }
+    return dedans;
+  };
+  /** Un rectangle et une zone de toucher (polygone convexe, `hull` de scene.js) se chevauchent-ils ? Axes séparateurs. */
+  const rectSurPoly = (l, t, r, b, poly) => {
+    const rect = [[l, t], [r, t], [r, b], [l, b]], axes = [[1, 0], [0, 1]];
+    for (let i = 0; i < poly.length; i++) {
+      const [x1, y1] = poly[i], [x2, y2] = poly[(i + 1) % poly.length];
+      if (x1 !== x2 || y1 !== y2) axes.push([y1 - y2, x2 - x1]);
+    }
+    return axes.every(([ax, ay]) => {
+      const a = rect.map(([x, y]) => x * ax + y * ay), c = poly.map(([x, y]) => x * ax + y * ay);
+      return Math.max(...a) > Math.min(...c) && Math.max(...c) > Math.min(...a);
+    });
+  };
+  let zonesBat = []; // zones des bâtiments (sans les repères), dans le contenu : les flèches au bord s'en écartent
+  /** Place de chaque bulle (lot L, revu le 24 décembre 2026) : au-dessus de son bâtiment, sinon à sa droite, sinon à sa
+   *  gauche, la première qui ne couvre ni un autre bâtiment (une caisse, le phare) ni une bulle déjà posée ; un repère
+   *  fixe ne fait que départager. La queue pointe toujours le bâtiment. Sans telle place, celle qui couvre le moins.
+   *  Tout est dans le contenu : la place ne dépend pas du défilement, une bulle ne saute pas quand on fait glisser la carte. */
   function placeBulles() {
+    const zones = zonesDeToucher(), posees = [];
+    zonesBat = zones.filter((z) => !z.repere).map((z) => z.poly);
+    const PAS = 8, TOL = 2; // 8 × 8 points par bulle ; au-dessus, 2 points sur un autre bâtiment (3 %) sont tolérés
+    const couvre = (c, id) => {
+      let k = 0, r = 0;
+      for (let i = 0; i < PAS; i++) for (let j = 0; j < PAS; j++) {
+        const x = c.l + (c.w * (i + 0.5)) / PAS, y = c.t + (c.h * (j + 0.5)) / PAS;
+        if (posees.some((q) => x > q[0] && x < q[2] && y > q[1] && y < q[3])) { k += 2; continue; }
+        let rep = false, bat = false;
+        for (const z of zones) if (z.id !== id && dansPoly(x, y, z.poly)) { if (z.repere) rep = true; else bat = true; }
+        if (bat) k++; else if (rep) r++;
+      }
+      return [k, r];
+    };
     for (const { id } of bulleList) {
       const n = bulleEls.get(id), p = scene.pointOf(id, 1);
       if (!n || !p) continue;
       const [x, y] = camera.toContent(p[0], p[1]);
-      n.style.transform = `translate(${f(x - BULLE_W / 2)}px, ${f(y - BULLE_H - 2)}px)`;
-      n._at = [x, y - 2 - BULLE_H + BULLE_W / 2]; // centre du rond, dans le contenu
+      const cands = [{ cote: 'haut', l: x - BULLE_W / 2, t: y - BULLE_H - 2, w: BULLE_W, h: BULLE_H, at: [x, y - 2 - BULLE_H + BULLE_W / 2] }];
+      const poly = zones.find((z) => z.id === id)?.poly;
+      if (poly) {
+        // pointe sur le coin droit (ou gauche) de la zone de toucher, à mi-hauteur de ce côté
+        const cote = (sens) => {
+          const xe = sens > 0 ? Math.max(...poly.map((q) => q[0])) : Math.min(...poly.map((q) => q[0]));
+          const ys = poly.filter((q) => Math.abs(q[0] - xe) < 1).map((q) => q[1]);
+          return [xe, (Math.min(...ys) + Math.max(...ys)) / 2];
+        };
+        const [xd, yd] = cote(1), [xg, yg] = cote(-1);
+        cands.push({ cote: 'droite', l: xd + 2, t: yd - BULLE_W / 2, w: BULLE_H, h: BULLE_W, at: [xd + 2 + BULLE_H - BULLE_W / 2, yd] });
+        cands.push({ cote: 'gauche', l: xg - 2 - BULLE_H, t: yg - BULLE_W / 2, w: BULLE_H, h: BULLE_W, at: [xg - 2 - BULLE_H + BULLE_W / 2, yg] });
+      }
+      cands.forEach((c, i) => { [c.k, c.r] = couvre(c, id); c.i = i; });
+      const c = cands.find((q) => q.k <= (q.i === 0 ? TOL : 0))
+        || cands.reduce((a, q) => (q.k < a.k || (q.k === a.k && q.r < a.r) ? q : a));
+      if (n.dataset.cote !== c.cote) n.dataset.cote = c.cote;
+      n.style.transform = `translate(${f(c.l)}px, ${f(c.t)}px)`;
+      n._at = c.at; // centre du rond, dans le contenu
+      n._box = [c.l, c.t, c.l + c.w, c.t + c.h];
+      posees.push(n._box);
     }
     placeBords();
   }
@@ -620,9 +688,9 @@ export function createWorld(container, options = {}) {
     const out = [], k = 4;
     for (const { id } of bulleList) {
       const n = bulleEls.get(id);
-      if (!n?._at) continue;
-      const x = n._at[0] - camera.sx, y = n._at[1] - camera.sy;
-      out.push([x - BULLE_W / 2 - k, y - BULLE_W / 2 - k, x + BULLE_W / 2 + k, y - BULLE_W / 2 + BULLE_H + k]);
+      if (!n?._box) continue;
+      const [l, t, r, b] = n._box;
+      out.push([l - camera.sx - k, t - camera.sy - k, r - camera.sx + k, b - camera.sy + k]);
     }
     return out;
   }
@@ -698,6 +766,7 @@ export function createWorld(container, options = {}) {
       if (c === 'gauche' || c === 'droite') {
         x = c === 'gauche' ? 0 : camera.W - w;
         y = Math.max(camera.top + m, Math.min(camera.H - camera.bottom - h - m, avg('vy') - h / 2));
+        y = eviterBord(x, y, w, h, list, camera.top + m, camera.H - camera.bottom - h - m);
         if (c === 'droite' && z && y + h > z[1] && y < z[3]) y = Math.max(camera.top + m, z[1] - h);
       } else {
         x = Math.max(m, Math.min(camera.W - w - m, avg('vx') - w / 2));
@@ -706,6 +775,22 @@ export function createWorld(container, options = {}) {
       }
       b.style.transform = `translate(${f(x)}px, ${f(y)}px)`;
     }
+  }
+  /** Hauteur la plus proche (160 px au plus) où une flèche de côté ne couvre ni la zone de toucher d'un bâtiment ni une
+   *  bulle qu'elle ne compte pas (24 décembre 2026 : à 390 px, elle prenait le bout visible de la parcelle 1). */
+  function eviterBord(x, y0, w, h, list, lo, hi) {
+    const ids = new Set(list.map((q) => q.id));
+    const polys = zonesBat.map((poly) => poly.map(([a, b]) => [a - camera.sx, b - camera.sy]))
+      .filter((poly) => poly.some((q) => q[0] > x - 1) && poly.some((q) => q[0] < x + w + 1));
+    const autres = [];
+    for (const { id } of bulleList) {
+      const n = bulleEls.get(id);
+      if (!ids.has(id) && n?._box) autres.push([n._box[0] - camera.sx, n._box[1] - camera.sy, n._box[2] - camera.sx, n._box[3] - camera.sy]);
+    }
+    const libre = (y) => !autres.some((q) => x + w > q[0] && x < q[2] && y + h > q[1] && y < q[3])
+      && !polys.some((poly) => rectSurPoly(x, y, x + w, y + h, poly));
+    for (let d = 0; d <= 160; d += 4) for (const y of d ? [y0 - d, y0 + d] : [y0]) if (y >= lo && y <= hi && libre(y)) return y;
+    return y0;
   }
   /** Toucher une flèche : la caméra amène dans la zone libre ce qui attend de ce côté, le plus proche d'abord. */
   function allerBord(c) {
