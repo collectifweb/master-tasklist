@@ -16,7 +16,7 @@
 // js/ui/travaux.js), d'où le chevron. Debout, il n'y figure plus.
 // La feuille est construite une fois, puis mise à jour sur place : le focus ne saute pas pendant une synchronisation.
 // Elle s'ouvre sur « Bâtiments », sauf au retour d'une pose de décor annulée : sur « Décors ».
-import { BATIMENTS, BATIMENT_IDS, refusConstruire, QUARTIER_IDS, EFFETS_QUARTIERS, niveauDe, niveauMax, coutNiveau, refusMonter,
+import { BATIMENTS, BATIMENT_IDS, refusConstruire, coutDe, exemplaireVise, QUARTIER_IDS, EFFETS_QUARTIERS, niveauDe, niveauMax, coutNiveau, refusMonter,
   compte, manque, placesParChalet, recolteDe, valeur, EOLIENNE_ENERGIE, GRENIER_STOCKAGE, PRODUCTION, TOUR_ANNONCE, OUVRAGE_IDS } from '../../core/index.js';
 import { t } from '../content.js';
 import { $, $$, esc, icon, setText, setAttr, setHtml } from './dom.js';
@@ -48,6 +48,8 @@ function rows(c, slots) {
     const def = BATIMENTS[type];
     const libre = slots.find((b) => b.type === type && !b.bati);
     const raison = refusConstruire(c.game, type);
+    // le prix de l'exemplaire visé : au Bourg, le 4e chalet coûte plus que les trois premiers
+    const cout = coutDe(type, exemplaireVise(c.game, type, libre?.id));
     const e = EFFET[type](c.game);
     return {
       type,
@@ -56,12 +58,12 @@ function rows(c, slots) {
       geste: t(`bat.${type}.geste`),
       effet: { picto: e.picto, texte: t(`bat.catalogue.effet.${type}`, e) },
       fait: faitText(c.game, type),
-      cout: t('bat.fiche.cout', { cout: coutText(def.cout) }),
+      cout: t('bat.fiche.cout', { cout: coutText(cout) }),
       id: libre ? libre.id : null,
       raison,
       // la raison ne dit que ce qui manque : les pastilles en pointillés le montrent
-      manque: !!raison && raison === manque(c.game, def.cout),
-      pastilles: pastillesDe(c.game, def.cout),
+      manque: !!raison && raison === manque(c.game, cout),
+      pastilles: pastillesDe(c.game, cout),
     };
   });
 }

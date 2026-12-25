@@ -201,7 +201,10 @@ export function promeneurs(view) {
   };
   for (const b of bats) {
     if (b.type !== 'chalet' || !debout(b)) continue;
+    // les chalets de la terre gagnée (Bourg, étape 2a) n'ont pas de porte : le chemin ne couvre que l'île d'origine, et
+    // leurs habitants restent chez eux (au plus MAX_PROMENEURS figurines, que les trois premiers chalets remplissent déjà)
     const porte = PORTES.chalet[Number(b.id.split('-')[1]) - 1];
+    if (!porte) continue;
     for (let k = 0; k < (b.occupants || 0) && out.length < MAX_PROMENEURS; k++) {
       const n = out.length;
       // son lieu ; s'il est plein, le suivant qui a de la place, puis la Place ; tout plein : on se serre au sien

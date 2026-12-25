@@ -6,11 +6,12 @@ import { topSheet } from './sheets.js';
 
 /** Somme les gains d'une action à partir de ses événements, et les permis tombés (jours travaillés, rang, saison). */
 export function summarize(events) {
-  const s = { energy: 0, materials: 0, food: 0, permis: 0, quartier: null, noGain: false, rewards: 0, tenue: false, imprevu: null, plein: false };
+  const s = { energy: 0, materials: 0, food: 0, permis: 0, quartier: null, noGain: false, rewards: 0, tenue: false, imprevu: null, plein: false, prime: false };
   for (const e of events || []) {
     if (e.type === 'reward') {
       s.energy += e.energy || 0; s.materials += e.materials || 0; s.food += e.food || 0; // Nourriture : premiers pas, poulailler, cabane à sucre
       if (e.quartier && !s.quartier) s.quartier = e.quartier;
+      if (e.prime) s.prime = true; // la prime de la semaine (cadence.js)
       s.rewards++;
     } else if (e.type === 'permis') s.permis++;
     else if (e.type === 'semaine-tenue') s.tenue = true; // ses Matériaux sont déjà dans l'événement 'reward' (source 'semaine')
@@ -78,9 +79,11 @@ export function createAnnounce(lane, live) {
         if (s.permis > 0) items.push(`<span class="announce-item" data-res="permis">+${s.permis} ${icon('permis')}<span class="sr-only">${esc(t('resource.permis'))}</span></span>`);
         // la semaine tenue : ses Matériaux sont dans le chiffre ci-dessus, le mot dit d'où vient le surplus
         if (s.tenue) items.push(`<span class="announce-item announce-tail" data-semaine>${esc(t('announce.semaine'))}</span>`);
+        // la prime de la semaine prend aussi la place du quartier : c'est elle qui explique le chiffre
+        else if (s.prime) items.push(`<span class="announce-item announce-tail" data-prime>${icon('lueur')}${esc(t('announce.prime'))}</span>`);
         // la semaine tenue prend la place du quartier (qui reste lisible sur la plaque du monde) : ni mot coupé, ni séparateur orphelin
-        if (s.quartier && !s.tenue) items.push(`<span class="announce-item announce-tail" data-quartier="${esc(s.quartier)}">${esc(t('announce.quartier_to', { quartier: t(`quartier.${s.quartier}.name`) }))}</span>`);
-        else if (s.imprevu && !s.tenue) items.push(`<span class="announce-item announce-tail" data-imprevu="${esc(s.imprevu)}">${esc(t(`announce.imprevu.${s.imprevu}${s.plein ? '.plein' : ''}`))}</span>`);
+        if (s.quartier && !s.tenue && !s.prime) items.push(`<span class="announce-item announce-tail" data-quartier="${esc(s.quartier)}">${esc(t('announce.quartier_to', { quartier: t(`quartier.${s.quartier}.name`) }))}</span>`);
+        else if (s.imprevu && !s.tenue && !s.prime) items.push(`<span class="announce-item announce-tail" data-imprevu="${esc(s.imprevu)}">${esc(t(`announce.imprevu.${s.imprevu}${s.plein ? '.plein' : ''}`))}</span>`);
         if (!items.length) return say(liveText);
       }
       // 4 gains et plus (ressources, permis, semaine tenue) : sans les points médians, pour que tout tienne à 320 px

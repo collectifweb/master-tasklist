@@ -30,7 +30,7 @@
 // qui restent ne s'y redisent pas quand le marchand est là (l'état du quai les dit) ; les règles de l'étal, du rachat du
 // jour et de la commande sont dans le repli.
 import {
-  BATIMENTS, CHAUFFAGE, GRENIER_STOCKAGE, EOLIENNE_ENERGIE, aBati, etatCulture, coutSemis,
+  BATIMENTS, coutDe, exemplaireVise, CHAUFFAGE, GRENIER_STOCKAGE, EOLIENNE_ENERGIE, aBati, etatCulture, coutSemis,
   refusConstruire, refusSemer, refusRecolter, refusAccueillir, logements, stockage, gameDay, eolienneDuJour,
   recolteDe, prixFamille, placesParChalet, valeur, visiteurDeLaSemaine, refusEchanger, IMPREVUS, DEGATS, degatDe, refusReparer,
   saisonDe, degatsALaRecolte, commandeDeLaSemaine, refusLivrer, PRODUCTION, netDuJour, produitCeJour, TOUR_ANNONCE,
@@ -173,7 +173,7 @@ export function batimentModel(c, id) {
   let cout = null; // ce que le geste coûte : une raison qui ne dit que ce qui en manque se lit dans les pastilles
   if (!bati) {
     // à bâtir : ce que ça fera, puis le prix
-    cout = def.cout;
+    cout = coutDe(type, exemplaireVise(game, type, id));
     m.maintenant = t('bat.fiche.cout', { cout: coutText(cout) });
     m.muet = true;
     m.etat = { kind: 'apercu', texte: m.fait };

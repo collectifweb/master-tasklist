@@ -28,6 +28,7 @@ import { suivreTravaux } from './travaux.js';
 import { suivreImprevus, reparerParQuete, rouvrirParQuete } from './imprevus.js';
 import { suivreTempetes } from './hiver.js';
 import { noterTempetes } from './meteo.js';
+import { suivrePrime, facteursQuete } from './cadence.js';
 
 const RECURRENCE_EVERY = ['day', 'week', 'month'];
 
@@ -82,6 +83,7 @@ export class Ctx {
         type: 'reward', source, taskId: entry.taskId ?? null,
         pe: entry.pe, energy: entry.energy, materials: entry.materials, ...(entry.food > 0 ? { food: entry.food } : {}),
         quartier: entry.quartier ?? null,
+        ...(entry.pouce ? { pouce: entry.pouce } : {}), ...(entry.prime ? { prime: entry.prime } : {}), // cadence.js
         ...extra,
       });
     }
@@ -231,7 +233,7 @@ function complete(ctx, task, { alreadyDone = false } = {}) {
     wasTop3 = orderByCote(open, now).slice(0, 3).some((x) => x.id === t.id) && values.priority >= 8;
   }
 
-  const entry = buildRewardEntry({ task: t, occurrence: occ, pe: net, alreadyDone }, ctx.ledger, now);
+  const entry = buildRewardEntry({ task: t, occurrence: occ, pe: net, alreadyDone, facteurs: facteursQuete(ctx.game, t.id, now) }, ctx.ledger, now);
   if (entry) ctx.append(entry, alreadyDone ? 'deja-faite' : 'quete');
   else ctx.events.push({ type: 'sans-gain', taskId: t.id, reason: 'deja-recompensee' });
   if (entry) reparerParQuete(ctx, t); // une quête payée du bon domaine règle les dégâts en cours (imprevus.js)
@@ -379,7 +381,7 @@ export function toggleStep(tasks, game, ledger, params, now) {
     ctx.events.push({ type: 'etape', taskId: t.id, stepId: s.id, done: true, restantes: steps.filter((x) => !x.done).length });
     // rien n'est payé si la quête a déjà été récompensée (fin, ou fin puis Remballer)
     if (share > 0 && !hasKey(ctx.ledger, rewardKey(t.id, occ))) {
-      const entry = buildStepEntry({ task: t, occurrence: occ, stepId: s.id, pe: share }, ctx.ledger, now);
+      const entry = buildStepEntry({ task: t, occurrence: occ, stepId: s.id, pe: share, facteurs: facteursQuete(ctx.game, t.id, now) }, ctx.ledger, now);
       if (entry) ctx.append(entry, 'etape');
     }
   } else {
@@ -518,6 +520,7 @@ export function advanceTime(tasks, game, ledger, params, now) {
   noterTempetes(ctx); // la vraie météo (meteo.js, lot Q) : une neige prévue chez le joueur devient une tempête
   suivreTempetes(ctx, seen); // la tempête du jour (hiver.js), avant les imprévus : jamais deux coups le même jour
   suivreImprevus(ctx, seen); // après les premiers pas (validés juste avant), avant que le jour de présence soit noté
+  suivrePrime(ctx); // la prime de la semaine (cadence.js) : notée au premier passage de la semaine, dès le Bourg
   // la visite du jour fait tourner le village (lot J) : après les dégâts du jour (une éolienne en panne ne produit pas)
   produireEolienne(ctx, !seen || ctx.day > seen);
   produireBatiments(ctx);

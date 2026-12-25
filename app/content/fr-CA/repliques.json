@@ -110,14 +110,14 @@
       ]
     },
     "permis.rang.bourg": {
-      "quand": "Une famille fait passer le village au rang Bourg : la forêt recule tout autour et l’île grandit, le village d’origine au milieu (l’île qui grandit, décision 53), et la Mairie donne un permis. Remplace permis.rang pour ce rang-là. La variable {rang} est le nom du nouveau rang. La terre gagnée arrive vide, à part des bosquets et des piquets.",
+      "quand": "Une famille fait passer le village au rang Bourg : la forêt recule tout autour et l’île grandit, le village d’origine au milieu (l’île qui grandit, décision 53), et la Mairie donne un permis. Remplace permis.rang pour ce rang-là. La variable {rang} est le nom du nouveau rang. La terre gagnée arrive vide, à part des bosquets et des piquets. Fanal dit aussi que les quêtes rapportent désormais un quart de plus (le coup de pouce du rang, décision 56).",
       "frequence": 1,
       "variantes": [
-        {"id": "permis.rang.bourg.01", "voix": "fanal", "texte": "{rang}. La forêt a reculé tout autour. L’île a grandi, et toi, tu as un permis."},
-        {"id": "permis.rang.bourg.02", "voix": "fanal", "texte": "Regarde les bords : la forêt a reculé partout. {rang}, avec un permis."},
-        {"id": "permis.rang.bourg.03", "voix": "fanal", "texte": "{rang}, officiellement. De la place, maintenant. Beaucoup de place."},
-        {"id": "permis.rang.bourg.04", "voix": "fanal", "texte": "Une route fait le tour du village. Le quai a suivi le rivage. {rang}, et un permis."},
-        {"id": "permis.rang.bourg.05", "voix": "fanal", "texte": "{rang}. De la terre neuve de tous les côtés. Vide pour l’instant, pas pour longtemps."}
+        {"id": "permis.rang.bourg.01", "voix": "fanal", "texte": "{rang}. La forêt a reculé tout autour. Un permis, et un quart de plus par quête."},
+        {"id": "permis.rang.bourg.02", "voix": "fanal", "texte": "Regarde les bords : la forêt a reculé partout. {rang} : un quart de plus par quête."},
+        {"id": "permis.rang.bourg.03", "voix": "fanal", "texte": "{rang}, officiellement. De la place, beaucoup, et un quart de plus pour chaque quête."},
+        {"id": "permis.rang.bourg.04", "voix": "fanal", "texte": "Une route fait le tour du village. {rang}, et un quart de plus par quête."},
+        {"id": "permis.rang.bourg.05", "voix": "fanal", "texte": "{rang}. De la terre neuve de tous les côtés, et chaque quête rapporte un quart de plus."}
       ]
     },
     "ile.revue.village": {

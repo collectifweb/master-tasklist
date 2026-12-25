@@ -22,18 +22,21 @@ import { joursGeles, degatsALaRecolte, degatDe } from './imprevus.js';
  * Catalogue, dans l'ordre d'affichage. cout : { energy, materials } ; rang : identifiant de RANGS ; max : emplacements
  * sur l'île (world/layout.js, EMPLACEMENTS : un test vérifie qu'ils correspondent) ; rangParExemplaire : { n: rang }, le
  * rang qu'exige le n-ième exemplaire quand il diffère de `rang` (la 2e petite serre vient au Hameau) ; prerequis : un
- * autre bâtiment ; un : le nom avec son article, pour les raisons écrites ; loge : places par chalet ; culture : où l'on sème.
+ * autre bâtiment ; un : le nom avec son article, pour les raisons écrites ; loge : places par chalet ; culture : où l'on sème ;
+ * coutParExemplaire : { n: cout }, le prix du n-ième exemplaire quand il diffère de `cout` (étape 2a de l'île qui grandit,
+ * décision 56 : au Bourg, des exemplaires en plus sur la terre gagnée, chacun plus cher que le précédent ; la 2e éolienne et
+ * la 2e scierie se remboursent en 5 semaines environ au rythme d'Alex en décembre, mesuré par la simulation (v)).
  */
 export const BATIMENTS = {
-  chalet: { rang: 'campement', cout: { energy: 0, materials: 15 }, max: 3, un: 'un chalet', loge: 2 },
-  parcelle: { rang: 'campement', cout: { energy: 0, materials: 8 }, max: 3, un: 'une parcelle', culture: 'potager' },
+  chalet: { rang: 'campement', cout: { energy: 0, materials: 15 }, max: 5, un: 'un chalet', loge: 2, rangParExemplaire: { 4: 'bourg', 5: 'bourg' }, coutParExemplaire: { 4: { energy: 0, materials: 60 }, 5: { energy: 0, materials: 90 } } },
+  parcelle: { rang: 'campement', cout: { energy: 0, materials: 8 }, max: 5, un: 'une parcelle', culture: 'potager', rangParExemplaire: { 4: 'bourg', 5: 'bourg' }, coutParExemplaire: { 4: { energy: 0, materials: 20 }, 5: { energy: 0, materials: 30 } } },
   atelier: { rang: 'campement', cout: { energy: 4, materials: 20 }, max: 1, un: 'un atelier' },
-  serre: { rang: 'campement', cout: { energy: 6, materials: 25 }, max: 2, un: 'une petite serre', prerequis: 'atelier', culture: 'serre', rangParExemplaire: { 2: 'hameau' } },
-  eolienne: { rang: 'hameau', cout: { energy: 5, materials: 30 }, max: 1, un: 'une éolienne', prerequis: 'atelier' },
+  serre: { rang: 'campement', cout: { energy: 6, materials: 25 }, max: 3, un: 'une petite serre', prerequis: 'atelier', culture: 'serre', rangParExemplaire: { 2: 'hameau', 3: 'bourg' }, coutParExemplaire: { 3: { energy: 10, materials: 40 } } },
+  eolienne: { rang: 'hameau', cout: { energy: 5, materials: 30 }, max: 2, un: 'une éolienne', prerequis: 'atelier', rangParExemplaire: { 2: 'bourg' }, coutParExemplaire: { 2: { energy: 20, materials: 60 } } },
   grenier: { rang: 'hameau', cout: { energy: 0, materials: 30 }, max: 1, un: 'un grenier' },
   quai: { rang: 'hameau', cout: { energy: 4, materials: 25 }, max: 1, un: 'un quai' },
   tour: { rang: 'village', cout: { energy: 4, materials: 30 }, max: 1, un: 'une tour de guet' },
-  scierie: { rang: 'village', cout: { energy: 6, materials: 35 }, max: 1, un: 'une scierie', prerequis: 'atelier' },
+  scierie: { rang: 'village', cout: { energy: 6, materials: 35 }, max: 2, un: 'une scierie', prerequis: 'atelier', rangParExemplaire: { 2: 'bourg' }, coutParExemplaire: { 2: { energy: 20, materials: 60 } } },
   poulailler: { rang: 'village', cout: { energy: 0, materials: 25 }, max: 1, un: 'un poulailler' },
   cabane: { rang: 'village', cout: { energy: 3, materials: 30 }, max: 1, un: 'une cabane à sucre' },
 };
@@ -217,6 +220,17 @@ function premierLibre(game, type) {
 
 /** Rang qu'exige le n-ième exemplaire d'un bâtiment (identifiant de RANGS) : celui du catalogue, sauf règle propre à cet exemplaire. */
 export const rangRequis = (type, n) => BATIMENTS[type].rangParExemplaire?.[n] ?? BATIMENTS[type].rang;
+/** Exemplaires d'un bâtiment que ce nombre d'habitants permet (ceux dont le rang est atteint) : 3 chalets avant le Bourg, 5 dès lui. */
+export function exemplairesPermis(type, habitants) {
+  const p = rangDuVillage(habitants).palier;
+  let n = 0;
+  for (let k = 1; k <= BATIMENTS[type].max; k++) if (RANGS.findIndex((r) => r.id === rangRequis(type, k)) <= p) n++;
+  return n;
+}
+/** Prix du n-ième exemplaire d'un bâtiment : celui du catalogue, sauf prix propre à cet exemplaire. */
+export const coutDe = (type, n) => BATIMENTS[type].coutParExemplaire?.[n] ?? BATIMENTS[type].cout;
+/** Numéro de l'exemplaire visé : celui de l'emplacement `id` (serre-3), sinon le premier libre. */
+export const exemplaireVise = (game, type, id) => numeroDe(type, id) || premierLibre(game, type);
 
 /**
  * Pourquoi on ne peut pas construire ce bâtiment maintenant (ou null). Ordre : maximum, rang, prérequis, coût. `id`
@@ -236,7 +250,7 @@ export function refusConstruire(game, type, id) {
     return def.rangParExemplaire?.[n] ? `Il faut d’abord le rang ${besoin.name} pour ${lequel}\u00a0: ${encore}.` : `${besoin.name}\u00a0: ${encore}.`;
   }
   if (def.prerequis && !compte(game, def.prerequis)) return `Il faut d’abord ${BATIMENTS[def.prerequis].un}.`;
-  return manque(game, def.cout);
+  return manque(game, coutDe(type, n));
 }
 
 /** Pourquoi on ne peut pas semer à cet emplacement maintenant (ou null). */
@@ -296,7 +310,7 @@ export function construire(tasks, game, ledger, params, now) {
     id = `${type}-${k}`;
   }
   const g = structuredClone(ctx.game);
-  const cout = { ...BATIMENTS[type].cout };
+  const cout = { ...coutDe(type, Number(id.slice(type.length + 1))) };
   pay(g, cout);
   g.batiments = [...list(g.batiments), { id, type }];
   ctx.game = g;

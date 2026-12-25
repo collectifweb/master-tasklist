@@ -98,11 +98,21 @@
 // (u) (lot Y) les escales du phare (core/escales.js) : le joueur de (t), qui ensuite allume le phare chaque semaine avec ce
 //     qui dépasse le prix de son prochain niveau, et accueille les plaisanciers dès qu'il le peut (les familles d'abord,
 //     règle du cœur). Mesure les allumages, les escales accueillies et les réserves au 1er mars ; règle les deux prix.
+// (v) (étape 2a de l'île qui grandit, décision 56) le coup de pouce du rang et la prime de la semaine : un village comme
+//     celui d'Alex le 24 décembre 2026 (12 habitants, tout le rang Village bâti, quelques niveaux, 15 vieilles quêtes
+//     ouvertes), à son rythme de décembre (une quête tous les deux jours, le jeu ouvert 3 jours sur 4), 8 semaines à
+//     partir du 4 janvier, sans imprévu ni tempête. Il fait la quête du haut de la liste (la prime, qui prend les mieux
+//     cotées, le trouve donc presque à chaque fois) ou une quête au hasard (elle le trouve rarement). Mesure ce que
+//     rapportent les quêtes et le reste, avec et sans les deux coups de pouce, et ce que rapportent une 2e éolienne et une
+//     2e scierie ; règle le coup de pouce et le prix des exemplaires du Bourg. Mesuré le 24 décembre 2026 : sans rien,
+//     74 E et 124 M de quêtes par 30 jours (Alex en décembre : 66 E et 110 M), 197 M en tout ; coup de pouce de 0,25 et
+//     prime de 1,5 : +13 % de Matériaux en tout à une quête au hasard, +49 % en suivant la prime ; à 0,5 : +28 % et +72 %,
+//     trop. La 2e éolienne donne 68 E par 30 jours, la 2e scierie 68 M : à 20 E et 60 M, chacune se rembourse en 36 jours.
 // Quêtes fictives génériques, aucune donnée réelle.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  openApp, completeQuest, construire, semer, recolter, accueillir, refusConstruire, refusSemer, refusRecolter,
+  openApp, completeQuest, construire, semer, recolter, accueillir, refusConstruire, refusSemer, refusRecolter, exemplairesPermis,
   refusAccueillir, batimentsDuVillage, logements, stockage, BATIMENTS, ACCUEIL_NOURRITURE, STOCKAGE, addDays, rangDuVillage,
   prochainGeste, PAS_IDS, cappedPe, monterQuartier, refusMonter, niveauDe, placesParChalet, QUARTIER_IDS, PERMIS_EN_MAIN,
   SEMAINE_TENUE, createQuest, MARCHAND, echanger, refusEchanger, prixFamille,
@@ -113,8 +123,12 @@ import {
   refusFaireLesSucres, prixPartieDeSucre, reglerVille, payerEtape, refusTravaux, etatOuvrage, OUVRAGES, niveauMax,
   poserDecor, refusPoser, etatDecors, DECORS, DECOR_IDS, COINS,
   allumerPhare, accueillirEscale, refusAllumer, refusAccueillirEscale, ESCALE,
+  COUP_DE_POUCE, PRIME, orderByCote, coutDe, EOLIENNE_ENERGIE,
 } from '../../core/index.js';
-import { fresh, step } from './helpers.mjs';
+import { fresh, step, task } from './helpers.mjs';
+
+// village plein : les chalets que le rang permet (3, puis 5 au Bourg, étape 2a) remplis aux places de l'École
+const pleinA = (g) => exemplairesPermis('chalet', g.habitants) * placesParChalet(g);
 
 const DOMAINS = ['Maison', 'Terrain', 'Enfants', 'Véhicule', 'Administratif'];
 // quêtes ordinaires : courtes à moyennes, priorité moyenne (≈ 3 Énergie et 5 Matériaux chacune)
@@ -320,7 +334,7 @@ function simuler(debut, jours, rythme, { jusquAuHameau = false, bandeau = false,
         log.familles.push(day);
         log.premiereFamille ??= i + 1;
         if (!log.hameau && rangDuVillage(w.game.habitants).id === 'hameau') log.hameau = i + 1;
-        if (w.game.habitants >= BATIMENTS.chalet.max * placesParChalet(w.game)) log.plein ??= day; // la 1re fois : l'École rouvre des places ensuite
+        if (w.game.habitants >= pleinA(w.game)) log.plein ??= day; // la 1re fois : l'École rouvre des places ensuite
         continue;
       }
       if (!logements(w.game).libres && !refusConstruire(w.game, 'chalet')) { geste(construire, { type: 'chalet' }, soir); continue; }
@@ -333,7 +347,7 @@ function simuler(debut, jours, rythme, { jusquAuHameau = false, bandeau = false,
       if (bat) { geste(construire, { type: bat }, soir); continue; }
       if (commandes === 'livre' && !refusLivrer(w.game, w.ledger, {}, soir)) {
         geste(livrer, {}, soir);
-        if (w.game.habitants >= BATIMENTS.chalet.max * placesParChalet(w.game)) log.plein ??= day; // la famille du Sud
+        if (w.game.habitants >= pleinA(w.game)) log.plein ??= day; // la famille du Sud
         continue;
       }
       if (nourriture === 'avise') { // (o) les sucres quand aucune famille n'attend la Nourriture, le repas quand la réserve déborde
@@ -460,7 +474,7 @@ test('(b) départ le 25 octobre, campement seul : jamais bloqué l’hiver, la s
 test('(c) une année entière à trois quêtes par jour : aucun stock négatif, jamais plus de Nourriture que le stockage', () => {
   // les vérifications sont faites après chaque geste, dans simuler()
   const log = simuler('2026-10-06', 365, () => 3);
-  assert.equal(log.monde.game.habitants, BATIMENTS.chalet.max * placesParChalet(log.monde.game)); // l'École ajoute des places
+  assert.equal(log.monde.game.habitants, pleinA(log.monde.game)); // l'École ajoute des places, le Bourg des chalets
 });
 
 test('(d) en suivant le bandeau : les cinq premiers pas sans impasse, la première famille vers le 6e jour', () => {
@@ -921,7 +935,10 @@ test('(m) l’échange du jour : personne ne recule, même en échangeant chaque
           assert.ok(fin16(l) >= fin16(sans), `${qui}, ${duJour} : ${fin16(l)} niveaux en 16 semaines contre ${fin16(sans)}`);
           assert.ok(l.niveaux.length >= sans.niveaux.length, `${qui}, ${duJour} : ${l.niveaux.length} niveaux au 1er mars contre ${sans.niveaux.length}`);
           assert.ok((l.plein ?? '9999') <= (sans.plein ?? '9999'), `${qui}, ${duJour} : village plein le ${l.plein} contre le ${sans.plein}`);
-          if (duJour === 'avise' && (nom.includes('(f)') || nom.includes('rapide'))) assert.ok(fin16(l) > fin16(sans), `${qui} : l'échange n'a rien apporté`);
+          // sauf s'il a déjà tous les niveaux en 16 semaines sans échanger : depuis l'étape 2a (coup de pouce du Bourg et prime
+          // de la semaine), c'est le cas du joueur rapide parti l'été, avec le marchand (17 niveaux, mesuré le 24 décembre 2026)
+          const tous = QUARTIER_IDS.reduce((n, q) => n + niveauMax(q), 0);
+          if (duJour === 'avise' && (nom.includes('(f)') || nom.includes('rapide'))) assert.ok(fin16(l) > fin16(sans) || fin16(sans) === tous, `${qui} : l'échange n'a rien apporté`);
         }
       }
     }
@@ -992,7 +1009,12 @@ test('(o) le repas, la partie de sucre et le sirop : personne ne recule ; ce qu�
         t.diagnostic(`  ${nourriture.padEnd(9)} : ${resume(l)}`);
         exiger(l.hameau === sans.hameau, `${qui}, ${nourriture} : Hameau au jour ${l.hameau} contre ${sans.hameau}`);
         exiger(sans.niveaux[0] === undefined || l.niveaux[0] <= sans.niveaux[0], `${qui}, ${nourriture} : premier niveau au jour ${l.niveaux[0]} contre ${sans.niveaux[0]}`);
-        exiger(l.niveaux.length >= sans.niveaux.length, `${qui}, ${nourriture} : ${l.niveaux.length} niveaux au 1er mai contre ${sans.niveaux.length}`);
+        // niveaux comptés une semaine avant le 1er mai, chez l'un comme chez l'autre : depuis l'étape 2a, les exemplaires du
+        // Bourg achetés en mars et avril décalent de quelques jours les derniers niveaux (mesuré le 25 décembre 2026 : (g) avec
+        // marchand, « toujours » a ses niveaux plus tôt tout l'hiver, prend son 11e au jour 196 contre 194 et son 12e après le
+        // 1er mai, quand « sans » prend le sien au jour 206, le dernier)
+        const avant = (x) => x.niveaux.filter((j) => j <= jours - 7).length;
+        exiger(avant(l) >= avant(sans), `${qui}, ${nourriture} : ${avant(l)} niveaux une semaine avant le 1er mai contre ${avant(sans)}`);
         exiger((l.plein ?? '9999') <= (sans.plein ?? '9999'), `${qui}, ${nourriture} : village plein le ${l.plein} contre le ${sans.plein}`);
         exiger(tenues(l) >= tenues(sans), `${qui}, ${nourriture} : ${tenues(l)} tempêtes tenues contre ${tenues(sans)}`);
       }
@@ -1182,4 +1204,85 @@ test('(u) les escales : rien ne change sans phare debout, aucun niveau ni famill
     }
   }
   assert.deepEqual(ecarts, []);
+});
+
+// (v) Le coup de pouce du rang et la prime de la semaine, au rythme d'Alex en décembre (voir l'en-tête).
+function villageDuBourg(debut, jours, { choix = 'haut', extra = [] } = {}) {
+  const tache = (id, created) => task({ id, task: `Quête ${id}`, created, difficulty: 5, length: 3, priority: 5 });
+  let w = fresh(Array.from({ length: 15 }, (_, k) => tache(`v${k}`, '2026-10-01')), heure(debut, 14));
+  const g = w.game;
+  g.habitants = 12;
+  g.premiersPas = { tache: '2026-10-05', terminer: '2026-10-05', semer: '2026-10-05', famille: '2026-10-05', chalet: '2026-10-05' };
+  g.accueil = '2026-10-05';
+  g.niveaux = { ...g.niveaux, champs: 1, atelier: 1, ecole: 2, garage: 1 };
+  const ids = ['chalet-1', 'chalet-2', 'chalet-3', 'parcelle-1', 'parcelle-2', 'parcelle-3', 'serre-1', 'serre-2', 'atelier-1', 'eolienne-1',
+    'grenier-1', 'quai-1', 'tour-1', 'scierie-1', 'poulailler-1', 'cabane-1', ...extra];
+  g.batiments = ids.map((id) => ({ id, type: id.split('-')[0], ...(id.startsWith('chalet') ? { occupants: 4 } : {}) }));
+  g.resources = { energy: 63, materials: 60, food: 4 };
+  for (let k = -7; k <= jours; k++) w.ledger.push({ key: `imprevu:${addDays(debut, k)}` }, { key: `tempete:${addDays(debut, k)}` });
+  const geste = (fn, params, now) => { w = step(w, fn, params, now).world; };
+  let n = 15, r = 7;
+  for (let i = 0; i < jours; i++) {
+    if (i % 4 === 3) continue; // le jeu fermé un jour sur quatre
+    const day = addDays(debut, i);
+    geste(openApp, {}, heure(day, 14));
+    geste(advanceTime, {}, heure(day, 14));
+    if (i % 2 === 0) { // une quête tous les deux jours
+      const open = w.tasks.filter((t) => t.status === 'todo');
+      const t = choix === 'haut' ? orderByCote(open, heure(day, 15))[0] : open[(r = (r * 7 + 3) % 97) % open.length];
+      geste(completeQuest, { id: t.id }, heure(day, 15));
+      w.tasks = [...w.tasks, tache(`v${n++}`, day)]; // il en ajoute une autre
+    }
+    for (const b of w.game.batiments.filter((b) => BATIMENTS[b.type].culture)) {
+      if (!refusRecolter(w.game, w.ledger, b.id, heure(day, 20))) geste(recolter, { id: b.id }, heure(day, 20));
+      if (!refusSemer(w.game, w.ledger, b.id, heure(day, 20))) geste(semer, { id: b.id }, heure(day, 20));
+    }
+    if (!refusServirRepas(w.game, w.ledger, {}, heure(day, 20))) geste(servirRepas, {}, heure(day, 20));
+  }
+  const somme = (f, k) => Math.round(w.ledger.filter(f).reduce((s, e) => s + (Number(e[k]) || 0), 0));
+  const quete = (e) => e.type === 'reward' || e.type === 'step';
+  return {
+    quetes: { energy: somme(quete, 'energy'), materials: somme(quete, 'materials') },
+    prod: { energy: somme((e) => e.type === 'prod', 'energy'), materials: somme((e) => e.type === 'prod', 'materials') },
+    tout: { energy: somme(() => true, 'energy'), materials: somme(() => true, 'materials') },
+    primes: w.ledger.filter((e) => e.type === 'reward' && e.prime).length,
+    payees: w.ledger.filter((e) => e.type === 'reward').length,
+  };
+}
+
+test('(v) le Bourg au rythme d’Alex : les coups de pouce comptent sans emballer le jeu ; les exemplaires en plus se remboursent en 4 à 6 semaines', (t) => {
+  const debut = '2027-01-04', jours = 56;
+  const sur30 = (x) => Math.round((x * 30) / jours);
+  const sans = (() => {
+    const avant = { pas: COUP_DE_POUCE.pas, facteur: PRIME.facteur };
+    COUP_DE_POUCE.pas = 0; PRIME.facteur = 1;
+    try { return villageDuBourg(debut, jours); } finally { COUP_DE_POUCE.pas = avant.pas; PRIME.facteur = avant.facteur; }
+  })();
+  const haut = villageDuBourg(debut, jours);
+  const hasard = villageDuBourg(debut, jours, { choix: 'hasard' });
+  const hausse = (l, k) => Math.round((100 * (l.tout[k] - sans.tout[k])) / sans.tout[k]);
+  const ligne = (nom, l) => `${nom} : quêtes ${sur30(l.quetes.energy)} E et ${sur30(l.quetes.materials)} M par 30 jours (${l.primes} sur ${l.payees} en prime), `
+    + `bâtiments ${sur30(l.prod.energy)} E et ${sur30(l.prod.materials)} M, en tout ${sur30(l.tout.energy)} E et ${sur30(l.tout.materials)} M`;
+  t.diagnostic(ligne('sans coup de pouce', sans));
+  t.diagnostic(`${ligne('quête du haut', haut)} : +${hausse(haut, 'energy')} % E, +${hausse(haut, 'materials')} % M`);
+  t.diagnostic(`${ligne('quête au hasard', hasard)} : +${hausse(hasard, 'energy')} % E, +${hausse(hasard, 'materials')} % M`);
+  // proche du vrai décembre d'Alex (66 E et 110 M de quêtes par 30 jours)
+  assert.ok(sur30(sans.quetes.materials) >= 90 && sur30(sans.quetes.materials) <= 150, `${sur30(sans.quetes.materials)} M de quêtes`);
+  // la prime trouve celui qui fait les vieilles quêtes, rarement celui qui pioche au hasard
+  assert.ok(haut.primes >= haut.payees / 2 && hasard.primes < hasard.payees / 3, `${haut.primes} et ${hasard.primes} en prime`);
+  // les coups de pouce comptent sans emballer le jeu : en Matériaux, de +10 à +25 % au hasard, de +30 à +65 % en suivant la prime
+  assert.ok(hausse(hasard, 'materials') >= 10 && hausse(hasard, 'materials') <= 25, `au hasard : +${hausse(hasard, 'materials')} % M`);
+  assert.ok(hausse(haut, 'materials') >= 30 && hausse(haut, 'materials') <= 65, `quête du haut : +${hausse(haut, 'materials')} % M`);
+  // les exemplaires du Bourg qui produisent : ce qu'ils rapportent, en combien de jours ils se remboursent
+  for (const [id, k] of [['eolienne-2', 'energy'], ['scierie-2', 'materials']]) {
+    const avec = villageDuBourg(debut, jours, { choix: 'hasard', extra: [id] });
+    const parJour = (avec.prod[k] - hasard.prod[k]) / jours;
+    const cout = coutDe(id.split('-')[0], 2);
+    const rembourse = Math.round((cout.energy + cout.materials) / parJour);
+    t.diagnostic(`${id} : +${sur30(avec.prod[k] - hasard.prod[k])} ${k === 'energy' ? 'E' : 'M'} par 30 jours ; ${cout.energy} E et ${cout.materials} M remboursés en ${rembourse} jours`);
+    assert.ok(rembourse >= 28 && rembourse <= 42, `${id} : remboursé en ${rembourse} jours`);
+    // les quêtes restent la première source de Matériaux, même avec la 2e scierie et sans suivre la prime
+    if (k === 'materials') assert.ok(avec.quetes.materials > avec.prod.materials, `quêtes ${avec.quetes.materials} M, bâtiments ${avec.prod.materials} M`);
+  }
+  assert.equal(EOLIENNE_ENERGIE, 3);
 });

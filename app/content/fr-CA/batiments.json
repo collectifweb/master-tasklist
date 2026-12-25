@@ -295,7 +295,7 @@
     "rang": "Nouveau rang : {rang}.",
     "rang.bande": "La forêt recule : l’île gagne une bande de terrain.",
     "rang.village": "La forêt recule du côté des Champs : l’île gagne une bande de terrain.",
-    "rang.bourg": "La forêt recule tout autour : l’île grandit, le village au milieu.",
+    "rang.bourg": "La forêt recule tout autour : l’île grandit, le village au milieu. Les quêtes rapportent maintenant 25 % de plus.",
     "ile.village": "La forêt a reculé du côté des Champs : l’île a gagné une bande de terrain.",
     "ile.bourg": "La forêt a reculé tout autour : l’île a grandi, le village au milieu.",
     "echange": "Échange fait : {donne} contre {recoit}.",

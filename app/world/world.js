@@ -142,7 +142,8 @@ export function entitiesFor(v, tasks = []) {
       id: b.id, sector: slot.sector || sectorAt(Math.floor(slot.r), Math.floor(slot.c)),
       r: slot.r + lac, c: slot.c + lac, h: slot.h, w: slot.w, interactive: true, batiment: b, light: null, allume: false,
     };
-    if (b.type === 'chalet') Object.assign(e, { model: 'chalet', variant: !b.bati ? 'vide' : b.occupants ? 'habite' : '' });
+    // un chalet du départ attend en ruine d'être rebâti ; ceux de la terre gagnée (étape 2a) sont des piquets
+    if (b.type === 'chalet' && (b.bati || !slot.bande)) Object.assign(e, { model: 'chalet', variant: !b.bati ? 'vide' : b.occupants ? 'habite' : '' });
     else if (b.type === 'atelier') Object.assign(e, { model: 'atelier', variant: b.bati ? '' : 'abime' });
     // le marchand amarré : son chaland est dessiné avec le quai, dont l'emprise s'allonge vers le large pour le toucher ;
     // le visiteur à commande (lot C) : son bateau dans le prolongement du chaland, l'emprise s'élargit d'autant

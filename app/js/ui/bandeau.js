@@ -21,7 +21,7 @@
 // avant une commande déjà livrée. Le compte des quêtes passe alors dans la carte dépliée, comme avec la commande.
 import {
   bandeau as lireBandeau, commandeDeLaSemaine, alerteTempete, refusPreparer, findEntry, batimentsDuVillage, refusConstruire,
-  degatsActifs, gameDay, refusServirRepas,
+  degatsActifs, gameDay, refusServirRepas, coupDePouce, rangDuVillage,
 } from '../../core/index.js';
 import { t, tn } from '../content.js';
 import { $, esc, icon, setAttr, setHtml, setText, restart } from './dom.js';
@@ -175,6 +175,12 @@ export function createBandeau(root) {
     setText(q('#bandeau-rang-nom'), r.suivant);
     setText(q('#bandeau-rang'), tn('bandeau.rang.encore', r.encore));
     q('.bandeau-bar > i').style.setProperty('--part', String(Math.max(0, Math.min(1, r.part))));
+    // carte dépliée : ce que le rang ajoute aux gains des quêtes (le coup de pouce, cadence.js), dès le rang d'avant le Bourg
+    const pct = (x) => Math.round((x - 1) * 100);
+    const pouce = coupDePouce(c.game.habitants), apres = coupDePouce(rangDuVillage(c.game.habitants).suivant.min);
+    const rd = q('.bandeau-rang-detail');
+    rd.hidden = apres <= 1;
+    setText(rd, apres > 1 ? t(pouce > 1 ? 'bandeau.rang.pouce' : 'bandeau.rang.pouce.premier', { n: pct(pouce), apres: pct(apres), rang: r.suivant }) : '');
   }
 
   function renderAlerte(m) {

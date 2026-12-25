@@ -112,17 +112,24 @@ test('refus : prérequis (« Il faut d’abord un atelier. »)', () => {
 
 test('refus : maximum atteint, avec sa raison', () => {
   let w = riche({ habitants: 3 });
-  for (let k = 0; k < BATIMENTS.chalet.max; k++) w = { ...w, game: bati(w, 'chalet') };
-  assert.deepEqual(w.game.batiments.map((b) => b.id), ['chalet-1', 'chalet-2', 'chalet-3'].slice(0, BATIMENTS.chalet.max));
-  assert.equal(refusConstruire(w.game, 'chalet'), 'Plus d’emplacement libre pour un chalet.');
-  for (let k = compte(w.game, 'parcelle'); k < BATIMENTS.parcelle.max; k++) w = { ...w, game: bati(w, 'parcelle') };
-  assert.equal(refusConstruire(w.game, 'parcelle'), 'Plus d’emplacement libre pour une parcelle.');
+  // avant le Bourg, trois chalets et trois parcelles ; les suivants attendent le Bourg (étape 2a)
+  for (let k = 0; k < 3; k++) w = { ...w, game: bati(w, 'chalet') };
+  assert.deepEqual(w.game.batiments.map((b) => b.id), ['chalet-1', 'chalet-2', 'chalet-3']);
+  assert.equal(refusConstruire(w.game, 'chalet'), 'Il faut d’abord le rang Bourg pour le 4e chalet : encore 8 habitants.');
+  for (let k = compte(w.game, 'parcelle'); k < 3; k++) w = { ...w, game: bati(w, 'parcelle') };
+  assert.equal(refusConstruire(w.game, 'parcelle'), 'Il faut d’abord le rang Bourg pour la 4e parcelle : encore 8 habitants.');
   w = { ...w, game: bati(w, 'atelier') };
   assert.equal(refusConstruire(w.game, 'atelier'), 'Il y a déjà un atelier au village.');
   w = { ...w, game: bati(w, 'serre') };
   assert.equal(refusConstruire(w.game, 'serre'), null); // une 2e petite serre vient au Hameau (habitants: 3)
   w = { ...w, game: bati(w, 'serre') };
   assert.deepEqual(w.game.batiments.filter((b) => b.type === 'serre').map((b) => b.id), ['serre-1', 'serre-2']);
+  assert.equal(refusConstruire(w.game, 'serre'), 'Il faut d’abord le rang Bourg pour la 3e petite serre\u00a0: encore 8 habitants.');
+  // au Bourg, les exemplaires de la terre gagnée ; puis plus d'emplacement
+  w = { ...w, game: { ...w.game, habitants: 11, resources: { energy: 500, materials: 900, food: 5 } } };
+  for (const t of ['chalet', 'chalet', 'parcelle', 'parcelle', 'serre']) w = { ...w, game: bati(w, t) };
+  assert.equal(refusConstruire(w.game, 'chalet'), 'Plus d’emplacement libre pour un chalet.');
+  assert.equal(refusConstruire(w.game, 'parcelle'), 'Plus d’emplacement libre pour une parcelle.');
   assert.equal(refusConstruire(w.game, 'serre'), 'Plus d’emplacement libre pour une petite serre.');
 });
 
@@ -167,7 +174,7 @@ test('construire à un emplacement choisi (le chalet touché sur la carte), refu
   assert.deepEqual(bati(w, 'chalet').batiments.map((b) => b.id), ['chalet-3', 'chalet-1']);
   assert.throws(() => step(w, construire, { type: 'chalet', id: 'chalet-3' }, NOW), { message: 'Cet emplacement est déjà bâti.' });
   assert.throws(() => step(riche(), construire, { type: 'parcelle', id: 'parcelle-1' }, NOW), { message: 'Cet emplacement est déjà bâti.' });
-  for (const id of ['chalet-4', 'chalet-0', 'parcelle-2', 'chalet-1x', 7]) {
+  for (const id of ['chalet-6', 'chalet-0', 'parcelle-2', 'chalet-1x', 7]) {
     assert.throws(() => step(riche(), construire, { type: 'chalet', id }, NOW), { message: 'Emplacement inconnu.' }, String(id));
   }
 });

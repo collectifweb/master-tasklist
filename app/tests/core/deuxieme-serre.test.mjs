@@ -30,13 +30,15 @@ const travaille = (w, day) => step(w, completeQuest, { id: `q${n++ % 12}` }, at(
 const plusJours = (day, k) => new Date(Date.parse(day + 'T12:00:00Z') + k * 86400000).toISOString().slice(0, 10);
 
 test('catalogue : deux petites serres, la seconde exige le rang Hameau, la première reste au campement', () => {
-  assert.equal(BATIMENTS.serre.max, 2);
+  assert.equal(BATIMENTS.serre.max, 3); // la 3e au Bourg (étape 2a)
+  assert.equal(rangRequis('serre', 3), 'bourg');
   assert.equal(BATIMENTS.serre.rang, 'campement');
   assert.equal(rangRequis('serre', 1), 'campement');
   assert.equal(rangRequis('serre', 2), 'hameau');
   assert.equal(rangRequis('chalet', 3), 'campement'); // aucune autre règle par exemplaire
   assert.equal(rangRequis('grenier', 1), 'hameau');
-  assert.equal(EMPLACEMENTS.serre.length, 2);
+  assert.equal(EMPLACEMENTS.serre.length, 3);
+  assert.equal(EMPLACEMENTS.serre[2].bande, 'bourg');
 });
 
 test('refus avant le Hameau : « Il faut d’abord le rang Hameau », avec ce qui manque ; accepté dès 3 habitants', () => {
@@ -60,7 +62,7 @@ test('construire la seconde : identifiant serre-2, même prix que la première, 
   assert.deepEqual(world.game.resources, { energy: 60 - c.energy, materials: 200 - c.materials, food: 0 });
   assert.deepEqual(r.events, [{ type: 'construction', id: 'serre-2', batiment: 'serre', cout: c }]);
   assert.equal(compte(world.game, 'serre'), 2);
-  assert.equal(refusConstruire(world.game, 'serre'), 'Plus d’emplacement libre pour une petite serre.');
+  assert.equal(refusConstruire(world.game, 'serre'), 'Il faut d’abord le rang Bourg pour la 3e petite serre : encore 8 habitants.');
 });
 
 test('le rang se lit sur l’emplacement visé : serre-2 refusé au campement même sans aucune serre, serre-1 reste permis', () => {
@@ -76,7 +78,7 @@ test('le rang se lit sur l’emplacement visé : serre-2 refusé au campement m�
   assert.deepEqual(step(deuxFirst, construire, { type: 'serre' }, at(ETE)).world.game.batiments.map((b) => b.id), ['atelier-1', 'serre-2', 'serre-1']);
   // un emplacement déjà bâti, ou hors catalogue
   assert.throws(() => step(deuxFirst, construire, { type: 'serre', id: 'serre-2' }, at(ETE)), { message: 'Cet emplacement est déjà bâti.' });
-  assert.throws(() => step(deuxFirst, construire, { type: 'serre', id: 'serre-3' }, at(ETE)), { message: 'Emplacement inconnu.' });
+  assert.throws(() => step(deuxFirst, construire, { type: 'serre', id: 'serre-4' }, at(ETE)), { message: 'Emplacement inconnu.' });
 });
 
 test('semis et récolte de serre-2 : indépendants de serre-1, mûrs après le même nombre de jours travaillés', () => {
@@ -147,7 +149,7 @@ test('île : les deux emplacements de la serre ne se chevauchent avec aucun autr
     ...LANDMARKS.map((e) => [e.id, e]),
   ];
   const dedans = (a, b) => a.r < b.r + b.h && b.r < a.r + a.h && a.c < b.c + b.w && b.c < a.c + a.w;
-  for (const [id, e] of rects.filter(([id]) => id.startsWith('serre-'))) {
+  for (const [id, e] of rects.filter(([id]) => id.startsWith('serre-') && id !== 'serre-3')) { // serre-3 : sur la terre gagnée au Bourg (bandes.test.mjs)
     for (const [autre, f] of rects) {
       if (autre === id) continue;
       assert.equal(dedans(e, f), false, `${id} chevauche ${autre}`);

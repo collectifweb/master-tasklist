@@ -154,7 +154,8 @@ function react(payload) {
         : action === 'toggleStep' ? t('sr.step.done', { etape: ((task && task.steps) || []).find((x) => x.id === params.stepId)?.label || '', fait: (task.steps || []).filter((x) => x.done).length, total: (task.steps || []).length })
           : action === 'advanceTime' ? [imprevuSay(events, now || maintenant()), tempeteSay(events)].filter(Boolean).join(' ')
             : BAT_ACTIONS.includes(action) ? batimentSay(events) : '';
-    const liveText = `${head}${objectifs ? ' ' + objectifs : ''} ${gains.length ? t('sr.gains', { liste: gains.join(', ') }) : ''}${replyText}`.trim();
+    const prime = s.prime ? ` ${t('sr.prime')}` : ''; // la prime de la semaine comprise dans ces gains (cadence.js)
+    const liveText = `${head}${objectifs ? ' ' + objectifs : ''} ${gains.length ? t('sr.gains', { liste: gains.join(', ') }) : ''}${prime}${replyText}`.trim();
     announce.show(s, 'gain', { liveText: remember(action === 'advanceTime' ? after(liveText) : liveText) }); // « Jour suivant » s'y ajoute
     return;
   }

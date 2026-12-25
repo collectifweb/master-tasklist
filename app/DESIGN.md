@@ -541,6 +541,7 @@ Forme : 12 px, hauteur 48 px (`.btn--small` 44 px, `.btn--icon` 44 px carré), p
 - **Désactivé lisible** : voir Boutons. Pas à pas : le bouton en butée prend `:disabled` avec la couleur du filet.
 - **Erreur de champ en terre** : voir Feuilles et champs.
 - **En retard** : caisse de terre, `.meta-item--late` ou `.tag--late`, jamais de rouge.
+- **Prime de la semaine** (étape 2a, dès le Bourg) : picto de la lueur et « Prime +50 % jusqu’à dimanche » en encre de lanterne, graisse 600, `.meta-item--prime`, dans la ligne de méta du Fil du jour, des alternatives et de la liste ; à l'annonce de gain, « Prime de la semaine » (`.announce-tail[data-prime]`, même encre) prend la place du quartier, comme la semaine tenue. Carte dépliée du bandeau : sous « Prochain rang », une ligne (`.bandeau-rang-detail`, comme le détail de la saison) dit ce que le rang ajoute aux gains des quêtes.
 
 ### Mouvement réduit (16)
 `.panel` et `.alt-panel` ne transitionnent que `opacity` et `visibility`.

@@ -125,7 +125,8 @@ test('chaque chemin part de la porte du chalet, finit au poste, et ne traverse r
 test('portes et postes se voient : aucun bâtiment ne les cache', () => {
   for (const [i, p] of PORTES.chalet.entries()) assert.equal(cacheeParUnBatiment(p)?.type, undefined, `porte du chalet-${i + 1}`);
   for (const [type, l] of Object.entries(POSTES)) {
-    assert.equal(l.length, EMPLACEMENTS[type].length, `un poste par emplacement : ${type}`);
+    // un poste par emplacement de l'île d'origine ; ceux de la terre gagnée au Bourg (étape 2a) n'en ont pas
+    assert.equal(l.length, EMPLACEMENTS[type].filter((s) => s.bande !== 'bourg').length, `un poste par emplacement : ${type}`);
     for (const [i, p] of l.entries()) assert.equal(cacheeParUnBatiment(p)?.type, undefined, `poste de ${type}-${i + 1}`);
   }
   assert.equal(cacheeParUnBatiment(POSTE_PLACE)?.type, undefined, 'poste de la Place');

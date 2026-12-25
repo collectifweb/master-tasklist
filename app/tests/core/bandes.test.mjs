@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { BANDES, bandesGagnees, rangDuVillage, createInitialState } from '../../core/index.js';
 import { deriveView } from '../../world/view.js';
 import {
-  N, CELLS, DECOR, EMPLACEMENTS, LANDMARKS, BANDES_ILE, bandeCells, decorFor, sectorAt, surRoute, routes,
+  N, CELLS, DECOR, EMPLACEMENTS, LANDMARKS, BANDES_ILE, bandeCells, decorFor, sectorAt, surRoute, routes, CHANTIERS_BOURG,
 } from '../../world/layout.js';
 import { P } from '../../world/iso.js';
 import { promeneurs } from '../../world/habitants.js';
@@ -162,11 +162,27 @@ test('phrase lue : « Nouveau rang : Hameau. » suivi de la forêt qui recule', 
 // ───────── Lot B : les emplacements du rang Village sont posés sur la bande du Hameau ─────────
 test('lot B : les emplacements posés sur une bande restent dans ses cases, hors de l’île de départ et de la route', () => {
   const surBande = Object.entries(EMPLACEMENTS).flatMap(([type, l]) => l.filter((s) => s.bande).map((s) => ({ type, ...s })));
-  assert.deepEqual(surBande.map((s) => s.type).sort(), ['cabane', 'poulailler', 'scierie', 'tour']);
+  assert.deepEqual(surBande.map((s) => s.type).sort(),
+    ['cabane', 'chalet', 'chalet', 'eolienne', 'parcelle', 'parcelle', 'poulailler', 'scierie', 'scierie', 'serre', 'tour']);
+  const chevauche = (a, b, m = 0) => a.r < b.r + b.h + m && b.r < a.r + a.h + m && a.c < b.c + b.w + m && b.c < a.c + a.w + m;
   for (const s of surBande) {
     const b = BANDES_ILE[s.bande];
     assert.ok(b, s.type);
     assert.ok(s.c >= b.c && s.c + s.w <= b.c + b.w && s.r >= b.r && s.r + s.h <= b.r + b.h, `${s.type} hors de sa bande`);
+    if (b.ile) {
+      // au Bourg (étape 2a) : sur la terre gagnée seulement, hors de l'île de départ et des bandes du Hameau et du Village
+      // (leur décor et leurs touffes ne changent pas), des routes et des chantiers du Bourg, à une case au moins de la
+      // lisière replantée (rangée et colonne -6)
+      const id = `${s.type} (${s.r}, ${s.c})`;
+      assert.ok(!chevauche(s, { r: 0, c: 0, h: N, w: N }), `${id} sur l'île de départ`);
+      for (const x of ['hameau', 'village']) assert.ok(!chevauche(s, BANDES_ILE[x]), `${id} sur la bande ${x}`);
+      for (const [k, e] of Object.entries(CHANTIERS_BOURG)) assert.ok(!chevauche(s, e, 0.3), `${id} sur le chantier ${k}`);
+      assert.ok(s.r >= b.r + 0.9 && s.c >= b.c + 0.9, `${id} sur la lisière`);
+      for (const [du, dv] of [[0, 0], [1, 0], [0, 1], [1, 1], [0.5, 0.5]]) {
+        assert.ok(!surRoute(s.c + du * s.w, s.r + dv * s.h, 0.3, ['hameau', 'village', 'bourg']), `${id} sur une route`);
+      }
+      continue;
+    }
     // l'île de départ n'en voit rien : ni décor ni touffes d'herbe ne bougent sans la bande (isFree garde 0,1 de marge)
     assert.ok(s.r + s.h + 0.1 <= 0, `${s.type} déborde sur la rangée 0`);
     assert.ok(s.c + s.w <= 5.4 || s.c >= 6.6, `${s.type} sur la trouée de la route`);

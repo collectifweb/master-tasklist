@@ -1,7 +1,8 @@
 // Registre des gains : clés uniques, construction des entrées, totaux du jour.
 // Le registre est en ajout seul. Une entrée : { key, at, day, type, taskId?, occurrence?, pe, energy, materials,
 // quartier? } (`quartier` sur les gains de quête et d'étape et leurs annulations ; + `alreadyDone` sur un gain
-// « Déjà faite », `bonus` = nom du bonus sur une entrée `bonus`, `stepId` sur une étape).
+// « Déjà faite », `bonus` = nom du bonus sur une entrée `bonus`, `stepId` sur une étape ; `pouce` et `prime`, les
+// multiplicateurs du coup de pouce du rang et de la prime de la semaine (cadence.js), quand ils ne valent pas 1).
 // Les entrées écrites en v1 portent `lueur: { sector, amount }` et `filLibre` au lieu de `quartier` : le registre
 // n'est jamais réécrit, quartierOfEntry lit les deux formes.
 import { gameDay, hoursBetween, toISO } from './time.js';
@@ -60,8 +61,14 @@ function base(key, type, now, extra = {}) {
   return { key, at: toISO(now), day: gameDay(now), type, ...extra };
 }
 
-function fromAmounts(a, quartier) {
-  return { pe: a.pe, energy: a.energy, materials: a.materials, quartier };
+// Montants d'un gain de quête ou d'étape ; `f` : facteursQuete (cadence.js), qui multiplie l'Énergie et les Matériaux
+// (pas les points d'effort, ni le plafond du jour qui les compte).
+function fromAmounts(a, quartier, f) {
+  const k = f?.total ?? 1;
+  const out = { pe: a.pe, energy: k === 1 ? a.energy : round1(a.energy * k), materials: k === 1 ? a.materials : round1(a.materials * k), quartier };
+  if (f && f.rang !== 1) out.pouce = f.rang;
+  if (f && f.prime !== 1) out.prime = f.prime;
+  return out;
 }
 
 /** Quartier d'une entrée : `quartier` (v2), ou l'ancien secteur `lueur.sector` traduit (v1) ; null sinon (bonus, entrée minimale). */
@@ -98,7 +105,7 @@ export function dayTotals(ledger, day) {
 }
 
 /** Entrée `reward` : gain de complétion d'une occurrence. `pe` = PE à payer ici (déjà net des étapes). Renvoie null si la clé existe. */
-export function buildRewardEntry({ task, occurrence, pe, alreadyDone = false }, ledger, now) {
+export function buildRewardEntry({ task, occurrence, pe, alreadyDone = false, facteurs = null }, ledger, now) {
   const key = rewardKey(task.id, occurrence);
   if (hasKey(ledger, key)) return null;
   const day = gameDay(now);
@@ -106,14 +113,14 @@ export function buildRewardEntry({ task, occurrence, pe, alreadyDone = false }, 
   const entry = base(key, 'reward', now, {
     taskId: task.id,
     occurrence,
-    ...fromAmounts(amountsForPe(pe, tot.pe), quartierOfTask(task)),
+    ...fromAmounts(amountsForPe(pe, tot.pe), quartierOfTask(task), facteurs),
   });
   if (alreadyDone) entry.alreadyDone = true;
   return entry;
 }
 
 /** Entrée `step` : une étape cochée. Renvoie null si la clé existe. */
-export function buildStepEntry({ task, occurrence, stepId, pe }, ledger, now) {
+export function buildStepEntry({ task, occurrence, stepId, pe, facteurs = null }, ledger, now) {
   const key = stepKey(task.id, occurrence, stepId);
   if (hasKey(ledger, key)) return null;
   const tot = dayTotals(ledger, gameDay(now));
@@ -121,7 +128,7 @@ export function buildStepEntry({ task, occurrence, stepId, pe }, ledger, now) {
     taskId: task.id,
     occurrence,
     stepId,
-    ...fromAmounts(amountsForPe(pe, tot.pe), quartierOfTask(task)),
+    ...fromAmounts(amountsForPe(pe, tot.pe), quartierOfTask(task), facteurs),
   });
 }
 

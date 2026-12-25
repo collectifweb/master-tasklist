@@ -2148,7 +2148,8 @@
 .bandeau-saison[data-atteint] .bandeau-ok {
   display: block;
 }
-.bandeau-saison-detail {
+.bandeau-saison-detail,
+.bandeau-rang-detail {
   display: none;
 }
 
@@ -2390,10 +2391,12 @@
 }
 .bandeau[data-open="true"] .bandeau-raison:not([hidden]),
 .bandeau[data-open="true"] .bandeau-saison-detail:not([hidden]),
+.bandeau[data-open="true"] .bandeau-rang-detail:not([hidden]),
 .bandeau[data-open="true"] .bandeau-semaine-detail:not([hidden]) {
   display: block;
 }
-.bandeau-saison-detail {
+.bandeau-saison-detail,
+.bandeau-rang-detail {
   font-size: var(--text-12);
   line-height: 1.35;
   color: var(--text-soft);

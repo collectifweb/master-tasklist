@@ -694,6 +694,7 @@
 /* la tâche compte pour son quartier : « → Champs », ou son picto et « Champs · niveau 2 » quand il monte */
 .announce-tail[data-quartier] { color: var(--c-sage-deep); }
 .announce-tail[data-semaine] { flex: none; color: var(--res-materiaux); } /* le mot ne se coupe pas : la semaine tenue remplace le quartier (announce.js) */
+.announce-tail[data-prime] { flex: none; color: var(--c-lantern-ink); } /* la prime de la semaine, à la place du quartier aussi */
 .announce-tail .icon {
   margin-right: 4px;
   vertical-align: -3px;
@@ -825,6 +826,14 @@ button.cote:active {
   font-weight: var(--w-semibold);
 }
 .meta-item--late .icon {
+  color: currentColor;
+}
+/* la prime de la semaine (cadence.js) : l'encre de lanterne, comme « Prioritaire » ; le mot la dit, le picto la double */
+.meta-item--prime {
+  color: var(--c-lantern-ink);
+  font-weight: var(--w-semibold);
+}
+.meta-item--prime .icon {
   color: currentColor;
 }
 

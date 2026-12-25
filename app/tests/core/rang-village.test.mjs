@@ -31,7 +31,8 @@ const visite = (w, day, h = 14) => step(step(w, openApp, {}, at(day, h)).world, 
 test('catalogue : quatre bâtiments au rang Village, un exemplaire chacun ; la scierie demande l’atelier', () => {
   for (const id of VILLAGE) {
     assert.equal(BATIMENTS[id].rang, 'village', id);
-    assert.equal(BATIMENTS[id].max, 1, id);
+    assert.equal(BATIMENTS[id].max, id === 'scierie' ? 2 : 1, id); // une 2e scierie au Bourg (étape 2a)
+    if (id === 'scierie') assert.equal(BATIMENTS.scierie.rangParExemplaire[2], 'bourg');
   }
   assert.equal(BATIMENTS.scierie.prerequis, 'atelier');
   assert.deepEqual(Object.keys(PRODUCTION).sort(), ['cabane', 'poulailler', 'scierie']);

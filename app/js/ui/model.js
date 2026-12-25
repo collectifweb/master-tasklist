@@ -1,6 +1,6 @@
 // Modèle d'affichage d'une quête : tout ce que les rendus ont besoin de savoir, calculé une fois.
 import {
-  cote, quartierOfTask, canReverse, taskAgeDays, daysUntil, dayOnly, gameDay,
+  cote, quartierOfTask, canReverse, taskAgeDays, daysUntil, dayOnly, gameDay, primeDeLaSemaine, PRIME,
 } from '../../core/index.js';
 import { t, quartierName } from '../content.js';
 import { durationText, deadlineInfo, recurrenceText, stepsProgress, shortDate, timeOf, capitalize } from './format.js';
@@ -27,6 +27,8 @@ export function taskModel(task, ctx) {
     steps,
     readonly: !!task.readonly,
     remballer,
+    // la prime de la semaine (cadence.js, dès le Bourg) : cette quête rapporte plus jusqu'au dimanche
+    prime: state === 'todo' && !!ctx.game && primeDeLaSemaine(ctx.game, gameDay(now)).ids.includes(task.id),
   };
 }
 
@@ -35,6 +37,7 @@ export function metaItems(m, { now, withQuartier = true, done = true } = {}) {
   const items = [];
   const task = m.task;
   if (withQuartier) items.push({ icon: m.quartier, text: m.quartierName }); // picto du même nom que le quartier
+  if (m.prime) items.push({ cls: 'meta-item--prime', icon: 'lueur', text: t('quest.prime', { n: Math.round((PRIME.facteur - 1) * 100) }) });
   if (m.state === 'todo') items.push({ icon: 'clock', text: m.duration });
   if (m.deadline) items.push({ cls: m.deadline.late ? 'meta-item--late' : '', icon: m.deadline.late ? 'crate' : 'calendar', text: m.deadline.text });
   if (m.recurrence) items.push({ icon: 'repeat', text: m.recurrence.toLowerCase() });
