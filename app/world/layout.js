@@ -133,9 +133,10 @@ export const LANDMARKS = [
  */
 // Au Bourg (étape 2a de l'île qui grandit, décision 56), des exemplaires en plus sur la terre gagnée (bande 'bourg'),
 // hors de l'île de départ et des bandes du Hameau et du Village (leur décor ne change pas), des routes, des chantiers du
-// Bourg et de la lisière replantée : deux chalets, une éolienne et une scierie au fond, devant la lisière (derrière tout :
-// ils ne cachent rien de touchable) ; deux parcelles devant à gauche, sous la bande du Village, à côté des Champs (à
-// plat) ; une petite serre à droite, côté Atelier.
+// Bourg et de la lisière replantée : deux chalets et une scierie au fond, devant la lisière (derrière tout : ils ne
+// cachent rien de touchable) ; une éolienne à gauche, hors du boulevard, devant la lisière (au coin du fond, à 1280 px,
+// le bandeau la couvrait aux neuf dixièmes à l'ouverture : mesuré le 25 décembre 2026) ; deux parcelles devant à gauche,
+// sous la bande du Village, à côté des Champs (à plat) ; une petite serre à droite, côté Atelier.
 export const EMPLACEMENTS = {
   chalet: [{ r: 4.2, c: 4.2, h: 1.2, w: 1.2 }, { r: 4.2, c: 6.7, h: 1.2, w: 1.2 }, { r: 4.2, c: 1.8, h: 1.2, w: 1.2 },
     { r: -5.05, c: -1.6, h: 1.2, w: 1.2, bande: 'bourg' }, { r: -5.05, c: 0, h: 1.2, w: 1.2, bande: 'bourg' }],
@@ -145,7 +146,7 @@ export const EMPLACEMENTS = {
   serre: [{ r: 10.3, c: 9.7, h: 1.5, w: 1.9 }, { r: 7.2, c: 10.05, h: 1.5, w: 1.9 }, { r: 8.3, c: 13.4, h: 1.5, w: 1.9, bande: 'bourg' }],
   // au coin du fond, côté École (lot G) : rien de touchable derrière elle. Côté Mairie (r 0,5 c 10,6), son mât cachait
   // les trois quarts de la cabane à sucre ; tout le bord droit cachait la cabane ou le grenier (mesuré case par case)
-  eolienne: [{ r: 1.5, c: 1.5, h: 1, w: 1 }, { r: -5, c: -5, h: 1, w: 1, bande: 'bourg' }],
+  eolienne: [{ r: 1.5, c: 1.5, h: 1, w: 1 }, { r: 4, c: -5, h: 1, w: 1, bande: 'bourg' }],
   grenier: [{ r: 1, c: 8, h: 2, w: 2 }],
   quai: [{ r: 12, c: 5.5, h: 0.9, w: 1, lac: true, sector: 'place' }],
   // rang Village (lot B) : sur la bande du Hameau, devant la lisière replantée, de part et d'autre de la trouée de la

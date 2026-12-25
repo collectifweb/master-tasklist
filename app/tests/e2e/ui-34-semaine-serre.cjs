@@ -6,7 +6,7 @@
 //   - la semaine figée (« Jour suivant » jusqu'au lundi) porte la ligne « Semaine tenue : +12 Matériaux » au bilan, les
 //     semaines plus anciennes (non tenue, ou sans le champ) n'en portent aucune ; aide des Matériaux, couleur du compteur Permis ;
 //   - largeur 360 : rien ne déborde (barre, bilan).
-//   Partie B (un lundi de janvier, village au Hameau) : la 2e serre se bâtit par le catalogue (sa rangée en part ensuite), se sème l'hiver (chauffage
+//   Partie B (un lundi de janvier, village au Hameau) : la 2e serre se bâtit par le catalogue (sa rangée reste ensuite, verrouillée jusqu’au Bourg), se sème l'hiver (chauffage
 //   compris) depuis sa fiche, mûrit après 5 jours de passage (la visite du jour, lot J) et se récolte.
 // Données fictives seulement. Chaque geste attend l'écriture du serveur avant de la vérifier.
 const fs = require('node:fs');
@@ -329,8 +329,10 @@ const jourSuivant = async (page, srv, k) => {
       await pb.waitForTimeout(900);
       await openCatalogue(pb);
       r = await ligne(pb, 'serre');
+      // depuis l'étape 2a (décision 56), une 3e serre se bâtit au Bourg : la rangée reste, verrouillée, avec le prix de la 3e
       const serreCachee = await pb.evaluate(() => document.querySelector('#dlg-construire .cat-row[data-type="serre"]').hidden);
-      R.check('2 serres bâties : la rangée de la serre quitte le catalogue (plus rien à bâtir)', serreCachee, JSON.stringify(r));
+      R.check('2 serres bâties : la rangée reste, verrouillée jusqu’au Bourg, au prix de la 3e (10 Énergie, 40 Matériaux)',
+        !serreCachee && r.off && r.id === null && /rang Bourg pour la 3e petite serre/.test(nbsp(r.etat)) && /10 Énergie et 40 Matériaux/.test(nbsp(r.cout)), JSON.stringify(r));
       await closeCatalogue(pb);
       await pb.waitForTimeout(500);
 
