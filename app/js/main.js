@@ -19,7 +19,7 @@ import {
   confirmDelete, confirmRemballer, openToken, openHelp, openVeille, openSheet, closeSheet, handleStep,
 } from './ui/sheets.js';
 import { initWorld } from './world-bridge.js';
-import { openBatiment, refreshBatiment, batimentModel, coutText, ressource, ressourcesText, choisirOffre } from './ui/batiment.js';
+import { openBatiment, openChantier, refreshBatiment, batimentModel, coutText, ressource, ressourcesText, choisirOffre } from './ui/batiment.js';
 import { openCatalogue, refreshCatalogue } from './ui/catalogue.js';
 import { openQuartier, refreshQuartier, monteText, openRecompense } from './ui/quartier.js';
 import { openTravaux, refreshTravaux } from './ui/travaux.js';
@@ -466,12 +466,13 @@ function focusQuestList() {
   h.tabIndex = -1;
   h.focus();
 }
-/** Toucher la carte : une caisse ouvre sa quête ; le phare, sa fiche ; une plaque, un repère ou Fanal ouvre la fiche du quartier (Fanal : la Place). */
+/** Toucher la carte : une caisse ouvre sa quête ; le phare, sa fiche ; les piquets d'un chantier du Bourg, la leur ; une plaque, un repère ou Fanal ouvre la fiche du quartier (Fanal : la Place). */
 function onWorldSelect(info) {
   if (!info) return;
   if (info.type === 'bulle') { onBulle(info); return; }
   if (info.type === 'batiment') { openBatimentSheet(info.id); return; }
   if (info.type === 'ouvrage') { openTravauxSheet(info.id); return; }
+  if (info.type === 'chantier') { openChantier(ctx(), info, { thumb: world ? (cid) => world.thumb(`d-chantier-${cid}`) : null, open: openSheet }); return; }
   if (info.taskId) { if (findTask(info.taskId)) openFiche(ctx(), info.taskId); return; }
   if (info.sector) openQuartierSheet(info.sector);
 }

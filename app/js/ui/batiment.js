@@ -500,6 +500,29 @@ export function openBatiment(c, id, { thumb, open } = {}) {
   return true;
 }
 
+/**
+ * Fiche des piquets d'un bâtiment du Bourg à venir (l'île qui grandit) : son nom, ce qu'il fera, et qu'il n'est pas encore
+ * à bâtir, sous un cadenas. Ni prix ni geste ; sans batId, les mises à jour de la fiche la laissent telle quelle.
+ */
+export function openChantier(c, { id }, { thumb, open } = {}) {
+  const dlg = $('#dlg-batiment');
+  delete dlg.dataset.batId;
+  delete dlg.dataset.choix;
+  dlg._thumb = null;
+  dlg.dataset.bati = 'false';
+  const art = thumb ? thumb(id) : '';
+  dlg.innerHTML = `
+    <header class="sheet-head"><div class="qrt-head"><span class="bat-thumb" aria-hidden="true"${art ? '' : ' hidden'}>${art || ''}</span>
+      <div class="qrt-head-text"><h2 class="sheet-title bat-title" id="bat-t"><span class="bat-nom">${esc(t(`bat.chantier.${id}.vide`))}</span></h2>
+      <p class="qrt-ligne bat-ligne">${esc(t('bat.chantier.ligne'))}</p></div></div>
+      <button class="btn btn--quiet btn--icon" type="button" data-close aria-label="${esc(t('bat.fiche.fermer'))}">${icon('x')}</button></header>
+    <div class="sheet-body bat-body">${etatHtml({ etat: { kind: 'apercu', texte: t(`bat.chantier.${id}.fait`) } })}
+      <p class="bat-raison">${icon('lock')}<span>${esc(t('bat.chantier.pasEncore'))}</span></p></div>
+    <footer class="sheet-foot bat-foot" hidden></footer>`;
+  open(dlg);
+  return true;
+}
+
 function fill(dlg, m) {
   $('.bat-nom', dlg).textContent = m.nom;
   $('.bat-ligne', dlg).textContent = m.ligne;

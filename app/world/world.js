@@ -28,6 +28,7 @@
 //   { type: 'landmark', id, sector, model }                  repère fixe (lanterne, établi, clôture, convoi…)
 //   { type: 'batiment', id, sector, model, batiment }        bâtiment ou emplacement (chalet-1, parcelle-2…) ; batiment = son type
 //   { type: 'ouvrage', id, sector, model }                   ouvrage des Grands travaux (lot O : le phare), à tous ses états
+//   { type: 'chantier', id, sector, model }                  piquets d'un bâtiment du Bourg à venir (id : marche, ecole…)
 //   { type: 'object', id, sector, model, taskId }            caisse d'échéance (taskId) ou Fanal (taskId null)
 //   { type: 'bulle', id, sector, batiment, bulle, direct }   bulle au-dessus d'un bâtiment (lot L) : bulle = 'recolte' |
 //                                                            'famille' | 'commande', ou 'escale' sur le phare (id 'phare',
@@ -169,7 +170,8 @@ export function entitiesFor(v, tasks = []) {
   }
   // la lisière recule avec les bandes gagnées (lot F) ; un décor posé remplace le bosquet de son coin (lot K)
   const pris = (v.decors?.poses || []).map(({ coin }) => COINS_ILE[coin]).filter(Boolean).map(({ r, c }) => [r, c]);
-  for (const d of decorFor(v.bandes || [], pris)) list.push(d);
+  // les piquets des chantiers à venir du Bourg se touchent, comme ceux d'un emplacement à bâtir : ils ouvrent leur fiche
+  for (const d of decorFor(v.bandes || [], pris)) list.push(d.chantier ? { ...d, interactive: true } : d);
   // décors posés par le joueur (lot K) : sans toucher, comme les arbres (un décor devant un bâtiment prendrait le bas de sa
   // zone de toucher) ; on les déplace et on les range depuis l'onglet « Décors » du catalogue. La lanterne s'allume avec
   // les autres quand tout est enregistré. Graine tirée du coin : un érable garde sa forme.
@@ -418,6 +420,7 @@ export function createWorld(container, options = {}) {
       return `${t('monde.obj.caisse')}${e.title ? ` : ${e.title}` : ''}, ${when}`;
     }
     if (e.landmark && t.has(`monde.obj.${e.id}`)) return t(`monde.obj.${e.id}`); // repère qui porte son propre nom
+    if (e.chantier) return `${t(`bat.chantier.${e.chantier}.vide`)}, ${t('bat.chantier.etat')}`;
     return t(`monde.obj.${e.model}`);
   }
   function labelOf(e) { return t('monde.select.object', { objet: objName(e), au_secteur: t(`quartier.${e.sector}.in`) }); }
@@ -1281,6 +1284,7 @@ export function createWorld(container, options = {}) {
     if (e.landmark) return { type: 'landmark', id: e.id, sector: e.sector, model: e.model };
     if (e.batiment) return { type: 'batiment', id: e.id, sector: e.sector, model: e.model, batiment: e.batiment.type };
     if (e.ouvrage) return { type: 'ouvrage', id: e.id, sector: e.sector, model: e.model };
+    if (e.chantier) return { type: 'chantier', id: e.chantier, sector: e.sector, model: e.model };
     return { type: 'object', id: e.id, sector: e.sector, model: e.kind === 'char' ? e.who : e.model, taskId: e.crate?.taskId ?? null };
   }
   function rovingTo(n) {
