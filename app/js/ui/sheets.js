@@ -2,7 +2,7 @@
 // Le contenu est construit à l'ouverture. Rien n'est recalculé ici : chaque geste passe par `app.run(action, params)`.
 import {
   QUARTIERS, QUETE_DEFAUT, SEMAINE_TENUE, JOURS_PAR_PERMIS, PERMIS_EN_MAIN, quartierOfTask, why, inferDomain, canReverse, hoursBetween, dayOnly, estimatedMinutes,
-  progressionPermis, coutNiveau, niveauMax, QUARTIER_IDS,
+  progressionPermis, coutNiveau, niveauMax, QUARTIER_IDS, gainPrevu, rangDuVillage, coupDePouce,
 } from '../../core/index.js';
 import { t, tn, content } from '../content.js';
 import { $, $$, esc, icon, setHtml, setText, setAttr, reconcile, reducedMotion } from './dom.js';
@@ -384,26 +384,65 @@ export function readFiche(ctx) {
 }
 
 // ───────── Pourquoi ? ─────────
+// Peu de texte (décision d'Alex du 25 décembre 2026) : en tête, ce que la quête rapporte si on la finit maintenant (le
+// calcul de « Fait », core gainPrevu), en pastilles, avec les coups de pouce en petites marques ; dessous, les
+// coefficients de la Cote, une ligne chacun. Une priorité de 8 ou plus porte une punaise : elle reste en tête.
+const gainPastille = (res, n, nom) => `<span class="pastille pastille--gain" data-res="${res}"><b>+${esc(num(n))}</b>${icon(res)}<span class="sr-only"> ${esc(nom)}</span></span>`;
 export function openWhy(ctx, id) {
   const task = ctx.tasks.find((x) => x.id === id);
   if (!task) return;
   const w = why(task, ctx.now);
+  const g = gainPrevu(task, ctx.game, ctx.ledger, ctx.now);
   const dlg = $('#dlg-why');
-  const lines = w.parts.map((p) => `<div class="why-line"><dt>${esc(capitalize(p.label))}</dt><dd>+${esc(num(p.points))}</dd></div>`).join('');
-  const notes = [];
-  if (task.priority >= 8) notes.push(t('why.priority_guard'));
-  if (w.cote >= 100) notes.push(t('why.capped'));
+  const tete = task.priority >= 8 && t('why.tete');
+  const lines = w.parts.map((p, i) => `<div class="why-line"><dt>${esc(capitalize(p.label))}${i === 0 && tete
+    ? `<span class="why-tete" title="${esc(tete)}">${icon('pin')}<span class="sr-only">, ${esc(tete)}</span></span>` : ''}</dt><dd>+${esc(num(p.points))}</dd></div>`).join('');
+  const facteur = (x) => String(x).replace('.', ','); // 1,25 et 1,5 : deux décimales au plus, jamais arrondi
+  const marques = g ? [
+    g.facteurs.rang !== 1 ? `<span class="why-bonus">${icon('habitants')}${esc(t('why.bonus.rang', { rang: rangDuVillage(ctx.game?.habitants).name, n: facteur(g.facteurs.rang) }))}</span>` : '',
+    g.facteurs.prime !== 1 ? `<span class="why-bonus" data-prime>${icon('lueur')}${esc(t('why.bonus.prime', { n: facteur(g.facteurs.prime) }))}</span>` : '',
+  ].join('') : '';
   dlg.innerHTML = `
     <header class="sheet-head">
-      <h2 class="sheet-title" id="why-t">${esc(t('why.sheet.title', { cote: w.cote }))}</h2>
+      <h2 class="sheet-title" id="why-t">${esc(task.task)}</h2>
       <button class="btn btn--quiet btn--icon" type="button" data-close aria-label="${esc(t('add.close'))}">${icon('x')}</button>
     </header>
     <div class="sheet-body"><div class="why">
-      <p class="why-note" style="color:var(--text)">${esc(task.task)}</p>
-      <dl class="why-ledger">${lines}<div class="why-line why-total"><dt>${esc(t('why.total'))}</dt><dd>${esc(num(w.cote))}</dd></div></dl>
-      ${notes.map((n) => `<p class="why-note">${esc(n)}</p>`).join('')}
-      <p class="why-note">${esc(t('why.note'))}</p>
+      ${g ? `<section class="why-bloc" aria-labelledby="why-gain-t"><h3 class="why-t" id="why-gain-t">${esc(t('why.gain.t'))}</h3>
+        <p class="why-gains">${gainPastille('energie', g.energy, t('resource.energy'))}${gainPastille('materiaux', g.materials, tn('resource.materials', g.materials))}</p>
+        ${marques ? `<p class="why-marques">${marques}</p>` : ''}</section>` : ''}
+      <section class="why-bloc" aria-labelledby="why-cote-t"><h3 class="why-t" id="why-cote-t">${esc(t('why.cote.t'))}</h3>
+        <dl class="why-ledger">${lines}<div class="why-line why-total"><dt>${esc(t('why.total'))}</dt><dd>${esc(num(w.cote))}</dd></div></dl></section>
     </div></div>`;
+  openSheet(dlg);
+}
+
+// ───────── Fiche du rang ─────────
+// Toucher la case du rang, dans le bandeau : les habitants vers le rang suivant et ce que les quêtes gagnent en plus (le
+// coup de pouce, core/cadence.js), en « maintenant → rang suivant », le dessin des niveaux de quartier (lot L). Pas de
+// phrase à l'écran : la phrase est pour le lecteur d'écran. Avant le Village, rien ne change aux gains : pas de ligne.
+const pctText = (x) => { const n = Math.round((x - 1) * 100); return `${n > 0 ? '+' : ''}${n}\u00a0%`; };
+export function openRang(c) {
+  const h = Math.max(0, Math.floor(Number(c.game?.habitants) || 0));
+  const r = rangDuVillage(h), s = r.suivant;
+  const pouce = coupDePouce(h), apres = coupDePouce(s.min);
+  const cmp = (titre, pictos, avant, ensuite, sr, sorte) => {
+    const val = (v, fin) => `<span class="qrt-val${fin ? ' qrt-val--apres' : ''}">${pictos.map((p) => icon(p)).join('')}<b>${esc(v)}</b></span>`;
+    return `<div class="qrt-compare rang-compare${sorte ? ` rang-compare--${sorte}` : ''}"><p class="qrt-compare-t">${esc(titre)}</p>
+      <div class="qrt-compare-row" aria-hidden="true">${val(avant)}${icon('fleche', 'qrt-fleche')}${val(ensuite, true)}
+        <span class="qrt-legende">${esc(t('quartier.compare.maintenant'))}</span><span></span><span class="qrt-legende qrt-legende--apres">${esc(s.name)}</span></div>
+      <p class="sr-only">${esc(sr)}</p></div>`;
+  };
+  const gains = apres > 1 ? cmp(t('rang.fiche.gains'), ['energie', 'materiaux'], pctText(pouce), pctText(apres),
+    t('rang.fiche.sr.gains', { n: Math.round((pouce - 1) * 100), apres: Math.round((apres - 1) * 100), rang: s.name }), 'pct') : '';
+  const dlg = $('#dlg-rang');
+  dlg.innerHTML = `
+    <header class="sheet-head"><h2 class="sheet-title help-title" id="rang-t" data-res="habitants">${icon('habitants')}<span>${esc(t('rang.fiche.titre', { rang: r.name }))}</span></h2>
+      <button class="btn btn--quiet btn--icon" type="button" data-close aria-label="${esc(t('add.close'))}">${icon('x')}</button></header>
+    <div class="sheet-body rang-body">
+      ${cmp(t('rang.fiche.habitants'), ['habitants'], String(h), String(s.min), t('rang.fiche.sr.habitants', { n: h, cible: s.min, rang: s.name }))}
+      ${gains}
+    </div>`;
   openSheet(dlg);
 }
 

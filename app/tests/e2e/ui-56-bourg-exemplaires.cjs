@@ -4,12 +4,15 @@
 //     la prime de la semaine est notée (trois quêtes) ; ces trois-là portent « Prime +50 % jusqu'à dimanche » dans la
 //     liste, la quête du Fil du jour aussi ; la neuve non. « Fait » sur celle du Fil : l'annonce dit « Prime de la
 //     semaine », la phrase lue « Prime de la semaine comprise », le registre a la prime et le coup de pouce du rang.
+//     Avant « Fait », le « Pourquoi ? » de cette quête dit ce qu'elle rapporte (pastilles Énergie et Matériaux) : les mêmes
+//     montants que ceux versés ensuite, avec les marques « Bourg ×1,25 » et « Prime ×1,5 ».
 //     Le catalogue montre le 4e chalet à 60 Matériaux et la 2e éolienne à 20 Énergie et 60 Matériaux ; sur la carte, les
-//     piquets de la 4e parcelle ouvrent sa fiche « à bâtir » (20 Matériaux), et le 4e chalet s'y bâtit. La carte dépliée
-//     du bandeau (au téléphone : à partir de 700 px, il n'y en a pas) dit ce que le rang ajoute aux quêtes. Aucun défilement
+//     piquets de la 4e parcelle ouvrent sa fiche « à bâtir » (20 Matériaux), et le 4e chalet s'y bâtit. Toucher la case du
+//     rang, dans le bandeau, ouvre la fiche du rang : 12 → 21 habitants, gains des quêtes +25 % → +50 % (Ville) ; aucune
+//     phrase du coup de pouce dans le bandeau (décision d'Alex du 25 décembre 2026 : moins de texte). Aucun défilement
 //     horizontal.
 //   Partie B (même village au rang Village, 8 habitants) : ni prime ni marque ; le catalogue garde le chalet, verrouillé
-//     « Il faut d'abord le rang Bourg pour le 4e chalet » ; le bandeau annonce le coup de pouce du Bourg.
+//     « Il faut d'abord le rang Bourg pour le 4e chalet » ; la fiche du rang montre 0 % → +25 % (Bourg).
 // Date fixe, un mercredi de juillet (ni neige ni tempête) ; imprévus de la semaine déjà tirés. Données fictives seulement.
 const path = require('node:path');
 const fs = require('node:fs');
@@ -63,16 +66,31 @@ const rangee = (page, type) => page.evaluate((ty) => {
   const b = li.querySelector('.cat-go');
   return { hidden: li.hidden, id: b.dataset.id || null, etat: li.dataset.etat, raison: li.querySelector('.cat-etat').textContent, cout: li.querySelector('.cat-cout').textContent };
 }, type);
-// la carte dépliée du bandeau, au téléphone seulement : à partir de 700 px, pas de carte à déplier (null)
-const detailRang = async (page) => {
-  if (!(await page.isVisible('.bandeau-more'))) return null;
-  if (await page.getAttribute('.bandeau-more', 'aria-expanded') !== 'true') await page.click('.bandeau-more');
+// la fiche du rang, ouverte en touchant la case du rang (bandeau) : titre et « maintenant → suivant » de chaque ligne
+const ficheRang = async (page) => {
+  await page.click('.bandeau-rang');
+  await page.waitForSelector('#dlg-rang[open]');
   await page.waitForTimeout(400);
-  const d = await page.evaluate(() => { const el = document.querySelector('.bandeau-rang-detail'); return el && !el.hidden && getComputedStyle(el).display !== 'none' ? el.textContent : null; });
-  await page.click('.bandeau-more');
-  await page.waitForTimeout(300);
-  return d;
+  const f = await page.evaluate(() => {
+    const d = document.querySelector('#dlg-rang');
+    const lignes = [...d.querySelectorAll('.qrt-compare')].map((c) => ({
+      t: c.querySelector('.qrt-compare-t').textContent, vals: [...c.querySelectorAll('.qrt-val b')].map((b) => b.textContent),
+      suivant: c.querySelector('.qrt-legende--apres').textContent, fleche: Math.round(c.querySelector('.qrt-fleche').getBoundingClientRect().width),
+    }));
+    const row = [...d.querySelectorAll('.qrt-compare-row')].some((r) => r.scrollWidth > r.clientWidth + 1);
+    return { titre: d.querySelector('#rang-t').textContent, lignes, deborde: row };
+  });
+  await page.keyboard.press('Escape');
+  await L.waitFor(() => page.evaluate(() => !document.getElementById('dlg-rang').open), 2000);
+  return f;
 };
+// le « Pourquoi ? » d'une quête : ses pastilles de gain et ses marques
+const pourquoi = (page) => page.evaluate(() => {
+  const d = document.querySelector('#dlg-why');
+  const n = (res) => Number((d.querySelector(`.why-gains .pastille[data-res="${res}"] b`)?.textContent || '').replace(/[^\d,]/g, '').replace(',', '.'));
+  return { energie: n('energie'), materiaux: n('materiaux'), marques: [...d.querySelectorAll('.why-bonus')].map((m) => m.textContent.replace(/\s+/g, ' ').trim()),
+    deborde: d.querySelector('.sheet-body').scrollWidth > d.querySelector('.sheet-body').clientWidth + 1 };
+});
 
 L.runScenario('56 · au Bourg, les exemplaires en plus et la prime de la semaine', async ({ R, srv, core, newPage, tag, shot }) => {
   const { page } = await newPage();
@@ -88,12 +106,26 @@ L.runScenario('56 · au Bourg, les exemplaires en plus et la prime de la semaine
   await L.openPanel(page);
   R.check('la liste marque ces trois quêtes, pas la neuve', (await marques(page)) === [...(prime?.ids || [])].sort().join(','), await marques(page));
   const texte = sp(await page.evaluate(() => document.querySelector('#quest-list .meta-item--prime')?.textContent));
-  R.check('la marque dit « Prime +50 % jusqu’à dimanche », en encre de lanterne', texte === sp(UI['quest.prime'].replace('{n}', '50'))
+  const vu = sp(await page.evaluate(() => [...document.querySelector('#quest-list .meta-item--prime').childNodes].filter((x) => x.nodeType === 3).map((x) => x.textContent).join('')));
+  R.check('la marque montre la lueur et « +50 % », en encre de lanterne ; le lecteur d’écran entend « Prime de la semaine jusqu’à dimanche »',
+    vu === sp(UI['quest.prime'].replace('{n}', '50')) && texte === sp(UI['quest.prime.sr'] + UI['quest.prime'].replace('{n}', '50'))
+    && await page.locator('#quest-list .meta-item--prime use[href$="#i-lueur"]').count() > 0
     && await page.evaluate(() => getComputedStyle(document.querySelector('#quest-list .meta-item--prime')).color === 'rgb(122, 82, 0)'), texte);
   const filId = await page.getAttribute('#fil-quest', 'data-task-id');
   R.check('la quête du Fil du jour est en prime et le dit', prime?.ids.includes(filId) && await page.locator('#fil-quest .meta-item--prime').count() === 1, filId);
   R.check('aucun défilement horizontal (liste)', !(await defile(page)));
   await shot(page, '56-prime');
+
+  // ───── le « Pourquoi ? » de la quête en prime : ce qu'elle rapporte, avant « Fait »
+  await page.click('#fil-quest .fil-reason [data-action="why"]');
+  await page.waitForSelector('#dlg-why[open]');
+  await page.waitForTimeout(400);
+  const pq = await pourquoi(page);
+  R.check('« Pourquoi ? » : les marques « Bourg ×1,25 » et « Prime ×1,5 »', pq.marques.join(' | ') === 'Bourg ×1,25 | Prime ×1,5', JSON.stringify(pq.marques));
+  R.check('« Pourquoi ? » : aucune phrase d’explication, aucun débordement', !pq.deborde && await page.locator('#dlg-why .why-note').count() === 0);
+  await shot(page, '56-pourquoi');
+  await page.keyboard.press('Escape');
+  await L.waitFor(() => page.evaluate(() => !document.getElementById('dlg-why').open), 2000);
 
   // ───── « Fait » sur la quête en prime
   await L.said(page, true);
@@ -105,11 +137,21 @@ L.runScenario('56 · au Bourg, les exemplaires en plus et la prime de la semaine
   R.check('la phrase lue dit « Prime de la semaine comprise »', dits.some((d) => d.includes(sp(UI['sr.prime']))), JSON.stringify(dits));
   const e = await L.waitFor(() => srv.ledger().find((x) => x.key === `reward:${filId}:1`), 3000, 100).catch(() => null);
   R.check('au registre : la prime ×1,5 et le coup de pouce du Bourg ×1,25', !!e && e.prime === 1.5 && e.pouce === 1.25, JSON.stringify(e));
+  R.check('le « Pourquoi ? » annonçait exactement ce qui est versé', !!e && pq.energie === e.energy && pq.materiaux === e.materials, JSON.stringify({ pq, e }));
   await shot(page, '56-annonce');
 
-  // ───── la carte dépliée du bandeau
-  const d = await detailRang(page);
-  if (d !== null) R.check('le bandeau déplié dit ce que le rang ajoute aux quêtes', sp(d) === sp(UI['bandeau.rang.pouce'].replace('{n}', '25').replace('{apres}', '50').replace('{rang}', 'Ville')), String(d));
+  // ───── la fiche du rang, en touchant sa case dans le bandeau ; plus de phrase du coup de pouce dans le bandeau
+  R.check('le bandeau n’a plus de phrase du coup de pouce', await page.locator('.bandeau-rang-detail').count() === 0);
+  const fr = await ficheRang(page);
+  R.check('fiche du rang : « Rang Bourg », 12 → 21 habitants, gains +25 % → +50 % (Ville), flèches visibles, sans débordement',
+    sp(fr.titre) === 'Rang Bourg' && fr.lignes.length === 2 && fr.lignes[0].vals.join('→') === '12→21' && sp(fr.lignes[1].vals.join('→')) === '+25 %→+50 %'
+    && fr.lignes.every((l) => l.suivant === 'Ville' && l.fleche >= 24) && !fr.deborde, JSON.stringify(fr));
+  await page.click('.bandeau-rang');
+  await page.waitForSelector('#dlg-rang[open]');
+  await page.waitForTimeout(400);
+  await shot(page, '56-rang');
+  await page.keyboard.press('Escape');
+  await L.waitFor(() => page.evaluate(() => !document.getElementById('dlg-rang').open), 2000);
 
   // ───── le catalogue : les exemplaires du Bourg et leur prix
   await page.click('[data-ow="build"]');
@@ -155,16 +197,19 @@ L.runScenario('56 · au Bourg, les exemplaires en plus et la prime de la semaine
     await L.closeWelcome(pV, 1200);
     await pV.waitForTimeout(800);
     R.check('rang Village : aucune prime notée', sV.game().prime === undefined, JSON.stringify(sV.game().prime));
-    await L.openPanel(pV);
-    R.check('rang Village : aucune marque de prime', (await marques(pV)) === '');
-    const dV = await detailRang(pV);
-    if (dV !== null) R.check('rang Village : le bandeau annonce le coup de pouce du Bourg', sp(dV) === sp(UI['bandeau.rang.pouce.premier'].replace('{apres}', '25').replace('{rang}', 'Bourg')), String(dV));
+    const fV = await ficheRang(pV);
+    R.check('rang Village : la fiche du rang montre 8 → 11 habitants et les gains 0 % → +25 % au Bourg', sp(fV.titre) === 'Rang Village'
+      && fV.lignes[0].vals.join('→') === '8→11' && sp(fV.lignes[1]?.vals.join('→')) === '0 %→+25 %' && fV.lignes[1].suivant === 'Bourg', JSON.stringify(fV));
     await pV.click('[data-ow="build"]');
     await pV.waitForSelector('#dlg-construire[open]');
     await pV.waitForTimeout(450);
     const chV = await rangee(pV, 'chalet');
     R.check('rang Village : le chalet reste au catalogue, verrouillé jusqu’au Bourg', !!chV && !chV.hidden && chV.etat === 'verrou' && /rang Bourg pour le 4e chalet/.test(sp(chV.raison)), JSON.stringify(chV));
     await shot(pV, '56-village');
+    await pV.keyboard.press('Escape');
+    await L.waitFor(() => pV.evaluate(() => !document.getElementById('dlg-construire').open), 2000);
+    await L.openPanel(pV); // le panneau ouvert couvre « Construire » au téléphone : la liste en dernier
+    R.check('rang Village : aucune marque de prime', (await marques(pV)) === '');
     R.check('rang Village : aucune erreur de la page', pV.errors.length === 0, pV.errors.join(' | '));
     await pV.close();
   } finally {

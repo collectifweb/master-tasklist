@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   coupDePouce, eligiblePrime, choisirPrime, primeDeLaSemaine, facteursQuete, COUP_DE_POUCE, PRIME, RANGS,
-  completeQuest, remballerQuest, advanceTime, openApp, toggleStep,
+  completeQuest, remballerQuest, advanceTime, openApp, toggleStep, gainPrevu,
 } from '../../core/index.js';
 import { fresh, step, task } from './helpers.mjs';
 
@@ -112,4 +112,27 @@ test('étape cochée d’une quête en prime : payée avec les mêmes facteurs',
   const e = step(w, toggleStep, { id: 'a', stepId: 's1' }, LUNDI).r.entries.find((x) => x.type === 'step');
   assert.equal(e.pouce, 1.25);
   assert.equal(e.prime, 1.5);
+});
+
+test('gain prévu (« Pourquoi ? ») : exactement ce que « Fait » verse ensuite, étapes payées et plafond du jour compris', () => {
+  const steps = [{ id: 's1', text: 'Première partie', done: false }, { id: 's2', text: 'Seconde partie', done: false }];
+  const tasks = [vieille('a', 90, { steps, length: 9, difficulty: 9 }), vieille('b', 60, { length: 9, difficulty: 9 }),
+    vieille('c', 40, { length: 9, difficulty: 9 }), vieille('n', 2, { length: 9, difficulty: 9 }), vieille('m', 2, { length: 9, difficulty: 9 })];
+  let w = passe(monde(BOURG, tasks), LUNDI);
+  w = step(w, toggleStep, { id: 'a', stepId: 's1' }, LUNDI).world; // une étape déjà payée
+  assert.ok(w.game.prime.ids.includes('a'), 'a est en prime');
+  const vus = {};
+  for (const id of ['a', 'n', 'm', 'b']) { // au fil du jour, le plafond quotidien rabote les suivantes
+    const t = w.tasks.find((x) => x.id === id);
+    const prevu = gainPrevu(t, w.game, w.ledger, LUNDI);
+    const fait = step(w, completeQuest, { id }, LUNDI);
+    const e = fait.r.entries.find((x) => x.type === 'reward');
+    assert.deepEqual([prevu.energy, prevu.materials], [e.energy, e.materials], id);
+    assert.deepEqual([prevu.facteurs.rang, prevu.facteurs.prime], [e.pouce || 1, e.prime || 1], id);
+    vus[id] = e;
+    w = fait.world;
+    assert.equal(gainPrevu(w.tasks.find((x) => x.id === id), w.game, w.ledger, LUNDI), null, `${id} faite : plus rien à prévoir`);
+  }
+  // le plafond a bien joué : m, la même quête que n, rapporte moins, faite après elle
+  assert.ok(vus.m.materials < vus.n.materials, `${vus.m.materials} < ${vus.n.materials}`);
 });

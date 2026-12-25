@@ -145,12 +145,11 @@
       <button class="bandeau-value bandeau-visiteur bandeau-sucres" type="button" data-action="sucres-go" hidden><svg class="icon" aria-hidden="true"><use href="design/icons.svg#i-erable"/></svg><span id="bandeau-sucres"></span></button>
       <span class="bandeau-saison-detail" hidden></span>
     </div>
-    <div class="bandeau-item bandeau-rang">
+    <button class="bandeau-item bandeau-rang" type="button" data-action="rang-go">
       <span class="bandeau-label"><span class="bandeau-rang-pre" data-t="bandeau.rang"></span> <b id="bandeau-rang-nom"></b></span>
       <span class="bandeau-value" id="bandeau-rang"></span>
       <span class="bandeau-bar" aria-hidden="true"><i></i></span>
-      <span class="bandeau-rang-detail" hidden></span>
-    </div>
+    </button>
     <button class="bandeau-more" type="button" data-action="bandeau-toggle" aria-expanded="false" aria-controls="bandeau-semaine-item bandeau-saison-item">
       <svg class="icon" aria-hidden="true"><use href="design/icons.svg#i-chevron-down"/></svg>
     </button>
@@ -291,6 +290,7 @@
 <dialog class="sheet" id="dlg-plan" aria-labelledby="plan-t"></dialog>
 <dialog class="sheet" id="dlg-construire" aria-labelledby="construire-t"></dialog>
 <dialog class="sheet sheet--small" id="dlg-help" aria-labelledby="help-t"></dialog>
+<dialog class="sheet sheet--small" id="dlg-rang" aria-labelledby="rang-t"></dialog>
 <dialog class="sheet sheet--small" id="dlg-batiment" aria-labelledby="bat-t"></dialog>
 <dialog class="sheet sheet--small" id="dlg-quartier" aria-labelledby="qrt-t" aria-describedby="qrt-d"></dialog>
 <dialog class="sheet sheet--small" id="dlg-travaux" aria-labelledby="trv-t" aria-describedby="trv-d"></dialog>

@@ -1037,30 +1037,36 @@
   <!-- ───────── Pourquoi ───────── -->
   <section class="ref-section" id="pourquoi" aria-labelledby="pourquoi-h">
     <h2 id="pourquoi-h">« Pourquoi? »</h2>
-    <p class="ref-lead">La Cote décomposée comme un relevé : chaque terme, sa valeur, le total. Ouvert depuis la plaque de Cote ou le lien « Pourquoi? ».</p>
+    <p class="ref-lead">Ouvert depuis la plaque de Cote ou le lien « Pourquoi? ». En tête, ce que la quête rapporterait finie maintenant, avec ses coefficients ; puis la Cote comme un relevé : chaque terme, sa valeur, le total. Aucune phrase d'explication.</p>
     <div class="ref-grid">
       <div class="specimen">
         <dialog class="sheet sheet--small sheet--inline" id="dlg-why" aria-labelledby="why-t" open>
           <header class="sheet-head">
-            <h2 class="sheet-title" id="why-t">Pourquoi la Cote 82?</h2>
+            <h2 class="sheet-title" id="why-t">Réparer une poignée</h2>
             <button class="btn btn--quiet btn--icon" type="button" data-close aria-label="Fermer"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-x"/></svg></button>
           </header>
           <div class="sheet-body">
             <div class="why">
-              <p class="why-note" style="color:var(--text)">Réparer une poignée</p>
-              <dl class="why-ledger">
-                <div class="why-line"><dt>Priorité 8</dt><dd>+36</dd></div>
-                <div class="why-line"><dt>Courte<small>≈ 15 min</small></dt><dd>+18</dd></div>
-                <div class="why-line"><dt>Plutôt facile<small>effort 3 sur 10</small></dt><dd>+8</dd></div>
-                <div class="why-line"><dt>Échéance demain</dt><dd>+19</dd></div>
-                <div class="why-line"><dt>Ouverte depuis 3 semaines</dt><dd>+1</dd></div>
-                <div class="why-line why-total"><dt>Cote</dt><dd>82</dd></div>
-              </dl>
-              <p class="why-note">La Cote décide seulement de l'ordre des quêtes. Elle ne change pas ce qu'une quête rapporte.</p>
+              <section class="why-bloc">
+                <h3 class="why-t">Rapporte aujourd’hui</h3>
+                <p class="why-gains"><span class="pastille pastille--gain" data-res="energie"><b>+9,6</b><svg class="icon" aria-hidden="true"><use href="icons.svg#i-energie"/></svg><span class="sr-only"> Énergie</span></span><span class="pastille pastille--gain" data-res="materiaux"><b>+16</b><svg class="icon" aria-hidden="true"><use href="icons.svg#i-materiaux"/></svg><span class="sr-only"> Matériaux</span></span></p>
+                <p class="why-marques"><span class="why-bonus"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-habitants"/></svg>Bourg ×1,25</span><span class="why-bonus" data-prime><svg class="icon" aria-hidden="true"><use href="icons.svg#i-lueur"/></svg>Prime ×1,5</span></p>
+              </section>
+              <section class="why-bloc">
+                <h3 class="why-t">Cote : l’ordre des quêtes</h3>
+                <dl class="why-ledger">
+                  <div class="why-line"><dt>Priorité 8<span class="why-tete" title="reste parmi les trois premières"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-pin"/></svg><span class="sr-only">, reste parmi les trois premières</span></span></dt><dd>+36</dd></div>
+                  <div class="why-line"><dt>Courte<small>≈ 15 min</small></dt><dd>+18</dd></div>
+                  <div class="why-line"><dt>Plutôt facile<small>effort 3 sur 10</small></dt><dd>+8</dd></div>
+                  <div class="why-line"><dt>Échéance demain</dt><dd>+19</dd></div>
+                  <div class="why-line"><dt>Ouverte depuis 3 semaines</dt><dd>+1</dd></div>
+                  <div class="why-line why-total"><dt>Cote sur 100</dt><dd>82</dd></div>
+                </dl>
+              </section>
             </div>
           </div>
         </dialog>
-        <p class="specimen-cap"><strong>Relevé de la Cote</strong><code>.why-ledger .why-line(.why-total)</code></p>
+        <p class="specimen-cap"><strong>Gain et relevé de la Cote</strong><code>.why-bloc .why-gains .why-marques .why-ledger .why-line(.why-total)</code></p>
         <div><button class="btn btn--secondary" type="button" data-open="dlg-why">Ouvrir en vrai</button></div>
       </div>
     </div>

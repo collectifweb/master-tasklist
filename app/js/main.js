@@ -16,7 +16,7 @@ import { renderFil, renderAlts, renderList } from './ui/quests.js';
 import { numGain, entierGain } from './ui/format.js';
 import {
   wireDialogs, openAdd, refreshAddDefaults, onAddInput, onAddSectorChange, readAdd, openFiche, refreshFiche, readFiche, openWhy,
-  confirmDelete, confirmRemballer, openToken, openHelp, openVeille, openSheet, closeSheet, handleStep,
+  confirmDelete, confirmRemballer, openToken, openHelp, openRang, openVeille, openSheet, closeSheet, handleStep,
 } from './ui/sheets.js';
 import { initWorld } from './world-bridge.js';
 import { openBatiment, openChantier, refreshBatiment, batimentModel, coutText, ressource, ressourcesText, choisirOffre } from './ui/batiment.js';
@@ -654,6 +654,9 @@ document.addEventListener('click', (e) => {
       if (bandeau.toggle() && app.dataset.panel === 'open') setPanel('cache'); // la carte dépliée passerait dessous
       return;
     case 'bandeau-go': return goToday();
+    case 'rang-go': // la case du rang (bandeau) : sa fiche, les habitants et ce que les quêtes gagnent en plus
+      bandeau.toggle(false);
+      return openRang(ctx());
     case 'visiteur-go': {
       bandeau.toggle(false);
       // en compact, la carte repliée cache la ligne touchée : la fiche rendra le focus au bouton qui la déplie

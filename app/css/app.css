@@ -2013,7 +2013,8 @@
 }
 @media (hover: hover) {
   .bandeau-semaine:has(.bandeau-visiteur:not([hidden])):hover,
-  .bandeau-saison:has(.bandeau-sucres:not([hidden])):hover {
+  .bandeau-saison:has(.bandeau-sucres:not([hidden])):hover,
+  .bandeau-rang:hover {
     background: var(--c-paper-raised);
   }
 }
@@ -2102,9 +2103,23 @@
   color: var(--text-soft);
 }
 
-/* Prochain rang : la barre (au pied de la case) est doublée du texte « encore N habitants » */
+/* Prochain rang : la barre (au pied de la case) est doublée du texte « encore N habitants ». Toute la case est un
+   bouton : elle ouvre la fiche du rang, où se voit ce qu'il donne, plutôt qu'une phrase dans le bandeau (25 décembre
+   2026). Le filet de gauche reste celui des autres cases (.bandeau-item + .bandeau-item, plus précis que ce zéro). */
 .bandeau-rang {
+  margin: 0;
   padding-bottom: 9px;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.bandeau-rang:focus-visible {
+  outline: 3px solid var(--c-focus);
+  outline-offset: -3px;
+  border-radius: var(--r-lg);
 }
 .bandeau-rang .bandeau-label b {
   font-weight: var(--w-heavy);
@@ -2148,8 +2163,7 @@
 .bandeau-saison[data-atteint] .bandeau-ok {
   display: block;
 }
-.bandeau-saison-detail,
-.bandeau-rang-detail {
+.bandeau-saison-detail {
   display: none;
 }
 
@@ -2391,12 +2405,10 @@
 }
 .bandeau[data-open="true"] .bandeau-raison:not([hidden]),
 .bandeau[data-open="true"] .bandeau-saison-detail:not([hidden]),
-.bandeau[data-open="true"] .bandeau-rang-detail:not([hidden]),
 .bandeau[data-open="true"] .bandeau-semaine-detail:not([hidden]) {
   display: block;
 }
-.bandeau-saison-detail,
-.bandeau-rang-detail {
+.bandeau-saison-detail {
   font-size: var(--text-12);
   line-height: 1.35;
   color: var(--text-soft);
@@ -2671,3 +2683,16 @@
 @keyframes accueil-coche {
   from { transform: scale(calc(1 - var(--motion) * 0.4)); opacity: 0; }
 }
+
+/* Fiche du rang (toucher la case du rang, dans le bandeau) : deux « maintenant → rang suivant », habitants puis gains des
+   quêtes. La flèche garde sa place (à 390 px, la ligne des gains l'écrasait à 0) ; les gains portent deux pictos
+   (Énergie et Matériaux) : pictos et chiffres un cran plus petits, pour tenir à 390 px. */
+.rang-body {
+  display: grid;
+  gap: var(--sp-3);
+}
+.rang-compare .qrt-compare-row { grid-template-columns: auto 28px minmax(0, 1fr); }
+.rang-compare--pct .qrt-val { gap: 2px; }
+.rang-compare--pct .qrt-val .icon { width: 20px; height: 20px; }
+.rang-compare--pct .qrt-val b { margin-left: 4px; font-size: 1.5rem; }
+.rang-compare--pct .qrt-val--apres b { font-size: 2rem; }

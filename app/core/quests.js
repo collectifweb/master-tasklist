@@ -199,6 +199,22 @@ function paidSoFar(ledger, task, occ, pe) {
   return stepsPaid(ledger, task.id, occ) + (old ? Math.round(((pe * 0.4) / n) * old * 100) / 100 : 0);
 }
 
+/**
+ * Ce que rapporterait la quête finie maintenant (« Pourquoi ? ») : { energy, materials, facteurs }, ou null (pas à faire,
+ * déjà payée). Le même calcul que complete() : gel, bonus, étapes déjà payées, plafond du jour, coup de pouce et prime.
+ */
+export function gainPrevu(task, game, ledger, now) {
+  if (!task || task.status !== 'todo') return null;
+  let t = applyFreeze(task, now);
+  if (!t.frozen) t = { ...t, frozen: freezeValues(t, now) };
+  const occ = t.occurrence ?? 1;
+  const { pe } = questPe(t, now);
+  const net = completionPe(pe, paidSoFar(ledger || [], t, occ, pe));
+  const facteurs = facteursQuete(game, t.id, now);
+  const e = buildRewardEntry({ task: t, occurrence: occ, pe: net, facteurs }, ledger || [], now);
+  return e && { energy: e.energy, materials: e.materials, facteurs };
+}
+
 // Termine une quête dans le contexte (gain, passage à « done », ou occurrence suivante).
 function complete(ctx, task, { alreadyDone = false } = {}) {
   const now = ctx.now;

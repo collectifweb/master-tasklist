@@ -2113,12 +2113,65 @@ button.quest-check:active .quest-check-ring {
 }
 
 /* ════════════════════════════════════════════════════════════════════
-   13. « Pourquoi ? » : décomposition chiffrée de la Cote
+   13. « Pourquoi ? » : ce que la quête rapporte, puis la décomposition chiffrée de la Cote (peu de texte : des
+   pastilles de gain, deux petites marques pour les coups de pouce, une punaise pour la priorité qui reste en tête)
    ════════════════════════════════════════════════════════════════════ */
 
 .why {
   display: grid;
-  gap: var(--sp-3);
+  gap: var(--sp-5);
+}
+.why-bloc {
+  display: grid;
+  gap: var(--sp-2);
+}
+.why-t {
+  margin: 0;
+  font-size: var(--text-15);
+  font-weight: var(--w-bold);
+  color: var(--text-soft);
+}
+.why-gains {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  margin: 0;
+}
+.why-marques {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1) var(--sp-4);
+  margin: 0;
+}
+.why-bonus {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-14);
+  font-weight: var(--w-bold);
+  color: var(--text-soft);
+  white-space: nowrap;
+}
+.why-bonus[data-prime] {
+  color: var(--c-lantern-ink);
+}
+.why-bonus .icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+.why-tete {
+  display: inline-flex;
+  vertical-align: -2px;
+  margin-left: 6px;
+  color: var(--c-sage-deep);
+}
+.why-tete .icon {
+  width: 16px;
+  height: 16px;
 }
 .why-ledger {
   display: grid;
@@ -2161,10 +2214,6 @@ button.quest-check:active .quest-check-ring {
 .why-total dd {
   font-size: var(--text-24);
   color: var(--text);
-}
-.why-note {
-  font-size: var(--text-14);
-  color: var(--text-soft);
 }
 
 /* ════════════════════════════════════════════════════════════════════

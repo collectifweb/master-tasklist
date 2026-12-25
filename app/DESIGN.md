@@ -526,7 +526,12 @@ Forme : 12 px, hauteur 48 px (`.btn--small` 44 px, `.btn--icon` 44 px carré), p
 `.steps` / `.step` : case de 22 px dans une ligne de 48 px, texte barré en encre mousse quand coché, bouton de retrait de 44 px, `.step-add`.
 
 ### Pourquoi (13)
-`.why` : relevé en `dl`, lignes pointillées (`.why-line`, `--zero` en lichen), total `.why-total` sous un filet de 2 px, valeurs en sauge.
+Peu de texte (décision d'Alex du 25 décembre 2026 : des chiffres et des pictos, pas d'explication en phrases). Le titre est le nom de la quête. Deux blocs `.why-bloc`, chacun sous un petit titre `.why-t` (encre douce, graisse forte) :
+- « Rapporte aujourd’hui » : ce que la quête rapporterait finie maintenant (`gainPrevu` du cœur, le calcul de « Fait »), en pastilles de gain (`.pastille--gain`, Énergie et Matériaux, le nom de la ressource pour le lecteur d'écran) ; dessous, `.why-marques` : le coup de pouce du rang (picto des habitants, « Bourg ×1,25 », encre douce) et la prime (picto de la lueur, « Prime ×1,5 », encre de lanterne), seulement quand ils jouent. Absent pour une quête déjà payée.
+- « Cote : l’ordre des quêtes » : relevé en `dl`, lignes pointillées (`.why-line`, `--zero` en lichen), total `.why-total` sous un filet de 2 px, valeurs en sauge. Une priorité de 8 ou plus porte une punaise sauge (`.why-tete`, avec un `title` et une phrase pour le lecteur d'écran : elle reste parmi les trois premières). Plus de note « La Cote décide seulement… » ni « Plafonnée à 100 ».
+
+### Fiche du rang
+Toute la case « Prochain rang » du bandeau est un bouton (`button.bandeau-item.bandeau-rang`) : elle ouvre `#dlg-rang`, petite feuille. Titre « Rang Bourg » avec le picto des habitants dans son rond de lanterne (`.help-title`), puis deux « maintenant → rang suivant » au dessin des niveaux de quartier (`.qrt-compare`, `.rang-compare`) : « Habitants » (12 → 21) et « Gains des quêtes » (Énergie et Matériaux, +25 % → +50 %, pictos de 20 px et chiffres un cran plus petits, `.rang-compare--pct`), la légende du suivant au nom du rang. La flèche garde sa colonne de 28 px (à 390 px, la ligne des gains l'écrasait). Aucune phrase à l'écran : une par ligne, pour le lecteur d'écran. Avant le Village, rien ne change aux gains : pas de seconde ligne.
 
 ### Confirmation (14)
 `.confirm` : fond `ember-wash`, filet braise, picto, deux actions.
@@ -541,7 +546,7 @@ Forme : 12 px, hauteur 48 px (`.btn--small` 44 px, `.btn--icon` 44 px carré), p
 - **Désactivé lisible** : voir Boutons. Pas à pas : le bouton en butée prend `:disabled` avec la couleur du filet.
 - **Erreur de champ en terre** : voir Feuilles et champs.
 - **En retard** : caisse de terre, `.meta-item--late` ou `.tag--late`, jamais de rouge.
-- **Prime de la semaine** (étape 2a, dès le Bourg) : picto de la lueur et « Prime +50 % jusqu’à dimanche » en encre de lanterne, graisse 600, `.meta-item--prime`, dans la ligne de méta du Fil du jour, des alternatives et de la liste ; à l'annonce de gain, « Prime de la semaine » (`.announce-tail[data-prime]`, même encre) prend la place du quartier, comme la semaine tenue. Carte dépliée du bandeau : sous « Prochain rang », une ligne (`.bandeau-rang-detail`, comme le détail de la saison) dit ce que le rang ajoute aux gains des quêtes.
+- **Prime de la semaine** (étape 2a, dès le Bourg) : picto de la lueur et « +50 % » en encre de lanterne, graisse 600, `.meta-item--prime`, dans la ligne de méta du Fil du jour, des alternatives et de la liste ; le lecteur d'écran entend « Prime de la semaine jusqu’à dimanche » devant. À l'annonce de gain, « Prime de la semaine » (`.announce-tail[data-prime]`, même encre) prend la place du quartier, comme la semaine tenue. Ce que le rang ajoute aux gains des quêtes ne s'écrit pas dans le bandeau : il est dans la fiche du rang et dans le « Pourquoi ? » (25 décembre 2026).
 
 ### Mouvement réduit (16)
 `.panel` et `.alt-panel` ne transitionnent que `opacity` et `visibility`.

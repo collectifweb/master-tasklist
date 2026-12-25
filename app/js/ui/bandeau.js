@@ -16,12 +16,14 @@
 // prochaine famille, « Partie de sucre faite » ; en mai, s'il n'est pas fait, « de retour le 1er mars ». Du
 // 1er mars au 30 avril, tant qu'il n'est pas fait, toute la case mène à la fiche de la Place (data-action="sucres-go"),
 // où la partie se fait, comme la ligne du visiteur mène au quai.
+// Le prochain rang : toute la case se touche (data-action="rang-go") et ouvre la fiche du rang (js/ui/sheets.js,
+// openRang) : les habitants vers le rang suivant et ce que les quêtes gagnent en plus. Rien de plus en phrase ici.
 // Le repas de la semaine (lot W) : quand il peut être servi, « Repas de la semaine à servir » prend la case « Cette
 // semaine » et ouvre la fiche de la Place (data-action="repas-go"). Une commande à livrer garde la case ; le repas passe
 // avant une commande déjà livrée. Le compte des quêtes passe alors dans la carte dépliée, comme avec la commande.
 import {
   bandeau as lireBandeau, commandeDeLaSemaine, alerteTempete, refusPreparer, findEntry, batimentsDuVillage, refusConstruire,
-  degatsActifs, gameDay, refusServirRepas, coupDePouce, rangDuVillage,
+  degatsActifs, gameDay, refusServirRepas,
 } from '../../core/index.js';
 import { t, tn } from '../content.js';
 import { $, esc, icon, setAttr, setHtml, setText, restart } from './dom.js';
@@ -175,12 +177,6 @@ export function createBandeau(root) {
     setText(q('#bandeau-rang-nom'), r.suivant);
     setText(q('#bandeau-rang'), tn('bandeau.rang.encore', r.encore));
     q('.bandeau-bar > i').style.setProperty('--part', String(Math.max(0, Math.min(1, r.part))));
-    // carte dépliée : ce que le rang ajoute aux gains des quêtes (le coup de pouce, cadence.js), dès le rang d'avant le Bourg
-    const pct = (x) => Math.round((x - 1) * 100);
-    const pouce = coupDePouce(c.game.habitants), apres = coupDePouce(rangDuVillage(c.game.habitants).suivant.min);
-    const rd = q('.bandeau-rang-detail');
-    rd.hidden = apres <= 1;
-    setText(rd, apres > 1 ? t(pouce > 1 ? 'bandeau.rang.pouce' : 'bandeau.rang.pouce.premier', { n: pct(pouce), apres: pct(apres), rang: r.suivant }) : '');
   }
 
   function renderAlerte(m) {
