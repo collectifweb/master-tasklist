@@ -2,11 +2,13 @@
 
 Ce qui est fait, ce qui est en cours et ce qui vient. Cette page se met à jour à chaque envoi en production. Le détail de chaque lot (mesures, essais, décisions) est dans `tasks/todo.md`. Les règles du jeu sont dans `docs/BIBLE-JEU.md`.
 
-*Dernière mise à jour : 24 décembre 2026.*
+*Dernière mise à jour : 25 décembre 2026.*
 
 ## Où en est le jeu
 
-La version 2.23.1 est en ligne depuis le 24 décembre 2026. Sur la terre gagnée du Bourg, les piquets des bâtiments à venir s’ouvrent maintenant au toucher et disent ce qui viendra là.
+La version 2.24 est en ligne depuis le 25 décembre 2026. Au rang Bourg, la terre gagnée reçoit des bâtiments en plus, et les quêtes rapportent davantage. L’écran porte aussi moins de texte : la case du rang ouvre une fiche en chiffres, et le « Pourquoi ? » d’une quête dit d’abord ce qu’elle rapporte.
+
+La 2.23.1, de la veille, faisait s’ouvrir au toucher les piquets des bâtiments à venir, sur la terre gagnée du Bourg : leur fiche dit ce qui viendra là.
 
 La 2.23, du même jour, fait grandir l’île avec le village. Au rang Bourg (11 habitants), la forêt recule tout autour et l’île passe de 12 × 12 à 22 × 21 cases, avec le village d’origine au milieu, à la même place. Au rang Village, elle recule du côté des Champs. Une partie qui avait déjà ce rang voit la forêt reculer une fois sur chaque appareil. Les bâtiments du Bourg viendront ensuite sur la terre gagnée, où leurs piquets sont déjà plantés.
 
@@ -57,6 +59,7 @@ Les versions 2.18 et 2.18.1, du 24 octobre, avaient donné un étal au marchand 
 | 2.22.1 | 24 décembre | Les bulles de récolte ne cachent plus un bâtiment voisin. Quand, au-dessus de sa culture, une bulle couvrirait un autre bâtiment, elle se pose à sa droite ou à sa gauche, la pointe tournée vers la culture. Au potager, la bulle d’une parcelle couvrait celle de derrière, et celle de la serre couvrait l’atelier. La flèche au bord de l’écran monte ou descend jusqu’à une place libre. Avec la vidéo de présentation, qui finit maintenant sur « L’Orée ». |
 | 2.23 | 24 décembre | L’île grandit avec le village. Au rang Village, la forêt recule du côté des Champs et laisse une bande de terre et une petite érablière. Au rang Bourg, elle recule tout autour : l’île passe de 12 × 12 à 22 × 21 cases, et le village d’origine reste au milieu, sans que rien n’y change de place. Une route fait le tour du village, le quai et le phare suivent le nouveau rivage, et sur la terre gagnée, des piquets marquent la place du marché, de l’école, de la centrale solaire et du garage, qui viendront ensuite. Le passage se voit : la lisière s’efface, la vue s’éloigne, la terre monte et la forêt se replante plus loin. Une partie qui avait déjà ce rang voit ce moment une fois sur chaque appareil. La carte s’ouvre à la même échelle qu’avant : on la fait défiler, ou on éloigne la vue, pour aller voir la terre gagnée. |
 | 2.23.1 | 24 décembre | Sur la terre gagnée du Bourg, les piquets du marché, de l’école, de la centrale solaire et du garage s’ouvrent au toucher, comme ceux d’un bâtiment à bâtir. Ils ne répondaient pas. Leur fiche dit ce que le bâtiment fera et qu’il n’est pas encore à bâtir : il viendra avec une prochaine version. |
+| 2.24 | 25 décembre | Des bâtiments en plus et des quêtes qui valent plus, dès le rang Bourg. Sur la terre gagnée, on peut bâtir deux parcelles, une petite serre, une éolienne, une scierie et deux chalets de plus, chacun plus cher que le précédent (le 4e chalet coûte 60 Matériaux, le 5e 90). Au Bourg, une quête rapporte 25 % d’Énergie et de Matériaux de plus ; à la Ville, 50 %. Chaque semaine, les trois quêtes les mieux classées à la Cote parmi celles qui attendent depuis trois semaines ou plus (ni répétées, ni à échéance lointaine) valent 50 % de plus jusqu’au dimanche ; une lueur et « +50 % » les signalent. L’écran porte aussi moins de texte. La case du rang, en haut, ouvre une fiche qui montre les habitants et le gain des quêtes, maintenant et au rang suivant. Le « Pourquoi ? » d’une quête dit d’abord ce qu’elle rapporte, en Énergie et en Matériaux, avec ses coefficients, puis le détail de la Cote. |
 
 Autour du jeu : la vidéo de présentation de 40 secondes (11 octobre, `docs/captures/video-promo.mp4`), qui finit sur « L’Orée » depuis le 24 décembre.
 
@@ -68,9 +71,8 @@ Rien pour l’instant.
 
 Décidé dans la bible, pas encore construit. Aucun lot n’est fixé pour ces éléments. Les nouveautés, en pause du 12 au 30 octobre pour les retours de jeu, reprennent avec les Grands travaux.
 
-- La suite de l’île qui grandit (décision d’Alex du 24 décembre), dont la version 2.23 a fait la première étape. Au Bourg, d’abord des parcelles, une petite serre, une éolienne et une scierie de plus, chacune plus chère que la précédente ; ensuite, les bâtiments prennent la place de leurs piquets, avec des chalets en plus à bâtir. À la Ville : des maisons à étages et des rues, une gare et un train, un pont vers une île voisine.
+- La suite de l’île qui grandit (décision d’Alex du 24 décembre), dont les versions 2.23 et 2.24 ont fait les premières étapes. Au Bourg, les bâtiments prennent ensuite la place de leurs piquets. À la Ville : des maisons à étages et des rues, une gare et un train, un pont vers une île voisine.
 - Le reste des rangs Bourg et Ville. Le jeu compte déjà ces rangs (Bourg à 11 habitants, Ville à 21, puis un palier tous les 15) ; seuls les Grands travaux s’y ouvrent pour l’instant. Au Bourg : un marché, une école qui fait produire un peu plus les habitants, une centrale solaire, un garage à chasse-neige qui protège des tempêtes. À la Ville : une île voisine reliée par un pont, une gare, un musée. À chaque palier suivant : du terrain, un bâtiment, un permis, un nouveau visiteur.
-- Des quêtes qui rapportent plus quand le village monte de rang (décision d’Alex du 24 décembre). La valeur de base d’une quête ne change pas : un coup de pouce s’y ajoute à chaque nouveau rang. Une quête qui attend depuis longtemps vaut aussi un peu plus, pour un temps, sauf si son échéance est encore lointaine. En face, les nouveaux achats coûtent plus cher et il y en a davantage. Les valeurs se régleront par simulation avant d’entrer dans le jeu.
 - Les quartiers : les niveaux 4 et plus, et le niveau 3 du Garage (la tournée d’hiver).
 - Les saisons : le dégel et la crue au printemps ; l’objectif de l’été (accueillir une nouvelle famille) et la Saint-Jean ; chaque année, de nouvelles variantes. Une saison réussie donnera aussi un décor unique ou une famille.
 - Des visiteurs : le colporteur et ses décors, la conteuse et les souvenirs du musée, le violoneux des Fêtes, les améliorations de la scientifique, des décors uniques en échange d’une commande.
