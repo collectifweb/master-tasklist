@@ -2436,4 +2436,16 @@ Choix d'Alex le même soir, avant 21 h 14 : les quatre en double (parcelles, pet
 - [x] Doc (bible, `ARCHITECTURE.md`, `DESIGN.md`, feuille de route), envoi en v2.24 sur l'accord d'Alex (« Absolument oui », 25 décembre vers 17 h 51).
   *Envoyé le 25 décembre à 17 h 52 : étiquette `v2.24` = 3124df5 (dossier `app/` identique à celui de `58ba9d1`), poussée avec la branche. Contrôle de confidentialité : 39 motifs, rien trouvé. Feuille de route passée par /humanize (aucun caractère invisible). Photo de la production `api/data/backups/avant-v2.24-20261225-175116/` (partie, registre, opérations, météo et `tasks.json`, 5 empreintes identiques), supprimée sur l'accord d'Alex le 25 décembre vers 21 h (« J'adore […] Oui, supprime la photo du serveur ») : plus aucune photo `avant-` sur le serveur, la partie en place. Sur GitHub, `main` et l'étiquette `v2.24` désignent le même commit (3124df5) : le bouton « Mettre à jour » des autres installations y mène. `deploy-prod.sh v2.24` : app 200, API 401 sans code et 200 avec, données 403, réglage vide, `oree-coquille-v45`, bac à sable éteint, `main` sur GitHub avancée à v2.24. En ligne, `index.html`, `js/ui/sheets.js`, `js/main.js`, `core/quests.js`, `interface.json`, `css/app.css` et `sw.js` ont la même empreinte que dans l'étiquette. Pas vérifié de mon côté : la partie d'Alex ouverte en ligne.*
 
+#### Étape 2b — Les quatre bâtiments du Bourg (choix d'Alex du 25 décembre vers 21 h 30, bible décision 57)
+
+v2.25 : le hangar à chasse-neige et la centrale solaire.
+- [ ] Simulation sur un village comme celui d'Alex (`tests/core/simulation.test.mjs`) : prix de la centrale (remboursée en 4 à 6 semaines), production par saison, prix du hangar ; tempêtes tenues avec et sans le hangar.
+- [ ] Cœur : centrale (rang Bourg, un exemplaire, Énergie à la visite du jour selon le mois, ou selon l'ensoleillement prévu du jour avec une ville réglée) ; hangar (rang Bourg, un exemplaire, un cran rempli au début de chaque annonce) ; essais.
+- [ ] Serveur : l'ensoleillement du jour lu chez Open-Meteo avec la neige (même requête), gardé dans la météo envoyée avec la partie ; essais de l'API.
+- [ ] Carte et interface (par /impeccable) : dessins des deux bâtiments à la place de leurs piquets, fiches courtes en chiffres, catalogue, barre de la tempête avec le cran du hangar.
+- [ ] Essais : scénario neuf aux trois largeurs, série complète.
+- [ ] Doc (bible, `ARCHITECTURE.md`, `DESIGN.md`, feuille de route), envoi en v2.25 sur l'accord d'Alex.
+
+v2.26 : l'école de métiers et le marché (même déroulé).
+
 ### Étape 3 — La Ville (maisons à étages, rues pavées, gare et train, pont, île voisine et musée ; rôle de la gare et du musée à décider)
