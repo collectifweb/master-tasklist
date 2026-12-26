@@ -119,7 +119,7 @@ L.runScenario('30. Colonne de la carte et catalogue « Construire »', async ({ 
     };
   }));
   const row = (t) => cat.find((c) => c.type === t) || {};
-  R.check('catalogue : une ligne par type de bâtiment (11, le rang Village compris), avec son dessin', cat.map((c) => c.type).join() === 'chalet,parcelle,atelier,serre,eolienne,grenier,quai,tour,scierie,poulailler,cabane' && cat.every((c) => c.thumb), JSON.stringify(cat.map((c) => c.type)));
+  R.check('catalogue : une ligne par type de bâtiment (13, les rangs Village et Bourg compris), avec son dessin', cat.map((c) => c.type).join() === 'chalet,parcelle,atelier,serre,eolienne,grenier,quai,tour,scierie,poulailler,cabane,centrale,hangar' && cat.every((c) => c.thumb), JSON.stringify(cat.map((c) => c.type)));
   const onglets = await page.evaluate(() => [...document.querySelectorAll('#dlg-construire [role="tab"]')].map((t) => ({ id: t.id, sel: t.getAttribute('aria-selected'), h: t.getBoundingClientRect().height })));
   R.check('catalogue : trois onglets de 44 px, ouvert sur « Bâtiments »', onglets.map((o) => `${o.id}:${o.sel}`).join() === 'cat-bats-t:true,cat-qrts-t:false,cat-decs-t:false' && onglets.every((o) => o.h >= 43.99), JSON.stringify(onglets));
   R.check('catalogue : aucun type au complet au départ, rien de caché', cat.every((c) => !c.cache), JSON.stringify(cat.filter((c) => c.cache).map((c) => c.type)));

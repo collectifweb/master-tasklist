@@ -247,9 +247,14 @@ async function ouvrir(newPage, srv, opts = {}, ctx = {}, time = SAMEDI) {
     await page.close();
 
     // ───── Partie B : au ralenti, réserves trop basses
+    // les imprévus de la semaine déjà tirés (l'orignal, sans effet) : sinon un bon imprévu rattrapé à l'ouverture remplit
+    // la réserve qu'on veut trop basse (le samedi 2 janvier 2027, deux pêches : 2 + 6 Nourriture, la commande payable)
+    const calmeR = core.calendrierImprevus(LUNDI).creneaux.map((c) => ({
+      key: `imprevu:${c.jour}`, at: `${ymd(-30)}T15:00:00.000Z`, day: ymd(-30), type: 'imprevu', imprevu: 'orignal', pe: 0, energy: 0, materials: 0,
+    }));
     const gR = village(core, { reserves: { energy: 64, materials: 3, food: 2 }, startDay: ymd(-40) });
-    const cR = core.commandeDeLaSemaine(gR, [], iso);
-    const sB = await L.startServer({ tasks: TASKS, game: gR, sandbox: true });
+    const cR = core.commandeDeLaSemaine(gR, calmeR, iso);
+    const sB = await L.startServer({ tasks: TASKS, game: gR, ledger: calmeR, sandbox: true });
     try {
       const pB = await ouvrir(newPage, sB, {}, { hasTouch: true, isMobile: compact });
       await pB.waitForTimeout(600);
