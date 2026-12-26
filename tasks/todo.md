@@ -2450,4 +2450,11 @@ v2.25 : le hangar à chasse-neige et la centrale solaire.
 
 v2.26 : l'école de métiers et le marché (même déroulé).
 
+## 26 décembre 2026 — ménage du serveur, bulles et flèches au Bourg (ordre choisi par Alex vers 10 h 55 : 4, 3, puis 1)
+
+- [x] Dossier `api/data/backups/restes-v1-20261006-134011` supprimé du serveur (accord d’Alex, 10 h 55) : 7 fichiers de code de la v1 (120 Ko, aucune donnée de partie, le code reste dans l’étiquette `v1`). Après : seul `game-state.v1.json` reste dans les sauvegardes (hors `.bak` tournants), `config.php` en place, API 200 avec le code.
+- [ ] Bulles de récolte et flèches au bord au Bourg : remesurer avec la centrale et le hangar, chercher une place qui ne couvre plus les voisins, montrer des captures à Alex avant de changer le jeu.
+- [ ] Puis la v2.26 (école de métiers et marché), après les deux réponses d’Alex (qui reçoit le +1 de l’école ; combien d’échanges par jour au marché, et l’échange du jour au quai à part ou remplacé).
+- Le « moins de texte » page par page attend les idées d’Alex.
+
 ### Étape 3 — La Ville (maisons à étages, rues pavées, gare et train, pont, île voisine et musée ; rôle de la gare et du musée à décider)
