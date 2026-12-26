@@ -6,7 +6,9 @@ Ce qui est fait, ce qui est en cours et ce qui vient. Cette page se met à jour 
 
 ## Où en est le jeu
 
-La version 2.25.1 est en ligne depuis le 26 décembre 2026. Au rang Bourg, les bulles de récolte, les flèches au bord de l’écran et les plaques de quartier se posent à côté des bâtiments au lieu de les couvrir.
+La version 2.26 est en ligne depuis le 26 décembre 2026. Au rang Bourg, les deux derniers bâtiments prennent la place de leurs piquets : l’école de métiers, qui fait donner 1 de plus à chaque bâtiment qui produit, et le marché, où l’on fait un échange par jour aux prix du marchand.
+
+La 2.25.1, du même jour, posait au rang Bourg les bulles de récolte, les flèches au bord de l’écran et les plaques de quartier à côté des bâtiments au lieu de les couvrir.
 
 La 2.25, de la veille, donnait au rang Bourg deux bâtiments à la place de leurs piquets sur la terre gagnée : la centrale solaire, qui donne de l’Énergie à chaque visite du jour, plus l’été, et le hangar à chasse-neige, qui remplit d’avance un cran de la barre de chaque tempête. Le Garage gagnait aussi son niveau 3, la tournée d’hiver.
 
@@ -66,6 +68,7 @@ Les versions 2.18 et 2.18.1, du 24 octobre, avaient donné un étal au marchand 
 | 2.24 | 25 décembre | Des bâtiments en plus et des quêtes qui valent plus, dès le rang Bourg. Sur la terre gagnée, on peut bâtir deux parcelles, une petite serre, une éolienne, une scierie et deux chalets de plus, chacun plus cher que le précédent (le 4e chalet coûte 60 Matériaux, le 5e 90). Au Bourg, une quête rapporte 25 % d’Énergie et de Matériaux de plus ; à la Ville, 50 %. Chaque semaine, les trois quêtes les mieux classées à la Cote parmi celles qui attendent depuis trois semaines ou plus (ni répétées, ni à échéance lointaine) valent 50 % de plus jusqu’au dimanche ; une lueur et « +50 % » les signalent. L’écran porte aussi moins de texte. La case du rang, en haut, ouvre une fiche qui montre les habitants et le gain des quêtes, maintenant et au rang suivant. Le « Pourquoi ? » d’une quête dit d’abord ce qu’elle rapporte, en Énergie et en Matériaux, avec ses coefficients, puis le détail de la Cote. |
 | 2.25 | 25 décembre | La centrale solaire et le hangar à chasse-neige, au rang Bourg. La centrale (25 Énergie et 75 Matériaux) donne de 2 Énergie l’hiver à 6 l’été à chaque visite du jour ; avec une ville réglée, elle suit l’ensoleillement prévu par Open-Meteo. Le hangar (15 Énergie et 60 Matériaux) remplit d’avance le premier cran de la barre de chaque tempête annoncée, rayé dans le bandeau : deux jours avec une quête suffisent alors pour la tenir. Le Garage gagne son niveau 3, la tournée d’hiver : de novembre à avril, chaque visite du jour donne 1 Nourriture de plus, sans dépasser la réserve. |
 | 2.25.1 | 26 décembre | Au rang Bourg, les bulles de récolte, les flèches au bord de l’écran et les plaques de quartier se posent à côté des bâtiments au lieu de les couvrir. |
+| 2.26 | 26 décembre | L’école de métiers et le marché, au rang Bourg. L’école (20 Énergie et 60 Matériaux) fait donner 1 de plus à chaque bâtiment qui produit, à chaque visite du jour : l’éolienne passe de 3 à 4 Énergie, la scierie de 3 à 4 Matériaux, le poulailler de 1 à 2 Nourriture. Au marché (20 Énergie et 60 Matériaux), on fait un échange par jour parmi les quatre offres du marchand, à ses prix ; il remplace le rachat du jour du quai. |
 
 Autour du jeu : la vidéo de présentation de 40 secondes (11 octobre, `docs/captures/video-promo.mp4`), qui finit sur « L’Orée » depuis le 24 décembre.
 
@@ -77,8 +80,8 @@ Rien pour l’instant.
 
 Décidé dans la bible, pas encore construit. Aucun lot n’est fixé pour ces éléments. Les nouveautés, en pause du 12 au 30 octobre pour les retours de jeu, reprennent avec les Grands travaux.
 
-- La suite de l’île qui grandit (décision d’Alex du 24 décembre), dont les versions 2.23 à 2.25 ont fait les premières étapes. Au Bourg, l’école de métiers et le marché prennent ensuite la place de leurs piquets. À la Ville : des maisons à étages et des rues, une gare et un train, un pont vers une île voisine.
-- Le reste des rangs Bourg et Ville. Le jeu compte déjà ces rangs (Bourg à 11 habitants, Ville à 21, puis un palier tous les 15). Au Bourg, il reste le marché, ouvert tous les jours, et l’école de métiers, qui fait donner 1 de plus à chaque bâtiment qui produit. À la Ville : une île voisine reliée par un pont, une gare, un musée. À chaque palier suivant : du terrain, un bâtiment, un permis, un nouveau visiteur.
+- La suite de l’île qui grandit (décision d’Alex du 24 décembre), dont les versions 2.23 à 2.26 ont fait les deux premières étapes. À la Ville : des maisons à étages et des rues, une gare et un train, un pont vers une île voisine.
+- Le reste du rang Ville. Le jeu compte déjà ce rang (Ville à 21 habitants, puis un palier tous les 15). À la Ville : une île voisine reliée par un pont, une gare, un musée. À chaque palier suivant : du terrain, un bâtiment, un permis, un nouveau visiteur.
 - Les quartiers : les niveaux 4 et plus.
 - Les saisons : le dégel et la crue au printemps ; l’objectif de l’été (accueillir une nouvelle famille) et la Saint-Jean ; chaque année, de nouvelles variantes. Une saison réussie donnera aussi un décor unique ou une famille.
 - Des visiteurs : le colporteur et ses décors, la conteuse et les souvenirs du musée, le violoneux des Fêtes, les améliorations de la scientifique, des décors uniques en échange d’une commande.
