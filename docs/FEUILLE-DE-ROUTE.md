@@ -2,11 +2,13 @@
 
 Ce qui est fait, ce qui est en cours et ce qui vient. Cette page se met à jour à chaque envoi en production. Le détail de chaque lot (mesures, essais, décisions) est dans `tasks/todo.md`. Les règles du jeu sont dans `docs/BIBLE-JEU.md`.
 
-*Dernière mise à jour : 25 décembre 2026.*
+*Dernière mise à jour : 26 décembre 2026.*
 
 ## Où en est le jeu
 
-La version 2.25 est en ligne depuis le 25 décembre 2026. Au rang Bourg, deux bâtiments prennent la place de leurs piquets sur la terre gagnée : la centrale solaire, qui donne de l’Énergie à chaque visite du jour, plus l’été, et le hangar à chasse-neige, qui remplit d’avance un cran de la barre de chaque tempête. Le Garage gagne aussi son niveau 3, la tournée d’hiver.
+La version 2.25.1 est en ligne depuis le 26 décembre 2026. Au rang Bourg, les bulles de récolte, les flèches au bord de l’écran et les plaques de quartier se posent à côté des bâtiments au lieu de les couvrir.
+
+La 2.25, de la veille, donnait au rang Bourg deux bâtiments à la place de leurs piquets sur la terre gagnée : la centrale solaire, qui donne de l’Énergie à chaque visite du jour, plus l’été, et le hangar à chasse-neige, qui remplit d’avance un cran de la barre de chaque tempête. Le Garage gagnait aussi son niveau 3, la tournée d’hiver.
 
 La 2.24, du même jour, donnait au rang Bourg des bâtiments en plus sur la terre gagnée et des quêtes qui rapportent davantage. L’écran portait aussi moins de texte : la case du rang ouvre une fiche en chiffres, et le « Pourquoi ? » d’une quête dit d’abord ce qu’elle rapporte.
 
@@ -63,6 +65,7 @@ Les versions 2.18 et 2.18.1, du 24 octobre, avaient donné un étal au marchand 
 | 2.23.1 | 24 décembre | Sur la terre gagnée du Bourg, les piquets du marché, de l’école, de la centrale solaire et du garage s’ouvrent au toucher, comme ceux d’un bâtiment à bâtir. Ils ne répondaient pas. Leur fiche dit ce que le bâtiment fera et qu’il n’est pas encore à bâtir : il viendra avec une prochaine version. |
 | 2.24 | 25 décembre | Des bâtiments en plus et des quêtes qui valent plus, dès le rang Bourg. Sur la terre gagnée, on peut bâtir deux parcelles, une petite serre, une éolienne, une scierie et deux chalets de plus, chacun plus cher que le précédent (le 4e chalet coûte 60 Matériaux, le 5e 90). Au Bourg, une quête rapporte 25 % d’Énergie et de Matériaux de plus ; à la Ville, 50 %. Chaque semaine, les trois quêtes les mieux classées à la Cote parmi celles qui attendent depuis trois semaines ou plus (ni répétées, ni à échéance lointaine) valent 50 % de plus jusqu’au dimanche ; une lueur et « +50 % » les signalent. L’écran porte aussi moins de texte. La case du rang, en haut, ouvre une fiche qui montre les habitants et le gain des quêtes, maintenant et au rang suivant. Le « Pourquoi ? » d’une quête dit d’abord ce qu’elle rapporte, en Énergie et en Matériaux, avec ses coefficients, puis le détail de la Cote. |
 | 2.25 | 25 décembre | La centrale solaire et le hangar à chasse-neige, au rang Bourg. La centrale (25 Énergie et 75 Matériaux) donne de 2 Énergie l’hiver à 6 l’été à chaque visite du jour ; avec une ville réglée, elle suit l’ensoleillement prévu par Open-Meteo. Le hangar (15 Énergie et 60 Matériaux) remplit d’avance le premier cran de la barre de chaque tempête annoncée, rayé dans le bandeau : deux jours avec une quête suffisent alors pour la tenir. Le Garage gagne son niveau 3, la tournée d’hiver : de novembre à avril, chaque visite du jour donne 1 Nourriture de plus, sans dépasser la réserve. |
+| 2.25.1 | 26 décembre | Au rang Bourg, les bulles de récolte, les flèches au bord de l’écran et les plaques de quartier se posent à côté des bâtiments au lieu de les couvrir. |
 
 Autour du jeu : la vidéo de présentation de 40 secondes (11 octobre, `docs/captures/video-promo.mp4`), qui finit sur « L’Orée » depuis le 24 décembre.
 
