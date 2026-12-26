@@ -16,8 +16,9 @@
 // js/ui/travaux.js), d'où le chevron. Debout, il n'y figure plus.
 // La feuille est construite une fois, puis mise à jour sur place : le focus ne saute pas pendant une synchronisation.
 // Elle s'ouvre sur « Bâtiments », sauf au retour d'une pose de décor annulée : sur « Décors ».
-import { BATIMENTS, BATIMENT_IDS, refusConstruire, coutDe, exemplaireVise, QUARTIER_IDS, EFFETS_QUARTIERS, niveauDe, niveauMax, coutNiveau, refusMonter,
-  compte, manque, placesParChalet, recolteDe, valeur, EOLIENNE_ENERGIE, GRENIER_STOCKAGE, PRODUCTION, TOUR_ANNONCE, OUVRAGE_IDS } from '../../core/index.js';
+import { BATIMENTS, BATIMENT_IDS, refusConstruire, coutDe, exemplaireVise, QUARTIER_IDS, niveauDe, niveauMax, coutNiveau, refusMonter,
+  compte, manque, placesParChalet, recolteDe, valeur, EOLIENNE_ENERGIE, GRENIER_STOCKAGE, PRODUCTION, TOUR_ANNONCE, OUVRAGE_IDS, SOLAIRE,
+  HANGAR_CRANS } from '../../core/index.js';
 import { t } from '../content.js';
 import { $, $$, esc, icon, setText, setAttr, setHtml } from './dom.js';
 import { coutText, faitText, pastillesDe, pastilleHtml } from './batiment.js';
@@ -38,6 +39,8 @@ const EFFET = {
   scierie: () => ({ picto: 'materiaux', n: PRODUCTION.scierie.materials }),
   poulailler: () => ({ picto: 'nourriture', n: PRODUCTION.poulailler.food }),
   cabane: () => ({ picto: 'nourriture', n: PRODUCTION.cabane.food }),
+  centrale: () => ({ picto: 'energie', n: SOLAIRE.max }),
+  hangar: () => ({ picto: 'flocon', n: HANGAR_CRANS }),
 };
 // la couleur de l'effet : celle de sa ressource, sinon l'encre douce
 const RES = new Set(['energie', 'materiaux', 'nourriture', 'habitants']);
@@ -202,7 +205,7 @@ function fillQuartiers(dlg, c) {
     const max = niveauMax(q);
     const haut = n >= max;
     const cmp = compareModel(c.game, q, n, max);
-    const unite = t(`quartier.catalogue.unite.${EFFETS_QUARTIERS[q].reglage}`);
+    const unite = t(`quartier.catalogue.unite.${cmp.reglage}`); // au Garage, la tournée d'hiver dès le niveau 2
     const nom = t('quartier.catalogue.nom', { quartier: t(`quartier.${q}.name`), n });
     li.dataset.niveau = String(n);
     setText($('.cat-nom', li), nom);

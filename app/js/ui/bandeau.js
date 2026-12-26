@@ -75,10 +75,12 @@ function alerteModel(c) {
   if (!a) return null;
   const m = {
     titre: t(`bandeau.tempete.titre.${a.joursRestants === 0 ? 'zero' : a.joursRestants === 1 ? 'one' : 'other'}`, { n: a.joursRestants }),
-    crans: a.crans, max: a.max, etat: '', aide: '', issue: '', go: null,
+    crans: a.crans, max: a.max, hangar: a.hangar, etat: '', aide: '', issue: '', go: null,
     // une tempête venue de la vraie météo (lot Q) dit d'où elle vient, avec le crédit d'Open-Meteo
     source: a.ville ? t('bandeau.tempete.meteo', { ville: a.ville }) : '', // la ville de la prévision (lot Q)
-    label: t(`bandeau.tempete.crans.label${a.crans <= 1 ? '' : '.other'}`, { n: a.crans, max: a.max }), // « 0 cran », comme fr-CA
+    // « 0 cran », comme fr-CA ; le cran du hangar à chasse-neige (étape 2b) est dit, et marqué d'un motif dans la barre
+    label: t(`bandeau.tempete.crans.label${a.crans <= 1 ? '' : '.other'}`, { n: a.crans, max: a.max })
+      + (a.hangar ? t('bandeau.tempete.crans.hangar', { n: a.hangar }) : ''),
   };
   if (a.joursRestants === 0) {
     const e = findEntry(c.ledger, `tempete:${a.jour}`);
@@ -186,7 +188,10 @@ export function createBandeau(root) {
     if (!m) return;
     setText(q('#bandeau-alerte-titre'), m.titre);
     setHtml(q('.bandeau-alerte-mark'), icon(ALERTE_ICON[m.issue] || 'flocon'));
-    q('.bandeau-crans').querySelectorAll('i').forEach((el, k) => setAttr(el, 'data-on', k < m.crans ? 'true' : null));
+    q('.bandeau-crans').querySelectorAll('i').forEach((el, k) => {
+      setAttr(el, 'data-on', k < m.crans ? 'true' : null);
+      setAttr(el, 'data-hangar', k < m.hangar ? 'true' : null);
+    });
     setText(q('.bandeau-alerte-etat'), m.etat);
     setText(q('.bandeau-alerte-aide'), m.aide ? `${m.label}. ${m.aide}` : m.label);
     setText(q('.bandeau-alerte-source-texte'), m.source);

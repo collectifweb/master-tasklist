@@ -2259,6 +2259,10 @@
   background: var(--c-frost-ink);
   box-shadow: none;
 }
+/* le cran que remplit le hangar à chasse-neige (étape 2b) : rayé, pour le distinguer d'un jour travaillé */
+.bandeau-crans i[data-hangar] {
+  background: repeating-linear-gradient(135deg, var(--c-frost-ink) 0 2px, var(--c-frost) 2px 4px);
+}
 .bandeau[data-alerte="neige"] .bandeau-crans,
 .bandeau[data-alerte="deneige"] .bandeau-crans,
 .bandeau[data-alerte="passee"] .bandeau-crans,

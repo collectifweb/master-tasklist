@@ -904,6 +904,144 @@ export function quai(etat = '') {
   return r;
 }
 
+// ---------------------------------------------------------------- rang Bourg (v2.25), sur la terre gagnée au Bourg
+
+/**
+ * Centrale solaire, emprise 2,6 × 2 : trois rangées de panneaux de verre inclinés vers la lumière (face +v), sur des
+ * pieds bas ; au bout des rangées, sur une cour de gravier, le local technique et l'armoire des batteries, où arrivent les
+ * câbles ; un grillage bas tout autour, ouvert devant la porte du local. Basse : elle ne cache rien derrière elle.
+ */
+export function centrale() {
+  const a = new Art();
+  const W = 2.6, D = 2, g = 0.07, hg = 5; // emprise, retrait et hauteur du grillage
+  const poteau = (pu, pv) => a.box(pu - 0.02, pv - 0.02, 0.04, 0.04, 0, hg + 0.8, 'stoned', { cast: false });
+  // grillage du fond
+  grillage(a, g, g, W - g, g, hg, 'l');
+  grillage(a, g, g, g, D - g, hg, 'r');
+  for (let k = 0; k <= 4; k++) poteau(g + ((W - 2 * g) * k) / 4, g);
+  for (let k = 1; k <= 3; k++) poteau(g, g + ((D - 2 * g) * k) / 3);
+  // cour de gravier du local et de l'armoire
+  a.box(1.98, 0.17, 0.52, 1.1, 0, 0.7, 'cobble', { cast: false });
+  // les rangées de panneaux, du fond vers le devant : pieds, cadre clair, champ de cellules, un reflet
+  const ua = 0.22, ub = 1.86, zh = 9, zl = 4, dp = 0.3;
+  const rangee = (vb, reflet) => {
+    const vf = vb + dp, zAt = (t) => zh + (zl - zh) * t;
+    for (let uu = ua + 0.12; uu < ub; uu += 0.4) {
+      a.seg([uu, vb + 0.05, 0], [uu, vb + 0.05, zh - 0.6], 'k-stoned-r', 1.1);
+      a.seg([uu, vf - 0.05, 0], [uu, vf - 0.05, zl - 1.2], 'k-stoned-l', 1.1);
+    }
+    a.poly([[ua, vf, zl], [ub, vf, zl], [ub, vf, zl - 1.2], [ua, vf, zl - 1.2]], 'metal-l');
+    a.poly([[ub, vb, zh], [ub, vf, zl], [ub, vf, zl - 1.2], [ub, vb, zh - 1.2]], 'metal-r');
+    a.poly([[ua, vb, zh], [ub, vb, zh], [ub, vf, zl], [ua, vf, zl]], 'panel-t');
+    a.poly([[reflet, vb, zh], [reflet + 0.16, vb, zh], [reflet + 0.06, vf, zl], [reflet - 0.1, vf, zl]], 'tech-t', ' opacity=".4"');
+    for (let uu = ua + 0.205; uu < ub - 0.05; uu += 0.205) a.seg([uu, vb, zh], [uu, vf, zl], 'k-glass-t', 0.6, ' opacity=".7"');
+    a.seg([ua, vb + dp / 2, zAt(0.5)], [ub, vb + dp / 2, zAt(0.5)], 'k-glass-t', 0.6, ' opacity=".7"');
+    a.seg([ua, vb, zh], [ub, vb, zh], 'k-metal-t', 0.9);
+    for (const uu of [ua, ub]) { a.cast(uu, vb, zh); a.cast(uu, vf, 0); }
+  };
+  rangee(0.24, 0.62);
+  // local technique au bout de la première rangée : murs de béton, toit à deux pans, porte sur la face +u
+  const lu = 2.06, lv = 0.24, ldu = 0.38, ldv = 0.48, lh = 11;
+  a.box(lu, lv, ldu, ldv, 0.7, lh - 0.7, 'stone', { top: false });
+  rectU(a, lu + ldu, lv + 0.16, lv + 0.33, 0.7, 8.4, 'woodd-r');
+  rectV(a, lv + ldv, lu + 0.1, lu + 0.27, 5.2, 8.4, 'win');
+  roofU(a, lu, lv, ldu, ldv, lh, 5, 'roofb', 'stone', 0.05);
+  rangee(0.84, 1.18);
+  // armoire des batteries, ses câbles depuis le bout des rangées
+  for (const vv of [0.5, 1.1]) a.seg([ub, vv, 2.6], [1.95, vv + 0.02, 0.8], 'k-wooddk-l', 0.8);
+  a.seg([1.95, 0.52, 0.8], [1.95, 1.07, 0.8], 'k-wooddk-l', 0.8);
+  a.seg([1.95, 1.07, 0.8], [2.16, 1.07, 0.8], 'k-wooddk-l', 0.8);
+  a.box(2.16, 0.96, 0.26, 0.2, 0.7, 7, 'tech', { rim: true });
+  a.seg([2.29, 1.16, 1.6], [2.29, 1.16, 7], 'k-panel-l', 0.6);
+  for (const z of [5, 6]) a.seg([2.42, 1.0, z], [2.42, 1.12, z], 'k-panel-r', 0.6);
+  rangee(1.44, 0.9);
+  a.seg([ub, 1.7, 2.6], [1.95, 1.62, 0.8], 'k-wooddk-l', 0.8);
+  a.seg([1.95, 1.62, 0.8], [1.95, 1.07, 0.8], 'k-wooddk-l', 0.8);
+  // grillage de devant, ouvert devant la porte du local
+  grillage(a, W - g, g, W - g, lv + 0.08, hg, 'r');
+  grillage(a, W - g, lv + 0.44, W - g, D - g, hg, 'r');
+  grillage(a, g, D - g, W - g, D - g, hg, 'l');
+  for (const pv of [lv + 0.08, lv + 0.44, 1.2, D - g]) poteau(W - g, pv);
+  for (let k = 1; k <= 3; k++) poteau(g + ((W - 2 * g) * k) / 4, D - g);
+  poteau(g, D - g);
+  for (const [cu, cv] of [[g, g], [W - g, g], [W - g, D - g], [g, D - g]]) a.cast(cu, cv, 0);
+  const r = a.done(3);
+  r.anchors.light = P(lu + 0.19, lv + ldv + 0.03, 7);
+  return r;
+}
+
+// Tas (sable, gravier) : un cône bas à n facettes autour de (cu, cv), rayon R en cases, sommet à h px. Les facettes du
+// fond d'abord, chacune au ton de son orientation (vers +v : dessus clair ; vers +u : mi-ombre ; vers le fond : ombre).
+function tas(a, cu, cv, R, h, m, n = 7) {
+  const ring = Array.from({ length: n }, (_, k) => { const t = (k / n) * Math.PI * 2 + 0.4; return [cu + Math.cos(t) * R, cv + Math.sin(t) * R]; });
+  ring.map((p, k) => { const q = ring[(k + 1) % n]; return { p, q, nu: (p[0] + q[0]) / 2 - cu, nv: (p[1] + q[1]) / 2 - cv }; })
+    .sort((x, y) => x.nu + x.nv - (y.nu + y.nv))
+    .forEach(({ p, q, nu, nv }) => a.poly([[p[0], p[1], 0], [q[0], q[1], 0], [cu, cv, h]], nv >= nu ? `${m}-t` : nu + nv > 0 ? `${m}-l` : `${m}-r`));
+  for (const [x, y] of ring) a.cast(x, y, 0);
+  a.cast(cu, cv, h);
+}
+
+/**
+ * Hangar à chasse-neige, emprise 2 × 1,5 : un hangar de tôle ondulée au toit à deux pans, sa grande porte relevée sur le
+ * pignon (+u) ; devant, sur la dalle, la chenillette jaune, sa lame en biais, sa cabine vitrée et son gyrophare. Contre le
+ * long pan, un tas de sable et sa pelle. La chenillette est en `wheat` et son gyrophare en `squash` : `gold` et `amber`
+ * prennent la neige l'hiver (palette.js), justement quand elle sert. Jamais la braise, réservée aux menaces.
+ */
+export function hangar() {
+  const a = new Art();
+  const u = 0.12, v = 0.14, du = 1.14, dv = 1.0, H = 21;
+  const U = u + du, V = v + dv, vm = v + dv / 2;
+  a.box(u - 0.05, v - 0.05, du + 0.1, dv + 0.1, 0, 2.5, 'stoned', { rim: true });
+  a.box(U + 0.05, vm - 0.42, 0.64, 0.84, 0, 0.8, 'stoned', { rim: true }); // dalle devant la porte
+  // murs de tôle ondulée
+  a.box(u, v, du, dv, 2.5, H - 2.5, 'metal', { top: false });
+  for (let uu = u + 0.07; uu < U - 0.02; uu += 0.07) a.seg([uu, V, 3], [uu, V, H], 'k-stoned-l', 0.5, ' opacity=".45"');
+  for (let vv = v + 0.07; vv < V - 0.02; vv += 0.07) a.seg([U, vv, 3], [U, vv, H], 'k-stoned-r', 0.5, ' opacity=".45"');
+  // grande porte : l'ouverture sombre, la porte relevée en haut, ses montants, l'enseigne au-dessus
+  rectU(a, U, vm - 0.38, vm + 0.38, 2.5, 17, 'wooddk-r');
+  rectU(a, U, vm - 0.38, vm + 0.38, 15, 17, 'roof-r');
+  a.seg([U, vm - 0.38, 16], [U, vm + 0.38, 16], 'k-roofb-r', 0.6);
+  for (const s of [-1, 1]) rectU(a, U, vm + s * 0.38, vm + s * 0.42, 2.5, 17.6, 'roof-r');
+  rectU(a, U, vm - 0.18, vm + 0.18, 18.2, 20.4, 'paper-r');
+  // long pan : porte de service, deux fenêtres
+  rectV(a, V, u + 0.48, u + 0.64, 2.5, 13, 'woodd-l');
+  rectV(a, V, u + 0.16, u + 0.36, 12, 16.5, 'win');
+  rectV(a, V, u + 0.78, u + 0.98, 12, 16.5, 'win');
+  const rf = roofU(a, u, v, du, dv, H, 10, 'roof', 'metal', 0.08, () => {
+    a.box(u + 0.3, vm - 0.06, 0.12, 0.12, H + 7, 5, 'metal', { rim: true }); // aérateur sur le faîtage
+    rectU(a, U, vm - 0.08, vm + 0.08, H + 2.5, H + 6.5, 'wooddk-r'); // persienne du pignon
+    for (const z of [H + 3.8, H + 5.2]) a.seg([U, vm - 0.08, z], [U, vm + 0.08, z], 'k-metal-r', 0.6);
+  });
+  for (let uu = rf.u0 + 0.1; uu < rf.u1 - 0.04; uu += 0.1) a.seg(onSlope(rf, uu, 0.02), onSlope(rf, uu, 0.98), 'k-roof-l', 0.6, ' opacity=".5"');
+  // tas de sable et sa pelle, contre le long pan
+  tas(a, u + 0.3, V + 0.15, 0.18, 5, 'path', 9);
+  a.seg([u + 0.34, V + 0.16, 3.6], [u + 0.38, V + 0.2, 13], 'k-woodd-l', 1.1);
+  a.seg([u + 0.35, V + 0.19, 13], [u + 0.41, V + 0.21, 13], 'k-woodd-l', 1.1);
+  // la chenillette, sortie de la porte, la lame vers +u : chenilles, châssis, cabine vitrée, capot, gyrophare
+  const L = 0.42, c0 = U + 0.08, c1 = c0 + L, w0 = vm - 0.16, w1 = vm + 0.16;
+  a.box(c0, w0, L, 0.08, 0.8, 3, 'wooddk');
+  a.box(c0 + 0.03, w0 + 0.03, L - 0.06, 0.26, 2.8, 3, 'wheat');
+  a.box(c0, w1 - 0.08, L, 0.08, 0.8, 3, 'wooddk');
+  for (const t of [0.06, 0.16, 0.26, 0.36]) { const [x, y] = P(c0 + t, w1, 2.3); a.raw(`<circle cx="${f(x)}" cy="${f(y)}" r="1" class="stoned-l"/>`); }
+  a.box(c0 + 0.04, w0 + 0.05, 0.2, 0.22, 5.8, 6.4, 'wheat', { top: false });
+  rectV(a, w0 + 0.27, c0 + 0.06, c0 + 0.21, 7.6, 11.4, 'win');
+  rectU(a, c0 + 0.24, w0 + 0.08, w0 + 0.24, 7.6, 11.4, 'win');
+  a.box(c0 + 0.03, w0 + 0.04, 0.22, 0.24, 12.2, 0.9, 'wheat', { rim: true });
+  a.box(c0 + 0.24, w0 + 0.06, 0.15, 0.2, 5.8, 2.6, 'wheat', { rim: true });
+  a.prism(c0 + 0.14, w0 + 0.16, 0.03, 13.2, 1.8, 'squash', 6, { rim: true });
+  // bras et lame en biais, couteau d'acier au pied
+  const b0 = [c1 + 0.05, w0 - 0.05], b1 = [c1 + 0.13, w1 + 0.05];
+  a.seg([c1 - 0.03, w0 + 0.09, 3.6], [b0[0] + 0.02, w0 + 0.09, 3], 'k-wooddk-r', 1.2);
+  a.seg([c1 - 0.03, w1 - 0.09, 3.6], [b1[0] - 0.01, w1 - 0.09, 3], 'k-wooddk-r', 1.2);
+  a.poly([[...b0, 1.8], [...b1, 1.8], [...b1, 5.4], [...b0, 5.4]], 'wheat-r');
+  a.poly([[...b0, 0.8], [...b1, 0.8], [...b1, 1.8], [...b0, 1.8]], 'metal-r');
+  a.poly([[...b0, 5.4], [...b1, 5.4], [b1[0] + 0.03, b1[1], 6], [b0[0] + 0.03, b0[1], 6]], 'wheat-t');
+  a.cast(b0[0], b0[1], 0); a.cast(b1[0], b1[1], 0);
+  const r = a.done(3);
+  r.anchors.light = P(u + 0.56, V + 0.03, 14);
+  return r;
+}
+
 // ---------------------------------------------------------------- Grands travaux (lot O)
 
 // Fût à n pans qui s'affine (rayon R0 au pied, R1 en haut), faces de devant seulement, comme Art.prism. hs : hauteur de
@@ -1625,6 +1763,8 @@ export function artFor(e) {
     case 'scierie': return scierie();
     case 'poulailler': return poulailler();
     case 'cabane': return cabane(e.variant || '');
+    case 'centrale': return centrale();
+    case 'hangar': return hangar();
     case 'piquets': return piquets(e.w || 1, e.h || 1);
     case 'erable': return erable(e.seed || 1);
     case 'epinette': return epinette(e.seed || 1, e.s || 1);
@@ -1648,7 +1788,7 @@ export function artFor(e) {
   }
 }
 
-export const MODEL_IDS = ['lanterne', 'cloture', 'caisse', 'atelier', 'etabli', 'erable', 'glaciere', 'chalet', 'parcelle', 'serre', 'eolienne', 'grenier', 'quai', 'tour', 'scierie', 'poulailler', 'cabane', 'piquets'];
+export const MODEL_IDS = ['lanterne', 'cloture', 'caisse', 'atelier', 'etabli', 'erable', 'glaciere', 'chalet', 'parcelle', 'serre', 'eolienne', 'grenier', 'quai', 'tour', 'scierie', 'poulailler', 'cabane', 'centrale', 'hangar', 'piquets'];
 
 /** Hauteur approximative (px monde) au-dessus du sol, pour viser le haut d'un objet. */
 export function artTop(art) { return art.y; }

@@ -7,7 +7,8 @@
 // ne bouge plus, même si la prévision change ou que la neige ne tombe pas. Toute l'année (réponse d'Alex du 11 octobre),
 // ni pendant la trêve des Fêtes ni annoncée pendant elle, à 7 jours au moins de toute autre tempête. Prévision absente,
 // plus vieille que METEO.vieille jours de jeu ou d'une autre ville : les jours du tirage (hiver.js) sont notés à la place.
-// Sans ville, rien n'est noté : le tirage d'aujourd'hui. Le reste (barre, récompense, neige) ne change pas : hiver.js.
+// Sans ville, rien n'est noté : le tirage d'aujourd'hui. La même prévision porte aussi `soleil` ({ AAAA-MM-JJ: heures de
+// soleil, au dixième }, absent d'un ancien fichier) : `soleilDuJour` le lit pour la centrale solaire, avec les mêmes règles. Le reste (barre, récompense, neige) ne change pas : hiver.js.
 // Cycle d'import avec quests.js et hiver.js : tout est lu à l'appel.
 import { Ctx } from './quests.js';
 import { gameDay, addDays, daysBetween, isTruce, isDayString } from './time.js';
@@ -28,9 +29,9 @@ export function villeDe(game) {
   return isObj(v) && texte(v.nom) && coord(v.lat, 90) && coord(v.lon, 180) ? v : null;
 }
 
-// La prévision reçue, si elle sert pour cette ville ce jour-là : { jour: cm }, ou null.
-function prevision(meteo, ville, day) {
-  if (!isObj(meteo) || !isObj(meteo.jours) || typeof meteo.lue !== 'string') return null;
+// La prévision reçue, si elle sert pour cette ville ce jour-là, ou null ; `cle` : 'jours' (cm de neige) ou 'soleil' (heures).
+function prevision(meteo, ville, day, cle = 'jours', min = -Infinity, max = Infinity) {
+  if (!isObj(meteo) || !isObj(meteo[cle]) || typeof meteo.lue !== 'string') return null;
   if (!coord(meteo.lat, 90) || !coord(meteo.lon, 180)) return null;
   if (centieme(meteo.lat) !== centieme(ville.lat) || centieme(meteo.lon) !== centieme(ville.lon)) return null;
   const lue = new Date(meteo.lue);
@@ -38,8 +39,21 @@ function prevision(meteo, ville, day) {
   const age = daysBetween(gameDay(lue), day);
   if (age > METEO.vieille || age < -1) return null;
   const jours = {};
-  for (const [j, cm] of Object.entries(meteo.jours)) if (isDayString(j) && typeof cm === 'number' && Number.isFinite(cm)) jours[j] = cm;
+  for (const [j, cm] of Object.entries(meteo[cle])) if (isDayString(j) && typeof cm === 'number' && Number.isFinite(cm) && cm >= min && cm <= max) jours[j] = cm;
   return jours;
+}
+
+/**
+ * Heures de soleil prévues pour `day` à la ville réglée de la partie (`meteo.soleil`, reçu du serveur avec la partie), ou
+ * null : aucune ville, prévision absente, d'une autre ville ou trop vieille (mêmes règles que pour les tempêtes), ancien
+ * fichier sans `soleil`, ou jour absent. Une valeur hors de 0 à 24 h est ignorée. Pure : rien n'est lu ni écrit.
+ */
+export function soleilDuJour(game, meteo, day) {
+  const ville = villeDe(game);
+  if (!ville) return null;
+  const prev = prevision(meteo, ville, day, 'soleil', 0, 24);
+  const h = prev ? prev[day] : undefined;
+  return typeof h === 'number' ? h : null;
 }
 
 // Ajoute des tempêtes notées, dans l'ordre, en ne gardant que cet hiver et le précédent.

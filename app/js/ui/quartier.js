@@ -17,7 +17,7 @@
 // La fiche d'un bâtiment porte, tout en bas, le niveau du quartier où il est posé (lot W, bandeHtml) : une seule fiche
 // pour un coin de la carte. Cycle d'import avec batiment.js : tout est lu à l'appel.
 import {
-  QUARTIERS, EFFETS_QUARTIERS, niveauDe, niveauMax, valeur, coutNiveau, refusMonter,
+  QUARTIERS, EFFETS_QUARTIERS, niveauDe, niveauMax, valeur, coutNiveau, refusMonter, TOURNEE,
   quartierOfTask, potagerOuvert, compte, gameDay, PLACE_ID, repasDeLaSemaine, refusServirRepas, objectifSaison,
   OBJECTIFS_SAISON, refusFaireLesSucres,
 } from '../../core/index.js';
@@ -26,11 +26,18 @@ import { $, esc, icon, setHtml, setText } from './dom.js';
 import { num } from './format.js';
 import { ressource, ressourcesText, resHtml, pastillesDe, prixRangHtml } from './batiment.js';
 
+// Ce que montre le niveau n d'un quartier : son réglage, sauf la tournée d'hiver au niveau 3 du Garage (TOURNEE).
+const reglageDe = (quartier, n) => (quartier === TOURNEE.quartier && n >= TOURNEE.niveau ? 'tournee' : EFFETS_QUARTIERS[quartier].reglage);
+// Sa valeur au niveau n (0 = départ) ; la tournée : sa Nourriture par visite, 0 avant le niveau 3.
+function valeurAuNiveau(quartier, reglage, n) {
+  if (reglage === 'tournee') return n >= TOURNEE.niveau ? TOURNEE.food : 0;
+  return n > 0 ? EFFETS_QUARTIERS[quartier].niveaux[n - 1] : valeur({}, reglage);
+}
+
 /** « 6 Nourriture par récolte du potager » : l'effet d'un niveau, sans point final (valeur au niveau n, 0 = départ). */
 export function effetText(quartier, n) {
-  const e = EFFETS_QUARTIERS[quartier];
-  const v = n > 0 ? e.niveaux[n - 1] : valeur({}, e.reglage);
-  return t(`quartier.effet.${e.reglage}`, { n: num(v) });
+  const r = reglageDe(quartier, n);
+  return t(`quartier.effet.${r}`, { n: num(valeurAuNiveau(quartier, r, n)) });
 }
 
 /** « 2 permis, 160 Énergie et 120 Matériaux » (les mêmes mots que le HUD). */
@@ -77,21 +84,25 @@ function sucresModel({ game, ledger, now }) {
 
 // Picto de la ligne comparative, par réglage ; les réglages où un chiffre plus bas est meilleur disent leur sens en
 // toutes lettres (« moins cher », « plus vite ») : le signe seul ressemblerait à une perte.
-const PICTO = { recoltePotager: 'nourriture', recolteSerre: 'nourriture', prixFamille: 'nourriture', placesParChalet: 'habitants', joursPousse: 'calendar', stockagePlace: 'nourriture' };
+const PICTO = {
+  recoltePotager: 'nourriture', recolteSerre: 'nourriture', prixFamille: 'nourriture', placesParChalet: 'habitants', joursPousse: 'calendar',
+  stockagePlace: 'nourriture', tournee: 'nourriture',
+};
 const SENS = { prixFamille: 'quartier.compare.moinsCher', joursPousse: 'quartier.compare.plusVite' };
 const liste = (xs) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} et ${xs.at(-1)}` : xs.join(''));
 
 /**
- * L'avant et l'après : { picto, label, avant, apres (null au plus haut), niveau (« niveau 2 »),
- * sens (« moins cher » ou ''), sr (la phrase lue) }. Valeurs du cœur (valeur, EFFETS_QUARTIERS).
+ * L'avant et l'après : { reglage, picto, label, avant, apres (null au plus haut), niveau (« niveau 2 »),
+ * sens (« moins cher » ou ''), sr (la phrase lue) }. Valeurs du cœur (valeur, EFFETS_QUARTIERS, TOURNEE). Le réglage
+ * est celui du niveau suivant (au plus haut, du niveau atteint) : au Garage, la tournée d'hiver dès le niveau 2.
  */
 export function compareModel(game, quartier, niveau, max) {
-  const { reglage, niveaux } = EFFETS_QUARTIERS[quartier];
-  const avant = valeur(game, reglage);
-  const apres = niveau < max ? niveaux[niveau] : null;
+  const reglage = reglageDe(quartier, niveau < max ? niveau + 1 : niveau);
+  const avant = valeurAuNiveau(quartier, reglage, niveau);
+  const apres = niveau < max ? valeurAuNiveau(quartier, reglage, niveau + 1) : null;
   const maintenant = effetText(quartier, niveau);
   return {
-    picto: PICTO[reglage], label: t(`quartier.compare.${reglage}`),
+    reglage, picto: PICTO[reglage], label: t(`quartier.compare.${reglage}`),
     avant: num(avant), apres: apres === null ? null : num(apres), niveau: t('quartier.compare.niveau', { n: niveau + 1 }),
     sens: SENS[reglage] ? t(SENS[reglage]) : '',
     sr: apres === null ? t('quartier.compare.sr.max', { maintenant })
@@ -113,6 +124,7 @@ export function quartierModel(c, quartier) {
   let maintenant = '';
   if (quartier === 'champs' && !potagerOuvert(gameDay(now))) maintenant = t('quartier.fiche.dort');
   else if (quartier === 'atelier' && !compte(game, 'serre')) maintenant = t('quartier.fiche.sansSerre');
+  // la tournée d'hiver hors saison : pas de note, la comparaison dit déjà « de novembre à avril » (moins de texte)
   const n = quetesDe(tasks, quartier);
   const cout = niveau < max ? coutNiveau(niveau + 1) : null;
   return {
@@ -125,7 +137,10 @@ export function quartierModel(c, quartier) {
     suivant: cout ? { n: niveau + 1 } : null,
     pastilles: cout ? pastillesDe(game, cout) : [],
     prixSr: cout ? t('quartier.fiche.prix.sr', { cout: prixText(cout) }) : '',
-    regle: t('quartier.fiche.regle', { depart: effetText(quartier, 0), niveaux: liste(niveaux.map((_, i) => String(i + 1))), valeurs: liste(niveaux.map(num)) }),
+    regle: t('quartier.fiche.regle', {
+      depart: effetText(quartier, 0), niveaux: liste(niveaux.map((_, i) => String(i + 1))), valeurs: liste(niveaux.map(num)),
+      plus: quartier === TOURNEE.quartier ? t('quartier.fiche.regle.tournee', { n: TOURNEE.niveau, food: num(TOURNEE.food) }) : '',
+    }),
     raison: cout ? refusMonter(game, ledger, { quartier }) : null,
     quetes: domaine ? t('quartier.fiche.quetes', { domaine, n }) : t('quartier.fiche.quetes.place', { n }),
     repas: quartier === PLACE_ID ? repasModel(c) : null,
@@ -292,11 +307,10 @@ export function monteText(e) {
  * niveau d'avant), apres, label, sens, sr (la phrase lue) }. Valeurs du cœur, comme la ligne comparative de la fiche.
  */
 export function recompenseModel(e) {
-  const { reglage, niveaux } = EFFETS_QUARTIERS[e.quartier];
-  const avant = e.niveau > 1 ? niveaux[e.niveau - 2] : valeur({}, reglage);
+  const reglage = reglageDe(e.quartier, e.niveau);
   return {
     quartier: e.quartier, nom: t(`quartier.${e.quartier}.name`), niveau: t('quartier.recompense.niveau', { n: e.niveau }),
-    picto: PICTO[reglage], avant: num(avant), apres: num(niveaux[e.niveau - 1]),
+    picto: PICTO[reglage], avant: num(valeurAuNiveau(e.quartier, reglage, e.niveau - 1)), apres: num(valeurAuNiveau(e.quartier, reglage, e.niveau)),
     label: t(`quartier.compare.${reglage}`), sens: SENS[reglage] ? t(SENS[reglage]) : '', sr: monteText(e),
   };
 }

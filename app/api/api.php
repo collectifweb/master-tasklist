@@ -541,7 +541,9 @@ function meteo_lire(string $dataDir): ?array
 function meteo_reponse(?array $c): ?array
 {
     if (!$c || !isset($c['lat'], $c['lon'], $c['lue'], $c['jours']) || !is_array($c['jours'])) return null;
-    return ['lat' => $c['lat'], 'lon' => $c['lon'], 'lue' => $c['lue'], 'jours' => (object)$c['jours']];
+    // `soleil` (heures de soleil par jour) : absent d'un fichier gardé avant son ajout, vide s'il manque
+    $soleil = is_array($c['soleil'] ?? null) ? $c['soleil'] : [];
+    return ['lat' => $c['lat'], 'lon' => $c['lon'], 'lue' => $c['lue'], 'jours' => (object)$c['jours'], 'soleil' => (object)$soleil];
 }
 
 /** Prévision gardée pour la ville de la partie (écritures : jamais d'appel), ou null sans ville. */
@@ -550,7 +552,10 @@ function meteo_gardee(string $dataDir, mixed $game): ?array
     return meteo_ville($game) === null ? null : meteo_reponse(meteo_lire($dataDir));
 }
 
-/** Neige du jour (cm) des 16 jours de la prévision, ou null si l'appel échoue ou que la réponse est illisible. */
+/**
+ * Neige du jour (cm) et soleil du jour (heures, au dixième) des 16 jours de la prévision : ['jours' => [...], 'soleil' => [...]],
+ * ou null si l'appel échoue ou que la réponse est illisible. Sans `sunshine_duration` valable, `soleil` est vide : la neige suffit.
+ */
 function meteo_appeler(string $url): ?array
 {
     if (!function_exists('curl_init')) return null;
@@ -575,12 +580,18 @@ function meteo_appeler(string $url): ?array
     $neige = $d['daily']['snowfall_sum'] ?? null;
     if (!is_array($time) || !is_array($neige) || count($time) !== count($neige)) return null;
     $neige = array_values($neige);
+    $sec = $d['daily']['sunshine_duration'] ?? null;
+    $sec = is_array($sec) && count($sec) === count($time) ? array_values($sec) : [];
     $jours = [];
+    $soleil = [];
     foreach (array_slice(array_values($time), 0, METEO_JOURS) as $k => $j) { // les METEO_JOURS premiers jours, pas plus
         $cm = $neige[$k];
-        if (is_string($j) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $j) && (is_int($cm) || is_float($cm)) && is_finite((float)$cm)) $jours[$j] = $cm;
+        $jourOk = is_string($j) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $j);
+        if ($jourOk && (is_int($cm) || is_float($cm)) && is_finite((float)$cm)) $jours[$j] = $cm;
+        $s = $sec[$k] ?? null;
+        if ($jourOk && (is_int($s) || is_float($s)) && is_finite((float)$s) && $s >= 0 && $s <= 86400) $soleil[$j] = round($s / 3600, 1);
     }
-    return $jours ?: null;
+    return $jours ? ['jours' => $jours, 'soleil' => $soleil] : null;
 }
 
 /**
@@ -607,12 +618,12 @@ function meteo_du_jour(array $cfg, string $dataDir, mixed $game, int $now): ?arr
         try {
             $c = meteo_lire($dataDir); // relue sous le verrou : une autre lecture vient peut-être de l'écrire
             if ($aJour($c)) return meteo_reponse($c);
-            $jours = meteo_appeler($cfg['meteo_url'] . '?' . http_build_query([
-                'latitude' => $ville[0], 'longitude' => $ville[1], 'daily' => 'snowfall_sum',
+            $lu = meteo_appeler($cfg['meteo_url'] . '?' . http_build_query([
+                'latitude' => $ville[0], 'longitude' => $ville[1], 'daily' => 'snowfall_sum,sunshine_duration',
                 'timezone' => 'America/Montreal', 'forecast_days' => METEO_JOURS,
             ]));
-            if ($jours !== null) {
-                $c = ['lat' => $ville[0], 'lon' => $ville[1], 'lue' => gmdate('Y-m-d\TH:i:s\Z', $now), 'jours' => $jours];
+            if ($lu !== null) {
+                $c = ['lat' => $ville[0], 'lon' => $ville[1], 'lue' => gmdate('Y-m-d\TH:i:s\Z', $now), 'jours' => $lu['jours'], 'soleil' => $lu['soleil']];
             } else {
                 error_log('oree api: prévision de neige illisible ou injoignable');
                 $c = $c ?? [];

@@ -21,7 +21,7 @@ import {
 import { applyEntry } from './economy.js';
 import { migrateState, isV1State } from './state.js';
 import { figerBilans } from './recycling.js';
-import { produireEolienne, produireBatiments } from './batiments.js';
+import { produireEolienne, produireBatiments, produireCentrale, produireTournee } from './batiments.js';
 import { suivreObjectifs } from './objectifs.js';
 import { suivrePermis, suivreSemaine } from './quartiers.js';
 import { suivreTravaux } from './travaux.js';
@@ -539,7 +539,9 @@ export function advanceTime(tasks, game, ledger, params, now) {
   suivrePrime(ctx); // la prime de la semaine (cadence.js) : notée au premier passage de la semaine, dès le Bourg
   // la visite du jour fait tourner le village (lot J) : après les dégâts du jour (une éolienne en panne ne produit pas)
   produireEolienne(ctx, !seen || ctx.day > seen);
+  produireCentrale(ctx); // la centrale solaire (étape 2b) : selon l'ensoleillement prévu, sinon le mois
   produireBatiments(ctx);
+  produireTournee(ctx); // la tournée d'hiver (Garage niveau 3) : de novembre à avril
   suivreObjectifs(ctx); // les œufs du jour peuvent remplir le grenier de l'automne : validé au même passage
   if (!seen || ctx.day > seen) ctx.game = { ...ctx.game, lastSeenDay: ctx.day };
   return ctx.result();

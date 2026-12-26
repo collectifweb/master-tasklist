@@ -74,8 +74,8 @@ test('avec la tour, l’alerte paraît 6 jours d’avance ; sans, 3', () => {
 test('barre : les jours travaillés de l’annonce comptent avec la tour ; la veille de l’annonce non', () => {
   const j = tempete(libre);
   const ledger = [paye(addDays(j, -(A + 1))), paye(addDays(j, -A)), paye(addDays(j, -(A - 1))), paye(addDays(j, -(A - 2)))];
-  assert.deepEqual(preparation(village(j).game, ledger, j, j), { travailles: 3, achetes: 0, crans: 3, max: 3 });
-  assert.deepEqual(preparation(village(j, false).game, ledger, j, j), { travailles: 0, achetes: 0, crans: 0, max: 3 });
+  assert.deepEqual(preparation(village(j).game, ledger, j, j), { travailles: 3, achetes: 0, hangar: 0, crans: 3, max: 3 });
+  assert.deepEqual(preparation(village(j, false).game, ledger, j, j), { travailles: 0, achetes: 0, hangar: 0, crans: 0, max: 3 });
 });
 
 test('rentrer du bois sur les jours d’annonce : au plus un cran acheté par jour d’annonce écoulé', () => {

@@ -108,6 +108,12 @@
 //     74 E et 124 M de quêtes par 30 jours (Alex en décembre : 66 E et 110 M), 197 M en tout ; coup de pouce de 0,25 et
 //     prime de 1,5 : +13 % de Matériaux en tout à une quête au hasard, +49 % en suivant la prime ; à 0,5 : +28 % et +72 %,
 //     trop. La 2e éolienne donne 68 E par 30 jours, la 2e scierie 68 M : à 20 E et 60 M, chacune se rembourse en 36 jours.
+// (w) (étape 2b, décision 57) la centrale solaire et le hangar à chasse-neige, sur le village de (v) : 8 semaines à partir
+//     de quatre dates (janvier, avril, juillet, octobre), avec et sans la centrale, puis l'hiver de janvier à mars avec
+//     les tempêtes, avec et sans le hangar, à une quête tous les deux jours ou tous les trois jours (Alex en décembre :
+//     7 jours avec une quête sur 24). Règle le prix des deux. Mesuré le 25 décembre 2026 : à 25 E et 75 M, la centrale
+//     rapporte 85 E par 30 jours en moyenne et se rembourse en 35 jours (24 l'été, 53 l'hiver) ; à 15 E et 60 M, le hangar
+//     fait tenir 7 tempêtes sur 7 au lieu de 6 à une quête tous les deux jours, 4 au lieu de 0 à une tous les trois jours.
 // Quêtes fictives génériques, aucune donnée réelle.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -1207,7 +1213,7 @@ test('(u) les escales : rien ne change sans phare debout, aucun niveau ni famill
 });
 
 // (v) Le coup de pouce du rang et la prime de la semaine, au rythme d'Alex en décembre (voir l'en-tête).
-function villageDuBourg(debut, jours, { choix = 'haut', extra = [] } = {}) {
+function villageDuBourg(debut, jours, { choix = 'haut', extra = [], tempetes = false, tous = 2 } = {}) {
   const tache = (id, created) => task({ id, task: `Quête ${id}`, created, difficulty: 5, length: 3, priority: 5 });
   let w = fresh(Array.from({ length: 15 }, (_, k) => tache(`v${k}`, '2026-10-01')), heure(debut, 14));
   const g = w.game;
@@ -1219,7 +1225,8 @@ function villageDuBourg(debut, jours, { choix = 'haut', extra = [] } = {}) {
     'grenier-1', 'quai-1', 'tour-1', 'scierie-1', 'poulailler-1', 'cabane-1', ...extra];
   g.batiments = ids.map((id) => ({ id, type: id.split('-')[0], ...(id.startsWith('chalet') ? { occupants: 4 } : {}) }));
   g.resources = { energy: 63, materials: 60, food: 4 };
-  for (let k = -7; k <= jours; k++) w.ledger.push({ key: `imprevu:${addDays(debut, k)}` }, { key: `tempete:${addDays(debut, k)}` });
+  // ni imprévu ni tempête, sauf pour mesurer l'hiver (w) : les tempêtes alors, toujours sans imprévu
+  for (let k = -7; k <= jours; k++) w.ledger.push({ key: `imprevu:${addDays(debut, k)}` }, ...(tempetes ? [] : [{ key: `tempete:${addDays(debut, k)}` }]));
   const geste = (fn, params, now) => { w = step(w, fn, params, now).world; };
   let n = 15, r = 7;
   for (let i = 0; i < jours; i++) {
@@ -1227,7 +1234,7 @@ function villageDuBourg(debut, jours, { choix = 'haut', extra = [] } = {}) {
     const day = addDays(debut, i);
     geste(openApp, {}, heure(day, 14));
     geste(advanceTime, {}, heure(day, 14));
-    if (i % 2 === 0) { // une quête tous les deux jours
+    if (i % tous === 0) { // une quête tous les deux jours (tous : 3, le décembre d'Alex, 7 jours de quêtes sur 24)
       const open = w.tasks.filter((t) => t.status === 'todo');
       const t = choix === 'haut' ? orderByCote(open, heure(day, 15))[0] : open[(r = (r * 7 + 3) % 97) % open.length];
       geste(completeQuest, { id: t.id }, heure(day, 15));
@@ -1247,6 +1254,7 @@ function villageDuBourg(debut, jours, { choix = 'haut', extra = [] } = {}) {
     tout: { energy: somme(() => true, 'energy'), materials: somme(() => true, 'materials') },
     primes: w.ledger.filter((e) => e.type === 'reward' && e.prime).length,
     payees: w.ledger.filter((e) => e.type === 'reward').length,
+    tempetes: w.ledger.filter((e) => e.key?.startsWith('tempete:') && e.resultat).map((e) => e.resultat === 'tenue' ? 'tenue' : e.degat ? 'neige' : 'passee'),
   };
 }
 
@@ -1285,4 +1293,36 @@ test('(v) le Bourg au rythme d’Alex : les coups de pouce comptent sans emballe
     if (k === 'materials') assert.ok(avec.quetes.materials > avec.prod.materials, `quêtes ${avec.quetes.materials} M, bâtiments ${avec.prod.materials} M`);
   }
   assert.equal(EOLIENNE_ENERGIE, 3);
+});
+
+// (w) Les bâtiments du Bourg de l'étape 2b (décision 57), au rythme d'Alex en décembre (villageDuBourg, comme (v)) : la
+// centrale solaire, qui produit selon le mois, se rembourse en 4 à 6 semaines sur l'année ; le hangar à chasse-neige fait
+// tenir plus de tempêtes à un joueur qui ne compte que sur ses quêtes (il n'achète aucun cran).
+test('(w) la centrale se rembourse en 4 à 6 semaines sur l’année ; le hangar fait tenir plus de tempêtes l’hiver', (t) => {
+  const jours = 56;
+  const cout = (type) => coutDe(type, 1).energy + coutDe(type, 1).materials;
+  const parJour = [];
+  for (const debut of ['2027-01-04', '2027-04-05', '2027-07-05', '2027-10-04']) {
+    const sans = villageDuBourg(debut, jours, { choix: 'hasard' });
+    const avec = villageDuBourg(debut, jours, { choix: 'hasard', extra: ['centrale-1'] });
+    const p = (avec.prod.energy - sans.prod.energy) / jours;
+    parJour.push(p);
+    t.diagnostic(`centrale à partir du ${debut} : +${Math.round(p * 30)} E par 30 jours, remboursée en ${Math.round(cout('centrale') / p)} jours`);
+  }
+  const annee = parJour.reduce((a, b) => a + b, 0) / parJour.length;
+  const rembourse = Math.round(cout('centrale') / annee);
+  t.diagnostic(`centrale sur l'année : ${Math.round(annee * 30)} E par 30 jours ; ${coutDe('centrale', 1).energy} E et ${coutDe('centrale', 1).materials} M remboursés en ${rembourse} jours`);
+  assert.ok(rembourse >= 28 && rembourse <= 42, `centrale remboursée en ${rembourse} jours sur l'année`);
+  assert.ok(parJour[2] > parJour[0] * 2, 'l’été, plus du double de l’hiver');
+  // l'hiver du 4 janvier à la fin de mars, avec les tempêtes
+  // l'hiver du 4 janvier à la fin de mars, avec les tempêtes : une quête tous les deux jours, puis au rythme de décembre
+  const compter = (l) => ({ tenue: l.filter((x) => x === 'tenue').length, neige: l.filter((x) => x === 'neige').length, n: l.length });
+  for (const tous of [2, 3]) {
+    const hiver = (extra) => compter(villageDuBourg('2027-01-04', 86, { choix: 'hasard', extra, tempetes: true, tous }).tempetes);
+    const sansH = hiver([]), avecH = hiver(['hangar-1']);
+    t.diagnostic(`hiver, une quête tous les ${tous} jours : sans hangar ${sansH.tenue} tenues et ${sansH.neige} ensevelissements sur ${sansH.n} ; avec ${avecH.tenue} et ${avecH.neige}`);
+    assert.equal(sansH.n, avecH.n, 'les mêmes tempêtes');
+    assert.ok(avecH.tenue > sansH.tenue && avecH.neige <= sansH.neige, `une quête tous les ${tous} jours : plus de tempêtes tenues, pas plus de neige`);
+  }
+  t.diagnostic(`hangar : ${coutDe('hangar', 1).energy} E et ${coutDe('hangar', 1).materials} M ; chaque tempête tenue rapporte ${TEMPETE.tenue.materials} M`);
 });

@@ -118,6 +118,27 @@
     "maintenant.plein.sirop": "La réserve est pleine ({stock} sur {max}) : à ton prochain passage au village, le sirop partira au marchand.",
     "maintenant.plein.sansQuai": "La réserve est pleine ({stock} sur {max}) : rien n’entre aujourd’hui. Avec le quai rebâti, le marchand achèterait le sirop."
   },
+  "centrale": {
+    "nom": "Centrale solaire",
+    "vide": "Emplacement de la centrale solaire",
+    "quoi": "Des rangées de panneaux tournés vers le sud et leur petit local : le soleil devient de l’Énergie.",
+    "quoiVide": "Un coin dégagé de la terre gagnée, piqueté pour une centrale solaire.",
+    "fait": "Jusqu’à {n} Énergie de plus chaque jour où tu passes au village, selon le soleil.",
+    "geste": "Bâtir",
+    "maintenant": "Elle produira à ton prochain passage au village.",
+    "maintenant.fait": "Elle a produit aujourd’hui : {n} Énergie de plus.",
+    "ps": "{n} Énergie de la centrale solaire"
+  },
+  "hangar": {
+    "nom": "Hangar à chasse-neige",
+    "vide": "Emplacement du hangar à chasse-neige",
+    "quoi": "Un grand hangar de planches, sa porte ouverte sur le chasse-neige prêt à partir.",
+    "quoiVide": "Un coin de la terre gagnée, au bord de la route, piqueté pour un hangar à chasse-neige.",
+    "fait": "Chaque tempête de neige annoncée part avec {n} cran de la barre déjà rempli.",
+    "geste": "Bâtir",
+    "maintenant": "Le chasse-neige est prêt : aucune tempête en vue.",
+    "maintenant.annonce": "Le chasse-neige a rempli {n} cran de la barre."
+  },
   "chantier": {
     "etat": "à venir",
     "ligne": "Bâtiment du Bourg · à venir",
@@ -125,11 +146,7 @@
     "marche.vide": "Emplacement du marché",
     "marche.fait": "On y échangera sans attendre un visiteur.",
     "ecole.vide": "Emplacement de l’école",
-    "ecole.fait": "Les habitants y apprendront à produire un peu plus.",
-    "centrale.vide": "Emplacement de la centrale solaire",
-    "centrale.fait": "De l’Énergie en plus, surtout l’été.",
-    "garage.vide": "Emplacement du garage à chasse-neige",
-    "garage.fait": "Il protégera le village des tempêtes de neige."
+    "ecole.fait": "Les habitants y apprendront à produire un peu plus."
   },
   "comptoir": {
     "titre": "L’étal du marchand",
@@ -338,6 +355,8 @@
     "effet.tour": "Tempêtes vues {n} jours avant",
     "effet.scierie": "+{n} par jour",
     "effet.poulailler": "+{n} par jour",
-    "effet.cabane": "+{n} par jour en mars et avril"
+    "effet.cabane": "+{n} par jour en mars et avril",
+    "effet.centrale": "Jusqu’à +{n} par jour l’été",
+    "effet.hangar": "+{n} cran à chaque tempête"
   }
 }

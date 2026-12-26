@@ -12,7 +12,7 @@
 import { P, f } from './iso.js';
 import { SECTOR_CENTER, BANDES_ILE, EMPLACEMENTS, decorFor } from './layout.js';
 import { quartierOfTask } from '../core/domains.js';
-import { PRODUCTION } from '../core/batiments.js';
+import { PRODUCTEURS as PRODUCTEURS_DU_VILLAGE } from '../core/batiments.js';
 
 export function cloneView(v) {
   return {
@@ -407,7 +407,7 @@ function extraSteps(ctx) {
 /** Une seule voix par événement : le niveau acheté est annoncé par l'interface ; le monde le dessine. */
 const SAID_BY_UI = new Set(['quartier-monte']);
 
-const PRODUCTEURS = new Set(['eolienne', ...Object.keys(PRODUCTION)]);
+const PRODUCTEURS = new Set(PRODUCTEURS_DU_VILLAGE);
 /**
  * Les productions du jour (éolienne et bâtiments du rang Village, lot B), qui suivent la quête payée, partent en un seul
  * fil vers la Place : leurs gains s'additionnent. Les autres événements ne changent pas.

@@ -4,7 +4,8 @@
 // Fêtes, ni annoncée pendant elle. Chaque tempête est annoncée TEMPETE.annonce jours d'avance (TOUR_ANNONCE avec une tour
 // de guet, lot B : jamais pendant la trêve ni avant le lendemain de la tempête précédente) ; la barre de préparation a
 // TEMPETE.crans crans : un par jour travaillé pendant l'annonce (une quête payée, non remballée), et un cran manqué
-// s'achète, au plus un par jour d'annonce écoulé (« Rentrer du bois », game.prepa = { jour, achetes }).
+// s'achète, au plus un par jour d'annonce écoulé (« Rentrer du bois », game.prepa = { jour, achetes }) ; un hangar à
+// chasse-neige (étape 2b) en remplit un d'avance (HANGAR_CRANS).
 // Le jour venu, au passage du temps, la tempête se règle une fois, sous la clé tempete:{jour} du registre :
 //   - barre pleine : tenue, la récompense au registre (elle attend jusqu'au dimanche si l'on n'ouvre pas ce jour-là) ;
 //   - sinon, si l'annonce a été vue (dernier passage pendant l'annonce, premiers pas déjà faits) et qu'on ouvre l'app le
@@ -36,6 +37,12 @@ import { villeDe } from './meteo.js';
 export const TEMPETE = { annonce: 3, ecart: [7, 14], fin: '03-31', crans: 3, cran: { materials: 3 }, tenue: { materials: 6 } };
 /** Jours d'annonce avec une tour de guet (bible §5, lot B). */
 export const TOUR_ANNONCE = 6; // 7 à l'envoi du lot B ; 6 depuis le 9 octobre (Alex : l'alerte restait affichée 63 % des jours d'hiver)
+/**
+ * Le hangar à chasse-neige (étape 2b, décision 57, choix d'Alex) : chaque annonce part avec ce nombre de crans déjà remplis.
+ * Il ne compte pas dans la limite des crans achetés (un par jour d'annonce écoulé : ils remplacent un jour travaillé).
+ * Comme la tour, il compte dès qu'il est debout, même bâti pendant une annonce.
+ */
+export const HANGAR_CRANS = 1;
 /** Jours d'annonce de ce village : TOUR_ANNONCE avec une tour de guet debout, TEMPETE.annonce sans elle. */
 export const annonceDe = (game) => (compte(game, 'tour') ? TOUR_ANNONCE : TEMPETE.annonce);
 
@@ -115,14 +122,16 @@ export function tempeteEnVue(day, annonce = TEMPETE.annonce, game) {
 
 /**
  * Barre de la tempête du `jour`, vue le `day` : { travailles (jours travaillés de l'annonce, jusqu'à `day` et avant la
- * tempête), achetes (crans achetés pour elle), crans (au plus max), max }.
+ * tempête), achetes (crans achetés pour elle), hangar (HANGAR_CRANS avec un hangar à chasse-neige debout, sinon 0),
+ * crans (au plus max), max }.
  */
 export function preparation(game, ledger, jour, day) {
   const avant = addDays(debutAnnonce(jour, annonceDe(game), game), -1);
   const jusqua = day < jour ? day : addDays(jour, -1);
   const travailles = jusqua > avant ? joursTravailles(ledger, avant, jusqua) : 0;
   const p = isObj(game.prepa) && game.prepa.jour === jour ? Math.max(0, Math.floor(Number(game.prepa.achetes)) || 0) : 0;
-  return { travailles, achetes: p, crans: Math.min(TEMPETE.crans, travailles + p), max: TEMPETE.crans };
+  const hangar = compte(game, 'hangar') ? HANGAR_CRANS : 0;
+  return { travailles, achetes: p, hangar, crans: Math.min(TEMPETE.crans, travailles + p + hangar), max: TEMPETE.crans };
 }
 
 const premiersPasFaits = (tasks, game, ledger) => !etatPremiersPas(tasks, game, ledger).courant;

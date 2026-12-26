@@ -13,7 +13,7 @@ import { Ctx } from './quests.js';
 import { gameDay, weekStart, addDays } from './time.js';
 import { round1 } from './reward.js';
 import { hasKey, semaineKey } from './ledger.js';
-import { BATIMENTS, CULTURE, ACCUEIL_NOURRITURE, joursTravailles, manque } from './batiments.js';
+import { BATIMENTS, CULTURE, ACCUEIL_NOURRITURE, joursTravailles, manque, produireTournee } from './batiments.js';
 import { etatPremiersPas, suivreObjectifs } from './objectifs.js';
 
 /** Jours travaillés pour un permis. */
@@ -39,16 +39,28 @@ export const SEMAINE_TENUE = { jours: 5, materials: 12 };
 
 /**
  * Effets des niveaux : le réglage touché, puis sa valeur aux niveaux 1, 2, 3… (le nombre de valeurs est le niveau le
- * plus haut du quartier). Le Garage s'arrête au niveau 2 pour l'instant (la tournée d'hiver du niveau 3 est reportée).
+ * plus haut du quartier). Au niveau 3, le Garage garde 3 jours de pousse (jamais 2 : deux fois plus de semis et de
+ * récoltes à toucher) et ajoute la tournée d'hiver (TOURNEE, plus bas).
  */
 export const EFFETS_QUARTIERS = {
   champs: { reglage: 'recoltePotager', niveaux: [5, 6, 7] }, // Nourriture par récolte du potager
   atelier: { reglage: 'recolteSerre', niveaux: [5, 6, 7] }, // Nourriture par récolte de la petite serre
   mairie: { reglage: 'prixFamille', niveaux: [15, 12, 9] }, // Nourriture pour accueillir une famille
   ecole: { reglage: 'placesParChalet', niveaux: [3, 4, 5] }, // places par chalet
-  garage: { reglage: 'joursPousse', niveaux: [4, 3] }, // jours de visite avant qu'une culture soit mûre (lot J)
+  garage: { reglage: 'joursPousse', niveaux: [4, 3, 3] }, // jours de visite avant qu'une culture soit mûre (lot J)
   place: { reglage: 'stockagePlace', niveaux: [20, 40, 60] }, // Nourriture gardée en plus
 };
+
+/**
+ * La tournée d'hiver (Garage, niveau 3 ; reportée le 5 octobre 2026, reprise le 25 décembre, choix d'Alex) : de novembre
+ * à avril, chaque visite du jour donne de la Nourriture en plus, jamais au-delà de la réserve (produireTournee,
+ * batiments.js, au registre sous prod:tournee:{jour}). Le seul effet de niveau qui n'est pas un réglage de batiments.js.
+ */
+export const TOURNEE = { quartier: 'garage', niveau: 3, food: 1, mois: [11, 12, 1, 2, 3, 4] };
+/** Nourriture de la tournée d'hiver par visite du jour (0 avant le niveau 3 du Garage), sans regarder la saison. */
+export const tourneeDe = (game) => (niveauDe(game, TOURNEE.quartier) >= TOURNEE.niveau ? TOURNEE.food : 0);
+/** La tournée passe ce jour-là (novembre à avril). */
+export const tourneeOuverte = (day) => TOURNEE.mois.includes(Number(String(day).slice(5, 7)));
 
 // Valeur de chaque réglage au niveau 0 (lue à l'appel : batiments.js est dans le cycle d'import).
 const DEPART = {
@@ -128,6 +140,8 @@ export function monterQuartier(tasks, game, ledger, params, now) {
   g.niveaux = { ...g.niveaux, [quartier]: niveau };
   ctx.game = g;
   ctx.events.push({ type: 'quartier-monte', quartier, niveau, cout });
+  // la tournée d'hiver achetée pendant la visite du jour : sa part aussitôt, comme une centrale bâtie
+  if (quartier === TOURNEE.quartier) produireTournee(ctx);
   suivreObjectifs(ctx);
   return ctx.result();
 }

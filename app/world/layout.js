@@ -155,6 +155,10 @@ export const EMPLACEMENTS = {
   scierie: [{ r: -1.2, c: 2.15, h: 1, w: 1.8, bande: 'hameau' }, { r: -5, c: 10.4, h: 1, w: 1.8, bande: 'bourg' }],
   poulailler: [{ r: -1.1, c: 6.85, h: 0.95, w: 1.15, bande: 'hameau' }],
   cabane: [{ r: -1.25, c: 8.35, h: 1.1, w: 1.4, bande: 'hameau' }],
+  // les bâtiments du Bourg (étape 2b, décision 57) : à la place des piquets de leur chantier (CHANTIERS_BOURG, étape 1),
+  // la centrale à gauche, côté Champs, le hangar à chasse-neige à droite, sur le nouveau bord côté Garage
+  centrale: [{ r: -2.6, c: -2.8, h: 2, w: 2.6, bande: 'bourg' }],
+  hangar: [{ r: -1.2, c: 13.4, h: 1.5, w: 2, bande: 'bourg' }],
 };
 
 /**
@@ -415,15 +419,14 @@ export function bandeCells(bandes = []) {
 const ARBRES = new Set(['epinette', 'arbre', 'erable']);
 
 /**
- * Chantiers à venir du Bourg (l'île qui grandit, étape 1) : les piquets des quatre bâtiments du rang, posés sur la terre
- * gagnée en décor (ils ne se touchent pas encore ; l'étape 2 en fera des emplacements). Emprise en grille comme les
- * emplacements, hors des routes, du boulevard et de la lisière.
+ * Chantiers à venir du Bourg (l'île qui grandit, étape 1) : les piquets des bâtiments du rang pas encore à bâtir, posés
+ * sur la terre gagnée en décor ; ils ouvrent une fiche « à venir » (v2.23.1). Emprise en grille comme les emplacements,
+ * hors des routes, du boulevard et de la lisière. La centrale et le hangar à chasse-neige (ancien chantier « garage »)
+ * sont devenus des emplacements à l'étape 2b (EMPLACEMENTS) ; le marché et l'école de métiers suivent (v2.26).
  */
 export const CHANTIERS_BOURG = {
   marche: { r: -5.2, c: 6.75, h: 1.2, w: 2 },
   ecole: { r: -5.3, c: 2.6, h: 1.3, w: 2 },
-  centrale: { r: -2.6, c: -2.8, h: 2, w: 2.6 },
-  garage: { r: -1.2, c: 13.4, h: 1.5, w: 2 },
 };
 const surChantier = (u, v, m = 0.3) => Object.values(CHANTIERS_BOURG).some((e) => v > e.r - m && v < e.r + e.h + m && u > e.c - m && u < e.c + e.w + m);
 // bosquets de la terre gagnée au Bourg [modèle, r, c, matière]

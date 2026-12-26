@@ -2439,12 +2439,14 @@ Choix d'Alex le même soir, avant 21 h 14 : les quatre en double (parcelles, pet
 #### Étape 2b — Les quatre bâtiments du Bourg (choix d'Alex du 25 décembre vers 21 h 30, bible décision 57)
 
 v2.25 : le hangar à chasse-neige et la centrale solaire.
-- [ ] Simulation sur un village comme celui d'Alex (`tests/core/simulation.test.mjs`) : prix de la centrale (remboursée en 4 à 6 semaines), production par saison, prix du hangar ; tempêtes tenues avec et sans le hangar.
-- [ ] Cœur : centrale (rang Bourg, un exemplaire, Énergie à la visite du jour selon le mois, ou selon l'ensoleillement prévu du jour avec une ville réglée) ; hangar (rang Bourg, un exemplaire, un cran rempli au début de chaque annonce) ; essais.
-- [ ] Serveur : l'ensoleillement du jour lu chez Open-Meteo avec la neige (même requête), gardé dans la météo envoyée avec la partie ; essais de l'API.
+- [x] Simulation sur un village comme celui d'Alex (`tests/core/simulation.test.mjs`) : prix de la centrale (remboursée en 4 à 6 semaines), production par saison, prix du hangar ; tempêtes tenues avec et sans le hangar. Fait, (w) : centrale à 25 Énergie et 75 Matériaux, remboursée en 35 jours sur l'année (24 l'été, 53 l'hiver) ; hangar à 15 Énergie et 60 Matériaux, de janvier à mars 2027 (7 tempêtes), 7 tenues au lieu de 6 à une quête tous les deux jours, 4 au lieu de 0 à une tous les trois jours.
+- [x] Cœur : centrale (rang Bourg, un exemplaire, Énergie à la visite du jour selon le mois, ou selon l'ensoleillement prévu du jour avec une ville réglée) ; hangar (rang Bourg, un exemplaire, un cran rempli au début de chaque annonce) ; essais. Fait : `SOLAIRE`, `energieSolaire`, `produireCentrale` (`core/batiments.js`), `HANGAR_CRANS` et `preparation().hangar` (`core/hiver.js`), `PRODUCTEURS` ; 7 essais dans `tests/core/bourg-2b.test.mjs`, contre-épreuve faite (le hangar à 0 cran ou la centrale à 3 heures par Énergie les font échouer).
+- [x] Serveur : l'ensoleillement du jour lu chez Open-Meteo avec la neige (même requête), gardé dans la météo envoyée avec la partie ; essais de l'API. Fait (assistant), relu : `sunshine_duration` en secondes, vérifié chez Open-Meteo le 25 décembre (19 168 s à Montréal), converti en heures au dixième ; un ancien fichier sans `soleil` donne `{}`, la centrale reprend le mois.
 - [ ] Carte et interface (par /impeccable) : dessins des deux bâtiments à la place de leurs piquets, fiches courtes en chiffres, catalogue, barre de la tempête avec le cran du hangar.
 - [ ] Essais : scénario neuf aux trois largeurs, série complète.
 - [ ] Doc (bible, `ARCHITECTURE.md`, `DESIGN.md`, feuille de route), envoi en v2.25 sur l'accord d'Alex.
+
+- [x] Tournée d’hiver (Garage niveau 3, bible décision 58, accord d’Alex à 21 h 47) : de novembre à avril, 1 Nourriture à chaque visite du jour, jamais au-delà de la réserve ; `TOURNEE`, `produireTournee`, fiches de quartier (la comparaison montre la tournée au lieu de « 3 → 3 »), P.-S. de la lettre ; 6 essais dans `tests/core/tournee-hiver.test.mjs`, contre-épreuve faite. Corrigé avec elle : la lettre du matin ne disait rien de la centrale (elle cherchait des Matériaux ou de la Nourriture).
 
 v2.26 : l'école de métiers et le marché (même déroulé).
 

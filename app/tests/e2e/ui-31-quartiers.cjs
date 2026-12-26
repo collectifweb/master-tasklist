@@ -113,7 +113,7 @@ L.runScenario('31. Niveaux de quartier : fiche, achat par permis, catalogue et c
   // on peut le monter (lot L) : la pastille de la plaque, et son nom lu le dit
   R.check('plaque des Champs : « Champs · niv. 0 », lue « Champs : niveau 0. Tu peux monter au niveau 1. », pastille, sans barre', pc.text === 'Champs · niv. 0' && pc.label === 'Champs : niveau 0. Tu peux monter au niveau 1.' && pc.monte && pc.niveau === '0' && !pc.barre, JSON.stringify(pc));
   const pg = await plaque(page, 'garage');
-  R.check('plaque du Garage : son niveau acheté (2)', pg.text === 'Garage · niv. 2' && pg.label === 'Garage : niveau 2.', JSON.stringify(pg));
+  R.check('plaque du Garage : son niveau acheté (3)', pg.text === 'Garage · niv. 3' && pg.label === 'Garage : niveau 3.', JSON.stringify(pg));
 
   // ───── toucher la plaque des Champs : la fiche
   if (!(await hit(page, 'champs'))) { await page.click('[data-ow="quetes"]'); await page.waitForTimeout(450); } // le panneau la couvre
@@ -252,11 +252,11 @@ L.runScenario('31. Niveaux de quartier : fiche, achat par permis, catalogue et c
   });
   const row = (id) => cat.rows.find((r) => r.q === id) || {};
   R.check('catalogue : plus de ligne des permis en tête (la fiche « Permis » le dit)', !cat.permis);
-  R.check('catalogue : onglet « Quartiers », six lignes (les 11 bâtiments dans l’autre onglet)', cat.titre === 'Quartiers' && cat.rows.map((r) => r.q).join() === 'champs,atelier,mairie,ecole,garage,place' && cat.bats === 11, JSON.stringify(cat.rows.map((r) => r.q)));
+  R.check('catalogue : onglet « Quartiers », six lignes (les 13 bâtiments dans l’autre onglet)', cat.titre === 'Quartiers' && cat.rows.map((r) => r.q).join() === 'champs,atelier,mairie,ecole,garage,place' && cat.bats === 13, JSON.stringify(cat.rows.map((r) => r.q)));
   R.check('ligne des Champs : niveau, « 6 → 7 par récolte », prix en pastilles, la phrase lue', row('champs').nom === 'Champs · niveau 2' && row('champs').label === 'Champs · niveau 2' && row('champs').compare === '6 7 par récolte'
     && row('champs').prix === '3… 240… 180…'
     && row('champs').suivant === 'Maintenant : 6 Nourriture par récolte du potager. Niveau 3 : 7 Nourriture par récolte du potager. Prix : 3 permis, 240 Énergie et 180 Matériaux.', JSON.stringify(row('champs')));
-  R.check('ligne du Garage : le plus haut pour l’instant, sans prix', row('garage').nom === 'Garage · niveau 2' && row('garage').compare === '3 jours pour mûrir' && row('garage').etat === 'Le plus haut pour l’instant' && row('garage').prix === '', JSON.stringify(row('garage')));
+  R.check('ligne du Garage : la tournée d’hiver, le plus haut pour l’instant, sans prix', row('garage').nom === 'Garage · niveau 3' && row('garage').compare === '1 par visite l’hiver' && row('garage').etat === 'Le plus haut pour l’instant' && row('garage').prix === '', JSON.stringify(row('garage')));
   const manque = (await (async () => { const g = srv.game(); return `Il manque 3 permis, ${Math.ceil(Math.round((240 - g.resources.energy) * 10) / 10)} Énergie et ${Math.ceil(Math.round((180 - g.resources.materials) * 10) / 10)} Matériaux.`; })());
   R.check('ligne des Champs : ce qui manque (la phrase de la fiche), lue seulement : les pointillés le montrent', row('champs').data === 'manque' && row('champs').lu && row('champs').etat === manque, JSON.stringify({ vu: row('champs'), attendu: manque }));
   R.check('ligne de l’Atelier : « Il manque 1 permis… », lue, la pastille du permis en pointillés', row('atelier').data === 'manque' && row('atelier').lu && /^Il manque 1 permis/.test(row('atelier').etat) && /^1…/.test(row('atelier').prix), JSON.stringify(row('atelier')));
@@ -269,7 +269,7 @@ L.runScenario('31. Niveaux de quartier : fiche, achat par permis, catalogue et c
   await page.waitForTimeout(450);
   f = await fiche(page);
   R.check('Entrée sur la ligne du Garage : sa fiche, posée sur le catalogue', f.open && f.quartier === 'garage' && f.pile.join() === 'dlg-construire,dlg-quartier', JSON.stringify({ q: f.quartier, pile: f.pile }));
-  R.check('Garage au plus haut : pas de bouton d’achat ni de prix, « Niveau 2 : le plus haut pour l’instant. », la valeur seule (3)', !f.monter && !f.pastilles && f.max === 'Niveau 2 : le plus haut pour l’instant.' && f.compare.avant === '3' && f.compare.apres === null && f.compare.sr === 'Maintenant : 3 jours de passage pour qu’une culture mûrisse.', JSON.stringify({ max: f.max, compare: f.compare, p: f.pastilles }));
+  R.check('Garage au plus haut : pas de bouton d’achat ni de prix, « Niveau 3 : le plus haut pour l’instant. », la tournée seule (1)', !f.monter && !f.pastilles && f.max === 'Niveau 3 : le plus haut pour l’instant.' && f.compare.avant === '1' && f.compare.apres === null && f.compare.sr === 'Maintenant : Tournée d’hiver : 1 Nourriture à chaque visite du jour, de novembre à avril.', JSON.stringify({ max: f.max, compare: f.compare, p: f.pastilles }));
   R.check('le focus est dans la fiche', await page.evaluate(() => document.getElementById('dlg-quartier').contains(document.activeElement)));
   await shot(page, '31-pile');
   await page.keyboard.press('Escape');
@@ -349,7 +349,7 @@ L.runScenario('31. Niveaux de quartier : fiche, achat par permis, catalogue et c
     for (const id of core.PAS_IDS) g.premiersPas[id] = today; // un niveau s'achète après les premiers pas
     g.permis = { ...g.permis, dispo: 3 };
     g.resources = { ...g.resources, energy: 320, materials: 320, food: 5 };
-    g.niveaux = { ...g.niveaux, garage: 2 };
+    g.niveaux = { ...g.niveaux, garage: 3 }; // la tournée d'hiver : le quartier au plus haut
     return g;
   },
 });

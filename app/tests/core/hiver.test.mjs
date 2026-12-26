@@ -109,10 +109,10 @@ test('barre de préparation : un cran par jour travaillé pendant l’annonce, a
   const w = village(j);
   const ledger = [paye(addDays(j, -4)), paye(addDays(j, -3)), paye(addDays(j, -3), 'y'), paye(addDays(j, -2), 'z'), paye(j)];
   ledger.push({ key: reverseKey(`z-${addDays(j, -2)}`, 1), at: at(addDays(j, -2), 18), day: addDays(j, -2), type: 'reverse', taskId: `z-${addDays(j, -2)}`, occurrence: 1, pe: -7, energy: 0, materials: 0 });
-  assert.deepEqual(preparation(w.game, ledger, j, j), { travailles: 1, achetes: 0, crans: 1, max: 3 });
-  assert.deepEqual(preparation(w.game, [...ledger, paye(addDays(j, -1))], j, addDays(j, -1)), { travailles: 2, achetes: 0, crans: 2, max: 3 });
+  assert.deepEqual(preparation(w.game, ledger, j, j), { travailles: 1, achetes: 0, hangar: 0, crans: 1, max: 3 });
+  assert.deepEqual(preparation(w.game, [...ledger, paye(addDays(j, -1))], j, addDays(j, -1)), { travailles: 2, achetes: 0, hangar: 0, crans: 2, max: 3 });
   const plein = { ...w.game, prepa: { jour: j, achetes: 2 } };
-  assert.deepEqual(preparation(plein, [...ledger, paye(addDays(j, -1))], j, j), { travailles: 2, achetes: 2, crans: 3, max: 3 });
+  assert.deepEqual(preparation(plein, [...ledger, paye(addDays(j, -1))], j, j), { travailles: 2, achetes: 2, hangar: 0, crans: 3, max: 3 });
   assert.equal(preparation({ ...w.game, prepa: { jour: addDays(j, -11), achetes: 2 } }, ledger, j, j).achetes, 0, 'les crans d’une autre tempête ne comptent pas');
 });
 

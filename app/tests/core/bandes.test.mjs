@@ -163,7 +163,7 @@ test('phrase lue : « Nouveau rang : Hameau. » suivi de la forêt qui recule', 
 test('lot B : les emplacements posés sur une bande restent dans ses cases, hors de l’île de départ et de la route', () => {
   const surBande = Object.entries(EMPLACEMENTS).flatMap(([type, l]) => l.filter((s) => s.bande).map((s) => ({ type, ...s })));
   assert.deepEqual(surBande.map((s) => s.type).sort(),
-    ['cabane', 'chalet', 'chalet', 'eolienne', 'parcelle', 'parcelle', 'poulailler', 'scierie', 'scierie', 'serre', 'tour']);
+    ['cabane', 'centrale', 'chalet', 'chalet', 'eolienne', 'hangar', 'parcelle', 'parcelle', 'poulailler', 'scierie', 'scierie', 'serre', 'tour']);
   const chevauche = (a, b, m = 0) => a.r < b.r + b.h + m && b.r < a.r + a.h + m && a.c < b.c + b.w + m && b.c < a.c + a.w + m;
   for (const s of surBande) {
     const b = BANDES_ILE[s.bande];

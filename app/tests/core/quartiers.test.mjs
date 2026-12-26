@@ -259,14 +259,13 @@ test('refus : quartier inconnu, puis avant les premiers pas', () => {
   assert.equal(refusMonter(neuf.game, neuf.ledger, { quartier: 'garage', niveau: 3 }), 'Après tes premiers pas.');
 });
 
-test('refus : niveau le plus haut (Garage 2, les autres 3), « Déjà fait. », « Il faut d’abord le niveau n. »', () => {
-  assert.equal(niveauMax('garage'), 2);
-  for (const q of QUARTIER_IDS.filter((x) => x !== 'garage')) assert.equal(niveauMax(q), 3, q);
+test('refus : niveau le plus haut (3 partout, le Garage aussi depuis la tournée d’hiver), « Déjà fait. », « Il faut d’abord le niveau n. »', () => {
+  for (const q of QUARTIER_IDS) assert.equal(niveauMax(q), 3, q);
   const w = pret();
-  w.game.niveaux.garage = 2;
-  assert.equal(refusMonter(w.game, w.ledger, { quartier: 'garage', niveau: 3 }), 'Niveau 2 : le plus haut pour l’instant.');
-  assert.equal(refusMonter(w.game, w.ledger, { quartier: 'garage' }), 'Niveau 2 : le plus haut pour l’instant.'); // sans niveau visé : le suivant
-  assert.throws(() => step(w, monterQuartier, { quartier: 'garage', niveau: 3 }), /Niveau 2 : le plus haut pour l’instant\./);
+  w.game.niveaux.garage = 3;
+  assert.equal(refusMonter(w.game, w.ledger, { quartier: 'garage', niveau: 4 }), 'Niveau 3 : le plus haut pour l’instant.');
+  assert.equal(refusMonter(w.game, w.ledger, { quartier: 'garage' }), 'Niveau 3 : le plus haut pour l’instant.'); // sans niveau visé : le suivant
+  assert.throws(() => step(w, monterQuartier, { quartier: 'garage', niveau: 4 }), /Niveau 3 : le plus haut pour l’instant\./);
   w.game.niveaux.champs = 3;
   assert.equal(refusMonter(w.game, w.ledger, { quartier: 'champs', niveau: 4 }), 'Niveau 3 : le plus haut pour l’instant.');
   w.game.niveaux.atelier = 1;
@@ -342,7 +341,7 @@ test('table des effets : niveau 0 = réglage de départ, puis un chiffre par niv
   const attendu = {
     champs: ['recoltePotager', [4, 5, 6, 7]],
     atelier: ['recolteSerre', [4, 5, 6, 7]],
-    garage: ['joursPousse', [5, 4, 3]],
+    garage: ['joursPousse', [5, 4, 3, 3]], // au niveau 3, jamais 2 jours : la tournée d'hiver en plus (bourg-2b)
     ecole: ['placesParChalet', [2, 3, 4, 5]],
     mairie: ['prixFamille', [18, 15, 12, 9]],
     place: ['stockagePlace', [0, 20, 40, 60]],

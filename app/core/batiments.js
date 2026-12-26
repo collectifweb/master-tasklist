@@ -15,8 +15,9 @@ import { round1 } from './reward.js';
 import { hasKey, reverseKey } from './ledger.js';
 import { rangDuVillage, RANGS } from './village.js';
 import { suivreObjectifs, noterRecolteHiver } from './objectifs.js';
-import { valeur, placesParChalet, permisDeRang } from './quartiers.js';
+import { valeur, placesParChalet, permisDeRang, tourneeDe, tourneeOuverte } from './quartiers.js';
 import { joursGeles, degatsALaRecolte, degatDe } from './imprevus.js';
+import { soleilDuJour } from './meteo.js';
 
 /**
  * Catalogue, dans l'ordre d'affichage. cout : { energy, materials } ; rang : identifiant de RANGS ; max : emplacements
@@ -39,6 +40,9 @@ export const BATIMENTS = {
   scierie: { rang: 'village', cout: { energy: 6, materials: 35 }, max: 2, un: 'une scierie', prerequis: 'atelier', rangParExemplaire: { 2: 'bourg' }, coutParExemplaire: { 2: { energy: 20, materials: 60 } } },
   poulailler: { rang: 'village', cout: { energy: 0, materials: 25 }, max: 1, un: 'un poulailler' },
   cabane: { rang: 'village', cout: { energy: 3, materials: 30 }, max: 1, un: 'une cabane à sucre' },
+  // les bâtiments du Bourg (étape 2b, décision 57), sur la terre gagnée, à la place de leurs piquets : un de chaque
+  centrale: { rang: 'bourg', cout: { energy: 25, materials: 75 }, max: 1, un: 'une centrale solaire', prerequis: 'atelier' },
+  hangar: { rang: 'bourg', cout: { energy: 15, materials: 60 }, max: 1, un: 'un hangar à chasse-neige' },
 };
 export const BATIMENT_IDS = Object.keys(BATIMENTS);
 
@@ -60,6 +64,20 @@ export const GRENIER_STOCKAGE = 40;
 export const ACCUEIL_NOURRITURE = 18;
 /** Énergie d'une éolienne, par jour de visite (lot J). */
 export const EOLIENNE_ENERGIE = 3;
+/**
+ * La centrale solaire (étape 2b, décision 57) : de l'Énergie par jour de visite, plus l'été. parMois : de janvier à
+ * décembre, sans ville réglée (ou sans prévision qui serve) ; avec une ville, l'ensoleillement prévu du jour
+ * (meteo.js, soleilDuJour) : une Énergie par `heures` heures de soleil, arrondie, entre `min` et `max` (un jour couvert
+ * donne quand même `min`). Valeurs réglées par la simulation (w).
+ */
+export const SOLAIRE = { parMois: [2, 3, 3, 4, 5, 6, 6, 5, 4, 3, 2, 2], heures: 2, min: 1, max: 6 };
+/** Énergie de la centrale ce jour-là : d'après les heures de soleil prévues (nombre), sinon d'après le mois. */
+export function energieSolaire(day, heures = null) {
+  if (typeof heures === 'number' && Number.isFinite(heures) && heures >= 0) {
+    return Math.max(SOLAIRE.min, Math.min(SOLAIRE.max, Math.round(heures / SOLAIRE.heures)));
+  }
+  return SOLAIRE.parMois[Number(day.slice(5, 7)) - 1];
+}
 /**
  * Bâtiments du rang Village qui produisent les jours de visite (lot B, puis lot J), comme l'éolienne : ce qu'ils donnent par jour
  * ({ materials } ou { food }) ; mois : seulement ces mois-là (la cabane à sucre, au temps des sucres).
@@ -316,6 +334,7 @@ export function construire(tasks, game, ledger, params, now) {
   ctx.game = g;
   ctx.events.push({ type: 'construction', id, batiment: type, cout });
   if (type === 'eolienne') produireEolienne(ctx, false);
+  else if (type === 'centrale') produireCentrale(ctx);
   else if (Object.hasOwn(PRODUCTION, type)) produireBatiments(ctx);
   suivreObjectifs(ctx);
   return ctx.result();
@@ -434,6 +453,32 @@ export function produireEolienne(ctx, premier) {
   ctx.append({ key, at: toISO(ctx.now), day: ctx.day, type: 'prod', batiment: 'eolienne', pe: 0, energy: EOLIENNE_ENERGIE * n, materials: 0 }, 'eolienne');
 }
 
+/**
+ * Production de la centrale solaire, appelée par advanceTime (quests.js) comme celle de l'éolienne : le premier passage du
+ * jour inscrit prod:centrale:{jour} au registre, une fois par jour. `ctx.params.meteo` : la prévision reçue du serveur
+ * (sans elle, ou bâtie au cours d'un geste, le mois décide). La neige ne l'ensevelit pas.
+ */
+export function produireCentrale(ctx) {
+  if (!compte(ctx.game, 'centrale') || aDonne(netDuJour(ctx.ledger, ctx.day, 'centrale'))) return;
+  const energy = energieSolaire(ctx.day, soleilDuJour(ctx.game, ctx.params.meteo, ctx.day)) * compte(ctx.game, 'centrale');
+  const key = cleLibre(ctx.ledger, `prod:centrale:${ctx.day}`);
+  ctx.append({ key, at: toISO(ctx.now), day: ctx.day, type: 'prod', batiment: 'centrale', pe: 0, energy, materials: 0 }, 'centrale');
+}
+
+/**
+ * La tournée d'hiver (Garage niveau 3, quartiers.js) : de novembre à avril, à la visite du jour, de la Nourriture en plus,
+ * jamais au-delà de la réserve (réserve pleine : rien, le passage suivant du même jour réessaie, comme le poulailler).
+ * Une fois par jour, au registre sous prod:tournee:{jour}, événement de récompense source 'tournee'.
+ */
+export function produireTournee(ctx) {
+  const n = tourneeDe(ctx.game);
+  if (!n || !tourneeOuverte(ctx.day) || aDonne(netDuJour(ctx.ledger, ctx.day, 'tournee'))) return;
+  const food = round1(Math.min(n, Math.max(0, stockage(ctx.game) - ctx.game.resources.food)));
+  if (!(food > 0)) return;
+  const key = cleLibre(ctx.ledger, `prod:tournee:${ctx.day}`);
+  ctx.append({ key, at: toISO(ctx.now), day: ctx.day, type: 'prod', batiment: 'tournee', pe: 0, energy: 0, materials: 0, food }, 'tournee');
+}
+
 /** Ce qu'un bâtiment producteur (PRODUCTION) a donné et qui reste acquis ce jour-là : productions moins reprises. */
 export function productionDuJour(ledger, day, type) {
   return netDuJour(ledger, day, type)[PRODUCTION[type].materials ? 'materials' : 'food'];
@@ -449,11 +494,13 @@ export function netDuJour(ledger, day, type) {
 const aDonne = (net) => net.energy > 0 || net.materials > 0 || net.food > 0;
 
 /**
- * Ce que chaque producteur a donné et qui reste acquis ce jour-là, l'éolienne puis ceux de PRODUCTION, sans ceux qui n'ont
- * rien donné : [{ type, energy, materials, food }]. Le P.-S. de la lettre du matin le dit (lot J).
+ * Ce que chaque producteur a donné et qui reste acquis ce jour-là, l'éolienne, la centrale, ceux de PRODUCTION puis la
+ * tournée d'hiver, sans
+ * ceux qui n'ont rien donné : [{ type, energy, materials, food }]. Le P.-S. de la lettre du matin le dit (lot J).
  */
+export const PRODUCTEURS = ['eolienne', 'centrale', ...Object.keys(PRODUCTION), 'tournee']; // la tournée d'hiver n'est pas un bâtiment
 export function productionsDuJour(ledger, day) {
-  return ['eolienne', ...Object.keys(PRODUCTION)].map((type) => ({ type, ...netDuJour(ledger, day, type) })).filter(aDonne);
+  return PRODUCTEURS.map((type) => ({ type, ...netDuJour(ledger, day, type) })).filter(aDonne);
 }
 
 /** Vrai si ce bâtiment producteur travaille ce jour-là (la cabane à sucre dort hors du temps des sucres). */

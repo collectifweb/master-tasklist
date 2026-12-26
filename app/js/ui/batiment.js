@@ -34,7 +34,7 @@ import {
   refusConstruire, refusSemer, refusRecolter, refusAccueillir, logements, stockage, gameDay, eolienneDuJour,
   recolteDe, prixFamille, placesParChalet, valeur, visiteurDeLaSemaine, refusEchanger, IMPREVUS, DEGATS, degatDe, refusReparer,
   saisonDe, degatsALaRecolte, commandeDeLaSemaine, refusLivrer, PRODUCTION, netDuJour, produitCeJour, TOUR_ANNONCE,
-  TEMPETE, alerteTempete, SIROP, compte, productionsDuJour, manque, manqueDetail, niveauDe,
+  TEMPETE, alerteTempete, SIROP, compte, productionsDuJour, manque, manqueDetail, niveauDe, SOLAIRE, energieSolaire, HANGAR_CRANS,
 } from '../../core/index.js';
 import { EMPLACEMENTS, sectorAt } from '../../world/layout.js';
 import { t } from '../content.js';
@@ -49,10 +49,12 @@ function secteurDe(id) {
   return slot ? slot.sector || sectorAt(Math.floor(slot.r), Math.floor(slot.c)) : null;
 }
 // le {n} de « Ce que ça fait », lu au cœur : ce que l'éolienne et les producteurs du Village donnent par jour travaillé,
-// les jours d'annonce de la tour de guet, la place du grenier
+// les jours d'annonce de la tour de guet, la place du grenier ; au Bourg, le plus que donne la centrale (l'été), le cran
+// du hangar
 const N_FAIT = {
   eolienne: EOLIENNE_ENERGIE, grenier: GRENIER_STOCKAGE, tour: TOUR_ANNONCE,
   scierie: PRODUCTION.scierie.materials, poulailler: PRODUCTION.poulailler.food, cabane: PRODUCTION.cabane.food,
+  centrale: SOLAIRE.max, hangar: HANGAR_CRANS,
 };
 
 /** « Ce que ça fait » d'un type de bâtiment, avec les valeurs du cœur (aussi la phrase lue d'une ligne du catalogue). */
@@ -237,6 +239,13 @@ export function batimentModel(c, id) {
       : donne ? t('bat.eolienne.maintenant.fait', { n: EOLIENNE_ENERGIE }) : t('bat.eolienne.maintenant');
     m.muet = true;
     m.etat = { kind: 'production', res: 'energie', n: num(EOLIENNE_ENERGIE), fait: !d && donne, note: null }; // le dégât se dit au-dessus
+  } else if (type === 'centrale') {
+    // ce qu'elle a donné aujourd'hui ; avant le premier passage du jour, ce que donne le mois (le soleil prévu peut changer)
+    const day = gameDay(now);
+    const donne = netDuJour(ledger, day, 'centrale').energy;
+    m.maintenant = donne > 0 ? t('bat.centrale.maintenant.fait', { n: numGain(donne) }) : t('bat.centrale.maintenant');
+    m.muet = true;
+    m.etat = { kind: 'production', res: 'energie', n: num(donne > 0 ? donne : energieSolaire(day)), fait: donne > 0, note: null };
   } else if (type === 'quai') {
     const v = visiteurDeLaSemaine(game, now);
     if (v) {
@@ -264,6 +273,8 @@ export function batimentModel(c, id) {
     m.maintenant = t('bat.grenier.maintenant', { stock: numPossede(game.resources.food), max: numPossede(stockage(game)) });
     m.muet = true;
     m.etat = { kind: 'stock', stock: numPossede(game.resources.food), max: numPossede(stockage(game)) };
+  } else if (type === 'hangar') {
+    m.maintenant = alerteTempete(c.tasks || [], game, ledger, now) ? t('bat.hangar.maintenant.annonce', { n: HANGAR_CRANS }) : t('bat.hangar.maintenant');
   } else if (type === 'tour') {
     const a = alerteTempete(c.tasks || [], game, ledger, now);
     m.maintenant = !a ? t('bat.tour.maintenant')
@@ -604,8 +615,10 @@ const enListe = new Intl.ListFormat('fr-CA', { type: 'conjunction' });
 export function psProduction(ledger, day) {
   const morceaux = [];
   for (const p of productionsDuJour(ledger, day)) {
-    const gains = p.type === 'eolienne' ? [['', p.energy]] : p.type === 'cabane' ? [['', p.food], ['.sirop', p.energy]] : [['', p.materials || p.food]];
-    for (const [suite, n] of gains) if (entierGain(n) > 0) morceaux.push(t(`bat.${p.type}.ps${suite}`, { n: numGain(n) }));
+    const gains = p.type === 'eolienne' || p.type === 'centrale' ? [['', p.energy]] : p.type === 'cabane' ? [['', p.food], ['.sirop', p.energy]] : [['', p.materials || p.food]];
+    // la tournée d'hiver n'est pas un bâtiment : son texte est avec ceux du Garage
+    const cle = (suite) => (p.type === 'tournee' ? 'quartier.tournee.ps' : `bat.${p.type}.ps${suite}`);
+    for (const [suite, n] of gains) if (entierGain(n) > 0) morceaux.push(t(cle(suite), { n: numGain(n) }));
   }
   return morceaux.length ? t('letter.ps', { liste: enListe.format(morceaux) }) : null;
 }

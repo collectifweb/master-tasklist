@@ -17,7 +17,8 @@ const AUTRE = { nom: 'Autre-Village', lat: 47.25, lon: -71.25 };
 function corps(neiges = [5, 0, 3.2]) {
   const auj = gameDay(new Date());
   const time = Array.from({ length: 16 }, (_, k) => addDays(auj, k));
-  return { latitude: 46.5, longitude: -73.5, daily: { time, snowfall_sum: time.map((_, k) => neiges[k] ?? 0) } };
+  // sunshine_duration en secondes : 40 000 s = 11,1111 h, arrondies à 11,1 ; 0 le deuxième jour
+  return { latitude: 46.5, longitude: -73.5, daily: { time, snowfall_sum: time.map((_, k) => neiges[k] ?? 0), sunshine_duration: time.map((_, k) => (k === 1 ? 0 : 40000)) } };
 }
 
 /** Faux Open-Meteo : note chaque appel ; `repondre(url)` → { status, body, delai }. */
@@ -81,10 +82,10 @@ test('avec une ville : une lecture au premier GET, gardée pour le jour de jeu ;
   assert.equal(om.appels[0].pathname, '/v1/forecast');
   assert.equal(q.get('latitude'), '46.5');
   assert.equal(q.get('longitude'), '-73.5');
-  assert.equal(q.get('daily'), 'snowfall_sum');
+  assert.equal(q.get('daily'), 'snowfall_sum,sunshine_duration');
   assert.equal(q.get('timezone'), 'America/Montreal');
   assert.equal(q.get('forecast_days'), '16');
-  assert.deepEqual(Object.keys(m).sort(), ['jours', 'lat', 'lon', 'lue']);
+  assert.deepEqual(Object.keys(m).sort(), ['jours', 'lat', 'lon', 'lue', 'soleil']);
   assert.equal(m.lat, 46.5);
   assert.equal(m.lon, -73.5);
   assert.ok(Date.parse(m.lue) >= Math.floor(avant / 1000) * 1000 && Date.parse(m.lue) <= Date.now(), m.lue);
@@ -214,3 +215,49 @@ test('code d’accès manquant ou faux : refusé avant tout appel', () => {
     assert.equal(om.appels.length, 1);
   });
 });
+
+test('soleil : heures arrondies au dixième, valeurs hors 0 à 24 h ou illisibles ignorées', () => avecMeteo({}, async (s, om) => {
+  const auj = gameDay(new Date());
+  om.repondre(() => {
+    const b = corps();
+    b.daily.sunshine_duration[2] = 90000; // plus de 24 h
+    b.daily.sunshine_duration[3] = -5;
+    b.daily.sunshine_duration[4] = null;
+    b.daily.sunshine_duration[5] = '3600';
+    b.daily.sunshine_duration[6] = 86400; // 24 h pile
+    return { status: 200, body: b };
+  });
+  const m = await lecture(s);
+  assert.equal(m.soleil[auj], 11.1);
+  assert.equal(m.soleil[addDays(auj, 1)], 0);
+  for (const k of [2, 3, 4, 5]) assert.equal(m.soleil[addDays(auj, k)], undefined, `jour ${k}`);
+  assert.equal(m.soleil[addDays(auj, 6)], 24);
+  assert.equal(Object.keys(m.jours).length, 16, 'la neige ne change pas');
+  assert.deepEqual(lireCache(s).soleil, m.soleil);
+}));
+
+test('soleil : réponse sans sunshine_duration, ou de longueur fausse : `soleil` vide, la neige reste', () => avecMeteo({}, async (s, om) => {
+  om.repondre(() => { const b = corps(); delete b.daily.sunshine_duration; return { status: 200, body: b }; });
+  const m = await lecture(s);
+  assert.deepEqual(m.soleil, {});
+  assert.equal(Object.keys(m.jours).length, 16);
+  partie(s, AUTRE); // nouvelle lecture
+  om.repondre(() => { const b = corps(); b.daily.sunshine_duration = [1, 2, 3]; return { status: 200, body: b }; });
+  const n = await lecture(s);
+  assert.deepEqual(n.soleil, {});
+  assert.equal(Object.keys(n.jours).length, 16);
+}));
+
+test('soleil : un ancien fichier gardé sans `soleil` reste lisible (soleil vide, aucune erreur)', () => avecMeteo({}, async (s, om) => {
+  const auj = gameDay(new Date());
+  await lecture(s);
+  const c = lireCache(s);
+  delete c.soleil;
+  ecrireCache(s, c);
+  const m = await lecture(s);
+  assert.equal(om.appels.length, 1, 'toujours du jour : pas de nouvel appel');
+  assert.deepEqual(m.soleil, {});
+  assert.equal(m.jours[auj], 5);
+  const r = await s.op([{ type: 'task.upsert', task: { id: 'a1', status: 'done' } }]);
+  assert.deepEqual((await r.json()).meteo.soleil, {});
+}));

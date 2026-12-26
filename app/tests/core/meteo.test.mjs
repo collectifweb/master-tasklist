@@ -8,7 +8,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   METEO, reglerVille, villeDe, TEMPETE, tempetesDeLHiver, estJourDeTempete, debutAnnonce, alerteTempete, preparation,
-  refusPreparer, preparer, advanceTime, calendrierImprevus, PAS_IDS, addDays, isTruce,
+  refusPreparer, preparer, advanceTime, soleilDuJour, calendrierImprevus, PAS_IDS, addDays, isTruce,
 } from '../../core/index.js';
 import { fresh, step, task } from './helpers.mjs';
 
@@ -345,4 +345,29 @@ test('retirer la ville avec la tour de guet : le tirage reprend avec les tempêt
   const sans = step(village(R, { tempetes: { notees: avant } }), reglerVille, { ville: null }, at(R)).world;
   assert.equal(alerteTempete(sans.tasks, sans.game, sans.ledger, at(R)), null);
   assert.equal(alerteTempete(sans.tasks, sans.game, sans.ledger, at(addDays(D, -3))).debut, addDays(D, -3));
+});
+
+// ----- soleilDuJour : l'ensoleillement prévu, pour la centrale solaire -----
+test('soleilDuJour : les heures du jour pour la ville réglée ; null sans ville, autre ville, vieille, jour absent, ancien fichier', () => {
+  const day = '2026-06-10';
+  const game = { reglages: { ville: { ...VILLE } } };
+  const meteo = { ...prevision(day), soleil: { [day]: 11.3, [addDays(day, 1)]: 0, [addDays(day, 2)]: 24, [addDays(day, 3)]: 25, [addDays(day, 4)]: -1 } };
+  assert.equal(soleilDuJour(game, meteo, day), 11.3);
+  assert.equal(soleilDuJour(game, meteo, addDays(day, 1)), 0, 'zéro heure : une valeur, pas un manque');
+  assert.equal(soleilDuJour(game, meteo, addDays(day, 2)), 24);
+  assert.equal(soleilDuJour(game, meteo, addDays(day, 3)), null, 'plus de 24 h : ignoré');
+  assert.equal(soleilDuJour(game, meteo, addDays(day, 4)), null, 'négatif : ignoré');
+  assert.equal(soleilDuJour(game, meteo, addDays(day, 9)), null, 'jour absent');
+  assert.equal(soleilDuJour({ reglages: {} }, meteo, day), null, 'aucune ville');
+  assert.equal(soleilDuJour({}, meteo, day), null);
+  assert.equal(soleilDuJour(game, null, day), null, 'prévision absente');
+  assert.equal(soleilDuJour(game, { ...meteo, lat: 47.25, lon: -71.25 }, day), null, 'prévision d’une autre ville');
+  assert.equal(soleilDuJour(game, { ...meteo, lat: 46.504 }, day), 11.3, 'même ville au centième');
+  const { soleil: _s, ...ancien } = meteo;
+  assert.equal(soleilDuJour(game, ancien, day), null, 'ancien fichier sans soleil');
+  assert.equal(soleilDuJour(game, { ...meteo, soleil: {} }, day), null, 'soleil vide');
+  // lue le jour même : sert 2 jours de jeu, pas 3
+  const lue = { ...meteo, lue: at(day, 12), soleil: { ...meteo.soleil, [addDays(day, 2)]: 8.5, [addDays(day, 3)]: 9 } };
+  assert.equal(soleilDuJour(game, lue, addDays(day, 2)), 8.5);
+  assert.equal(soleilDuJour(game, lue, addDays(day, 3)), null, 'prévision trop vieille');
 });
