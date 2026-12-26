@@ -520,6 +520,7 @@ export function createWorld(container, options = {}) {
   // Les plaques suivent leur ancre mais restent dans la zone libre : jamais sous le HUD, la feuille,
   // la colonne des commandes (rangée « Vue » dépliée comprise) ni hors de l'écran (elles se rangent alors au bord).
   const plaqueSize = {};
+  let plaquesVues = []; // boîtes des plaques posées, dans la vue, avec une marge : les flèches de côté s'en écartent
   let zoomBox = null; // colonne : [gauche, haut, droite, bas] en coordonnées de vue, jusqu'au bord droit
   let rowBox = null;  // rangée « Vue » dépliée, ou null
   function measurePlaques() {
@@ -542,7 +543,7 @@ export function createWorld(container, options = {}) {
   }
   function placePlaques() {
     if (!zoomBox) return;
-    const m = 8;
+    const m = 8, posees = [], places = [];
     for (const s of SECTOR_ORDER) {
       const b = plaqueEls[s];
       if (!b || !plaqueSize[s]) continue;
@@ -551,8 +552,10 @@ export function createWorld(container, options = {}) {
       const [x, y] = camera.toContent(...P(u, v));
       let vl = x - w / 2 - camera.sx;
       let vt = (mode === 'hang' ? y + 8 : y - h / 2) - camera.sy;
+      const l0 = vl, t0 = vt;
       vl = Math.max(m, Math.min(camera.W - w - m, vl));
       vt = Math.max(camera.top + m, Math.min(camera.H - camera.bottom - h - m, vt));
+      const auBord = vl !== l0 ? 'y' : vt !== t0 ? 'x' : null; // rangée au bord : elle glisse le long de ce bord
       const hit = (z) => vl + w > z[0] && vl < z[2] && vt + h > z[1] && vt < z[3];
       const z = zoomBox;
       if (hit(z)) {
@@ -579,8 +582,31 @@ export function createWorld(container, options = {}) {
           .filter((c) => dans(c) && libre(...c) && sage(c)).sort((a, c) => d(a) - d(c))[0];
         if (best) [vl, vt] = best;
       }
+      places.push({ b, w, h, vl, vt, auBord, boxes });
+    }
+    // rangées au bord (leur ancre est hors de la zone libre) : posées après les autres ; sur un bâtiment ou une plaque déjà
+    // posée, chacune glisse le long de son bord jusqu'à la place la plus proche qui ne couvre aucun bâtiment, hors de la
+    // colonne, des bulles et des autres plaques (26 décembre 2026 : au Bourg, à 390 px, la plaque Champs couvrait l'atelier,
+    // et Champs et Mairie, rangées au même bord, s'empilaient)
+    const z = zoomBox;
+    for (const p of [...places.filter((q) => !q.auBord), ...places.filter((q) => q.auBord)]) {
+      const { b, w, h, auBord, boxes } = p;
+      let { vl, vt } = p;
+      if (auBord) {
+        const polys = zonesVues();
+        if (polys.some((poly) => rectSurPoly(vl, vt, vl + w, vt + h, poly))
+          || posees.some((q) => vl + w > q[0] && vl < q[2] && vt + h > q[1] && vt < q[3])) {
+          const obst = [...boxes, ...posees, z, ...(rowBox ? [rowBox] : [])];
+          const v = auBord === 'y'
+            ? glisser([vl, vt, w, h], 'y', camera.top + m, camera.H - camera.bottom - h - m, polys, obst)
+            : glisser([vl, vt, w, h], 'x', m, camera.W - w - m, polys, obst);
+          if (auBord === 'y') vt = v; else vl = v;
+        }
+      }
+      posees.push([vl - 4, vt - 4, vl + w + 4, vt + h + 4]);
       b.style.transform = `translate(${f(vl + camera.sx)}px, ${f(vt + camera.sy)}px)`;
     }
+    plaquesVues = posees;
   }
 
   // ---- bulles (lot L) : au-dessus de ce qui attend un geste (view.js, b.bulle), dans le contenu défilable comme les
@@ -617,6 +643,7 @@ export function createWorld(container, options = {}) {
     bulleList = list.map((b) => ({ id: b.id, kind: b.bulle.kind }));
     placeBulles();
     placePlaques();
+    placeBords(); // après les plaques : les flèches de côté s'en écartent
   }
   /** Zones de toucher des objets, dans le contenu : [{ id, poly, repere }]. Un repère fixe (clôture, lanterne, établi…)
    *  n'ouvre que la fiche de son quartier, que sa plaque ouvre aussi. */
@@ -648,6 +675,18 @@ export function createWorld(container, options = {}) {
       return Math.max(...a) > Math.min(...c) && Math.max(...c) > Math.min(...a);
     });
   };
+  /** Haut d'une zone de toucher à l'abscisse x (le plus petit y où la verticale la croise), ou null hors de la zone. */
+  const bordHaut = (poly, x) => {
+    let y = null;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const [xi, yi] = poly[i], [xj, yj] = poly[j];
+      if ((xi <= x && x <= xj) || (xj <= x && x <= xi)) {
+        const yc = xi === xj ? Math.min(yi, yj) : yi + ((x - xi) * (yj - yi)) / (xj - xi);
+        if (y === null || yc < y) y = yc;
+      }
+    }
+    return y;
+  };
   let zonesBat = []; // zones des bâtiments (sans les repères), dans le contenu : les flèches au bord s'en écartent
   /** Place de chaque bulle (lot L, revu le 24 décembre 2026) : au-dessus de son bâtiment, sinon à sa droite, sinon à sa
    *  gauche, la première qui ne couvre ni un autre bâtiment (une caisse, le phare) ni une bulle déjà posée ; un repère
@@ -657,16 +696,23 @@ export function createWorld(container, options = {}) {
     const zones = zonesDeToucher(), posees = [];
     zonesBat = zones.filter((z) => !z.repere).map((z) => z.poly);
     const PAS = 8, TOL = 2; // 8 × 8 points par bulle ; au-dessus, 2 points sur un autre bâtiment (3 %) sont tolérés
+    const aire = (poly) => Math.abs(poly.reduce((a, [x1, y1], i) => { const [x2, y2] = poly[(i + 1) % poly.length]; return a + x1 * y2 - x2 * y1; }, 0)) / 2;
+    const aires = new Map(zones.map((z) => [z, Math.max(1, aire(z.poly))]));
+    // k : points sur un autre bâtiment ou une bulle posée ; r : sur un repère ; part : la plus grande part d'un même
+    // bâtiment que la bulle cacherait (sans place libre, on prend celle qui n'en entame aucun franchement)
     const couvre = (c, id) => {
       let k = 0, r = 0;
+      const sur = new Map();
       for (let i = 0; i < PAS; i++) for (let j = 0; j < PAS; j++) {
         const x = c.l + (c.w * (i + 0.5)) / PAS, y = c.t + (c.h * (j + 0.5)) / PAS;
         if (posees.some((q) => x > q[0] && x < q[2] && y > q[1] && y < q[3])) { k += 2; continue; }
         let rep = false, bat = false;
-        for (const z of zones) if (z.id !== id && dansPoly(x, y, z.poly)) { if (z.repere) rep = true; else bat = true; }
+        for (const z of zones) if (z.id !== id && dansPoly(x, y, z.poly)) { if (z.repere) rep = true; else { bat = true; sur.set(z, (sur.get(z) || 0) + 1); } }
         if (bat) k++; else if (rep) r++;
       }
-      return [k, r];
+      const point = (c.w * c.h) / (PAS * PAS);
+      const part = Math.max(0, ...[...sur].map(([z, n]) => (n * point) / aires.get(z)));
+      return [k, r, part];
     };
     for (const { id } of bulleList) {
       const n = bulleEls.get(id), p = scene.pointOf(id, 1);
@@ -684,10 +730,20 @@ export function createWorld(container, options = {}) {
         const [xd, yd] = cote(1), [xg, yg] = cote(-1);
         cands.push({ cote: 'droite', l: xd + 2, t: yd - BULLE_W / 2, w: BULLE_H, h: BULLE_W, at: [xd + 2 + BULLE_H - BULLE_W / 2, yd] });
         cands.push({ cote: 'gauche', l: xg - 2 - BULLE_H, t: yg - BULLE_W / 2, w: BULLE_H, h: BULLE_W, at: [xg - 2 - BULLE_H + BULLE_W / 2, yg] });
+        for (const dy of [-12, 12]) {
+          cands.push({ cote: 'droite', l: xd + 2, t: yd + dy - BULLE_W / 2, w: BULLE_H, h: BULLE_W, at: [xd + 2 + BULLE_H - BULLE_W / 2, yd + dy] });
+          cands.push({ cote: 'gauche', l: xg - 2 - BULLE_H, t: yg + dy - BULLE_W / 2, w: BULLE_H, h: BULLE_W, at: [xg - 2 - BULLE_H + BULLE_W / 2, yg + dy] });
+        }
+        // au-dessus, décalée de 12 ou 24 px, la pointe toujours sur le bord haut de sa zone (26 décembre 2026 : au Bourg,
+        // les cinq parcelles mûres, la bulle de la parcelle 2 prenait le coin de la parcelle 1 aux trois largeurs)
+        for (const dx of [-12, 12, -24, 24, -36, 36]) {
+          const yb = bordHaut(poly, x + dx);
+          if (yb !== null) cands.push({ cote: 'haut', l: x + dx - BULLE_W / 2, t: yb + 4 - BULLE_H, w: BULLE_W, h: BULLE_H, at: [x + dx, yb + 4 - BULLE_H + BULLE_W / 2] });
+        }
       }
-      cands.forEach((c, i) => { [c.k, c.r] = couvre(c, id); c.i = i; });
-      const c = cands.find((q) => q.k <= (q.i === 0 ? TOL : 0))
-        || cands.reduce((a, q) => (q.k < a.k || (q.k === a.k && q.r < a.r) ? q : a));
+      cands.forEach((c, i) => { [c.k, c.r, c.part] = couvre(c, id); c.i = i; });
+      const c = cands.find((q) => q.k <= (q.cote === 'haut' ? TOL : 0))
+        || cands.reduce((a, q) => (q.part < a.part - 0.005 || (Math.abs(q.part - a.part) <= 0.005 && (q.k < a.k || (q.k === a.k && q.r < a.r))) ? q : a));
       if (n.dataset.cote !== c.cote) n.dataset.cote = c.cote;
       n.style.transform = `translate(${f(c.l)}px, ${f(c.t)}px)`;
       n._at = c.at; // centre du rond, dans le contenu
@@ -778,9 +834,13 @@ export function createWorld(container, options = {}) {
       let x, y;
       if (c === 'gauche' || c === 'droite') {
         x = c === 'gauche' ? 0 : camera.W - w;
-        y = Math.max(camera.top + m, Math.min(camera.H - camera.bottom - h - m, avg('vy') - h / 2));
-        y = eviterBord(x, y, w, h, list, camera.top + m, camera.H - camera.bottom - h - m);
-        if (c === 'droite' && z && y + h > z[1] && y < z[3]) y = Math.max(camera.top + m, z[1] - h);
+        const lo = camera.top + m;
+        let hi = camera.H - camera.bottom - h - m;
+        // à droite, au-dessus de la colonne des commandes, dès la recherche (26 décembre 2026 : remontée après coup, elle
+        // retombait sur la 3e serre du Bourg à 390 px)
+        if (c === 'droite' && z && x + w > z[0]) hi = Math.max(lo, Math.min(hi, z[1] - h));
+        y = Math.max(lo, Math.min(hi, avg('vy') - h / 2));
+        y = eviterBord(x, y, w, h, list, lo, hi);
       } else {
         x = Math.max(m, Math.min(camera.W - w - m, avg('vx') - w / 2));
         y = c === 'haut' ? camera.top : camera.H - camera.bottom - h;
@@ -789,21 +849,50 @@ export function createWorld(container, options = {}) {
       b.style.transform = `translate(${f(x)}px, ${f(y)}px)`;
     }
   }
-  /** Hauteur la plus proche (160 px au plus) où une flèche de côté ne couvre ni la zone de toucher d'un bâtiment ni une
-   *  bulle qu'elle ne compte pas (24 décembre 2026 : à 390 px, elle prenait le bout visible de la parcelle 1). */
+  /** Hauteur la plus proche où une flèche de côté ne couvre ni la zone de toucher d'un bâtiment ni une bulle qu'elle ne
+   *  compte pas (24 décembre 2026 : à 390 px, elle prenait le bout visible de la parcelle 1) ; sans telle hauteur, celle
+   *  qui en couvre le moins (26 décembre 2026 : au Bourg, à 390 px, faute de place à 160 px, elle restait sur le chalet 2). */
   function eviterBord(x, y0, w, h, list, lo, hi) {
     const ids = new Set(list.map((q) => q.id));
-    const polys = zonesBat.map((poly) => poly.map(([a, b]) => [a - camera.sx, b - camera.sy]))
-      .filter((poly) => poly.some((q) => q[0] > x - 1) && poly.some((q) => q[0] < x + w + 1));
     const autres = [];
     for (const { id } of bulleList) {
       const n = bulleEls.get(id);
       if (!ids.has(id) && n?._box) autres.push([n._box[0] - camera.sx, n._box[1] - camera.sy, n._box[2] - camera.sx, n._box[3] - camera.sy]);
     }
-    const libre = (y) => !autres.some((q) => x + w > q[0] && x < q[2] && y + h > q[1] && y < q[3])
-      && !polys.some((poly) => rectSurPoly(x, y, x + w, y + h, poly));
-    for (let d = 0; d <= 160; d += 4) for (const y of d ? [y0 - d, y0 + d] : [y0]) if (y >= lo && y <= hi && libre(y)) return y;
-    return y0;
+    autres.push(...plaquesVues); // ni une plaque (26 décembre 2026 : à 390 px, elle descendait sur la plaque Atelier)
+    return glisser([x, y0, w, h], 'y', lo, hi, zonesVues(x, x + w), autres);
+  }
+  /** Zones de toucher des bâtiments (sans les repères) dans la vue, celles qui touchent la bande [x1, x2] (ou toutes). */
+  function zonesVues(x1 = -Infinity, x2 = Infinity) {
+    return zonesBat.map((poly) => poly.map(([a, b]) => [a - camera.sx, b - camera.sy]))
+      .filter((poly) => poly.some((q) => q[0] > x1 - 1) && poly.some((q) => q[0] < x2 + 1));
+  }
+  /** Fait glisser une boîte [x, y, w, h] le long d'un axe ('x' ou 'y', entre lo et hi) : la place la plus proche qui ne
+   *  couvre ni une zone de toucher ni une boîte de `autres` ; sans telle place, celle qui en couvre le moins (4 × 4 points),
+   *  la plus proche à égalité. Rend la coordonnée choisie sur cet axe. */
+  function glisser([x, y, w, h], axe, lo, hi, polys, autres) {
+    const v0 = axe === 'y' ? y : x;
+    const box = (v) => (axe === 'y' ? [x, v, x + w, v + h] : [v, y, v + w, y + h]);
+    const libre = (v) => {
+      const [l, t, r, b] = box(v);
+      return !autres.some((q) => r > q[0] && l < q[2] && b > q[1] && t < q[3]) && !polys.some((poly) => rectSurPoly(l, t, r, b, poly));
+    };
+    const couvert = (v) => {
+      const [l, t, r, b] = box(v);
+      let k = 0;
+      for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
+        const px = l + ((r - l) * (i + 0.5)) / 4, py = t + ((b - t) * (j + 0.5)) / 4;
+        if (autres.some((q) => px > q[0] && px < q[2] && py > q[1] && py < q[3]) || polys.some((poly) => dansPoly(px, py, poly))) k++;
+      }
+      return k;
+    };
+    const pas = [];
+    for (let d = 0; d <= hi - lo; d += 4) for (const v of d ? [v0 - d, v0 + d] : [v0]) if (v >= lo && v <= hi) pas.push(v);
+    const v = pas.find(libre);
+    if (v !== undefined) return v;
+    let best = v0, bk = Infinity;
+    for (let i = 0; i < pas.length; i += 2) { const k = couvert(pas[i]); if (k < bk) { bk = k; best = pas[i]; } }
+    return best;
   }
   /** Toucher une flèche : la caméra amène dans la zone libre ce qui attend de ce côté, le plus proche d'abord. */
   function allerBord(c) {
@@ -983,6 +1072,7 @@ export function createWorld(container, options = {}) {
     measurePlaques();
     placeBulles();
     placePlaques();
+    placeBords(); // après les plaques : les flèches de côté s'en écartent
     placeCoins();
     placeTag();
     placeSkip();

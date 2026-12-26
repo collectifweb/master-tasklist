@@ -118,7 +118,11 @@ L.runScenario('49 · les bulles de la carte : récolte d\'un toucher, réserve p
   R.check(`picto des bulles en papier, comme leur cerne (${tag})`, teintes.bulles.length > 0 && teintes.bulles.every(([p, c]) => p === c), JSON.stringify(teintes.bulles));
   R.check(`flèches au bord : chiffre en papier, 18 px, graisse 800 (${tag})`, teintes.bords.every(([c, b, fs, fw]) => c === b && fs === '18px' && fw === '800'), JSON.stringify(teintes.bords));
   R.check(`nom lu d'une récolte : « récolter +n Nourriture » (${tag})`, e0.bulles.filter((b) => b.kind === 'recolte').every((b) => gainDe(b) > 0), JSON.stringify(e0.bulles.map((b) => b.label)));
-  const cachees = e0.bulles.filter((b) => !b.touchable).length;
+  // hors de vue : impossible à toucher en son centre, ou ce centre à moins de 8 px du bord, comme le compte placeBords
+  // (world.js) ; 26 décembre 2026 : à 390 px, la bulle de la parcelle 1, décalée pour ne plus couvrir sa voisine, avait son
+  // centre à 4 px du bord gauche, comptée par la flèche et encore touchable
+  const W = page.viewportSize().width;
+  const cachees = e0.bulles.filter((b) => !b.touchable || b.r[0] + b.r[2] / 2 < 8 || b.r[0] + b.r[2] / 2 > W - 8).length;
   R.check(`toute bulle hors de vue est comptée dans une flèche au bord (${tag})`, e0.bords.reduce((s, b) => s + b.n, 0) === cachees, JSON.stringify({ cachees, bords: e0.bords }));
   R.check(`flèches au bord de 44 px, touchables, nommées (${tag})`, e0.bords.every((b) => b.r[2] >= 44 && b.r[3] >= 44 && b.touchable && /hors de vue/.test(sp(b.label))), JSON.stringify(e0.bords));
   if (tag === 390) R.check('à 390 px, une flèche au bord pour les parcelles hors de vue', e0.bords.length > 0, JSON.stringify(e0.bulles.map((b) => [b.de, b.touchable])));
