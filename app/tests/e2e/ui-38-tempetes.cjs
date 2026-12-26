@@ -271,6 +271,7 @@ const at = (day, h = 15) => new Date(`${day}T${String(h).padStart(2, '0')}:00:00
       await pb.click('.bandeau-alerte-go');
       let f = await L.waitFor(async () => { const x = await fiche(pb); return x.open && x.id === CIBLE ? x : null; }, 4000);
       await pb.waitForTimeout(700);
+      f = await fiche(pb); // relue après la montée de la fiche (translateY) : mesurée pendant, la hauteur du bouton tombait à 43,99997 px
       R.check('« Déneiger » ouvre la fiche : « Sous la neige », « Déneiger · 2 Énergie »', f?.degat?.type === 'neige' && f.degat.titre === 'Sous la neige' && f.degat.go?.text === 'Déneiger · 2 Énergie' && !f.degat.go.off && f.degat.go.h >= 44, JSON.stringify(f));
       R.check('fiche : les deux autres voies, une quête Terrain et la fonte', f?.degat?.voies[0] === 'Ou termine une quête Terrain : elle règle ça, gratuitement.' && f.degat.voies[1] === 'Sinon, la neige fond dans 3 jours.', JSON.stringify(f?.degat?.voies));
       await shot(pb, '38-fiche');
