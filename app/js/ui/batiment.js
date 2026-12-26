@@ -30,11 +30,12 @@
 // qui restent ne s'y redisent pas quand le marchand est là (l'état du quai les dit) ; les règles de l'étal, du rachat du
 // jour et de la commande sont dans le repli.
 import {
-  BATIMENTS, coutDe, exemplaireVise, CHAUFFAGE, GRENIER_STOCKAGE, EOLIENNE_ENERGIE, aBati, etatCulture, coutSemis,
+  BATIMENTS, coutDe, exemplaireVise, CHAUFFAGE, GRENIER_STOCKAGE, aBati, etatCulture, coutSemis,
   refusConstruire, refusSemer, refusRecolter, refusAccueillir, logements, stockage, gameDay, eolienneDuJour,
   recolteDe, prixFamille, placesParChalet, valeur, visiteurDeLaSemaine, refusEchanger, IMPREVUS, DEGATS, degatDe, refusReparer,
   saisonDe, degatsALaRecolte, commandeDeLaSemaine, refusLivrer, PRODUCTION, netDuJour, produitCeJour, TOUR_ANNONCE,
   TEMPETE, alerteTempete, SIROP, compte, productionsDuJour, manque, manqueDetail, niveauDe, SOLAIRE, energieSolaire, HANGAR_CRANS,
+  METIERS, plusMetiers, parExemplaire, marcheDuJour, refusMarche,
 } from '../../core/index.js';
 import { EMPLACEMENTS, sectorAt } from '../../world/layout.js';
 import { t } from '../content.js';
@@ -48,21 +49,33 @@ function secteurDe(id) {
   const slot = EMPLACEMENTS[typeOf(id)]?.[Number(String(id).match(/-(\d+)$/)?.[1]) - 1];
   return slot ? slot.sector || sectorAt(Math.floor(slot.r), Math.floor(slot.c)) : null;
 }
-// le {n} de « Ce que ça fait », lu au cœur : ce que l'éolienne et les producteurs du Village donnent par jour travaillé,
-// les jours d'annonce de la tour de guet, la place du grenier ; au Bourg, le plus que donne la centrale (l'été), le cran
-// du hangar
+// le {n} de « Ce que ça fait », lu au cœur : ce que l'éolienne et les producteurs du Village donnent par jour travaillé
+// (école de métiers comprise), les jours d'annonce de la tour de guet, la place du grenier ; au Bourg, le plus que donne la
+// centrale (l'été), le cran du hangar, le plus de l'école de métiers
 const N_FAIT = {
-  eolienne: EOLIENNE_ENERGIE, grenier: GRENIER_STOCKAGE, tour: TOUR_ANNONCE,
-  scierie: PRODUCTION.scierie.materials, poulailler: PRODUCTION.poulailler.food, cabane: PRODUCTION.cabane.food,
-  centrale: SOLAIRE.max, hangar: HANGAR_CRANS,
+  eolienne: (g) => parExemplaire(g, 'eolienne'), grenier: () => GRENIER_STOCKAGE, tour: () => TOUR_ANNONCE,
+  scierie: (g) => parExemplaire(g, 'scierie'), poulailler: (g) => parExemplaire(g, 'poulailler'), cabane: (g) => parExemplaire(g, 'cabane'),
+  centrale: (g) => SOLAIRE.max + plusMetiers(g), hangar: () => HANGAR_CRANS, metiers: () => METIERS.plus,
 };
 
 /** « Ce que ça fait » d'un type de bâtiment, avec les valeurs du cœur (aussi la phrase lue d'une ligne du catalogue). */
 export function faitText(game, type) {
   return t(`bat.${type}.fait`, {
     loge: placesParChalet(game), recolte: recolteDe(game, BATIMENTS[type].culture), jours: valeur(game, 'joursPousse'),
-    chauffage: CHAUFFAGE, n: N_FAIT[type], base: TEMPETE.annonce, sirop: num(SIROP.energie),
+    chauffage: CHAUFFAGE, n: N_FAIT[type]?.(game), base: TEMPETE.annonce, sirop: num(SIROP.energie),
   });
+}
+
+// L'école de métiers : ce qu'elle ajoute ce jour-là, par ressource, d'après les producteurs debout (la cabane au temps des
+// sucres seulement) : [{ res, n }] dans l'ordre de la barre, sans les ressources à 0.
+const RES_PRODUCTEUR = { eolienne: 'energie', centrale: 'energie', scierie: 'materiaux', poulailler: 'nourriture', cabane: 'nourriture' };
+function plusDuJour(game, day) {
+  const par = { energie: 0, materiaux: 0, nourriture: 0 };
+  for (const [type, res] of Object.entries(RES_PRODUCTEUR)) {
+    if (PRODUCTION[type] && !produitCeJour(type, day)) continue;
+    par[res] += compte(game, type) * METIERS.plus;
+  }
+  return Object.entries(par).filter(([, n]) => n > 0).map(([res, n]) => ({ res, n }));
 }
 
 /** « 15 Matériaux », « 4 Énergie et 20 Matériaux » (les mêmes mots et le même ordre que le HUD et les prix des quartiers). */
@@ -236,16 +249,16 @@ export function batimentModel(c, id) {
     const d = degatDe(game, id, now);
     const donne = eolienneDuJour(ledger, gameDay(now)) > 0;
     m.maintenant = d ? t(`bat.eolienne.maintenant.${d.type}`)
-      : donne ? t('bat.eolienne.maintenant.fait', { n: EOLIENNE_ENERGIE }) : t('bat.eolienne.maintenant');
+      : donne ? t('bat.eolienne.maintenant.fait', { n: parExemplaire(game, 'eolienne') }) : t('bat.eolienne.maintenant');
     m.muet = true;
-    m.etat = { kind: 'production', res: 'energie', n: num(EOLIENNE_ENERGIE), fait: !d && donne, note: null }; // le dégât se dit au-dessus
+    m.etat = { kind: 'production', res: 'energie', n: num(parExemplaire(game, 'eolienne')), fait: !d && donne, note: null }; // le dégât se dit au-dessus
   } else if (type === 'centrale') {
     // ce qu'elle a donné aujourd'hui ; avant le premier passage du jour, ce que donne le mois (le soleil prévu peut changer)
     const day = gameDay(now);
     const donne = netDuJour(ledger, day, 'centrale').energy;
     m.maintenant = donne > 0 ? t('bat.centrale.maintenant.fait', { n: numGain(donne) }) : t('bat.centrale.maintenant');
     m.muet = true;
-    m.etat = { kind: 'production', res: 'energie', n: num(donne > 0 ? donne : energieSolaire(day)), fait: donne > 0, note: null };
+    m.etat = { kind: 'production', res: 'energie', n: num(donne > 0 ? donne : energieSolaire(day) + plusMetiers(game)), fait: donne > 0, note: null };
   } else if (type === 'quai') {
     const v = visiteurDeLaSemaine(game, now);
     if (v) {
@@ -258,8 +271,12 @@ export function batimentModel(c, id) {
         return { id: o.id, donne: ressource(o.donne), recoit: ressource(o.recoit), prise: o.prise, raison, court, garde: o.garde ? o.garde.materials : null };
       };
       m.comptoir = v.offres.map(offre);
-      m.duJour = offre(v.duJour);
-      m.regle.push(t('bat.comptoir.intro'), t('bat.comptoir.jour.intro', { n: v.duJour.donne.materials, garde: v.duJour.garde.materials }));
+      m.regle.push(t('bat.comptoir.intro'));
+      // le rachat du jour, tant que le marché n'est pas bâti (il le remplace, décision 59)
+      if (v.duJour) {
+        m.duJour = offre(v.duJour);
+        m.regle.push(t('bat.comptoir.jour.intro', { n: v.duJour.donne.materials, garde: v.duJour.garde.materials }));
+      }
     }
     m.commande = commandeModel(game, ledger, now);
     // la réserve en tête de l'étal et de la commande, à toutes les largeurs : la feuille couvre la barre du haut à 390 px,
@@ -269,6 +286,28 @@ export function batimentModel(c, id) {
       m.commande.sansJours = !!v; // « encore N jours » une seule fois : l'état du quai le dit déjà
       m.regle.push(t('bat.commande.regle'));
     }
+  } else if (type === 'marche') {
+    // les quatre offres du marchand en tuiles, comme l'étal du quai ; un seul échange par jour : fait, les trois autres
+    // tuiles disent seulement « Demain » (la raison complète est dans la barre du pied)
+    const mj = marcheDuJour(game, now);
+    m.marche = true;
+    m.maintenant = t(mj.fait ? 'bat.marche.maintenant.fait' : 'bat.marche.maintenant');
+    m.muet = true; // le titre de l'étal et ses tuiles le disent : la phrase n'est que lue
+    m.etat = { kind: 'aucun' };
+    m.comptoir = mj.offres.map((o) => {
+      const raison = o.prise ? null : refusMarche(game, { offre: o.id }, now);
+      return { id: o.id, donne: ressource(o.donne), recoit: ressource(o.recoit), prise: o.prise, raison, court: mj.fait && raison ? t('bat.marche.demain') : raison, garde: null };
+    });
+    m.regle.push(t('bat.marche.regle'));
+    m.reserve = ['energy', 'materials', 'food'].map((k) => ({ res: RES[k], n: numPossede(game.resources[k]), nom: ressource({ [k]: 2 }).nom }));
+  } else if (type === 'metiers') {
+    // ce qu'elle ajoute par jour de passage, en pastilles par ressource ; la phrase lue le dit
+    const plus = plusDuJour(game, gameDay(now));
+    const mot = { energie: () => 'resource.energy', materiaux: (n) => (n < 2 ? 'resource.materials.one' : 'resource.materials.other'), nourriture: () => 'resource.food' };
+    const liste = new Intl.ListFormat('fr-CA', { type: 'conjunction' }).format(plus.map((p) => `${p.n} ${t(mot[p.res](p.n))}`));
+    m.maintenant = plus.length ? t('bat.metiers.maintenant', { liste }) : t('bat.metiers.maintenant.rien');
+    m.muet = !!plus.length;
+    if (plus.length) m.etat = { kind: 'plus', plus };
   } else if (type === 'grenier') {
     m.maintenant = t('bat.grenier.maintenant', { stock: numPossede(game.resources.food), max: numPossede(stockage(game)) });
     m.muet = true;
@@ -299,7 +338,7 @@ export function batimentModel(c, id) {
     // cabane qui dort, la réserve pleine)
     m.muet = true;
     m.etat = {
-      kind: 'production', res: PRODUCTION[type].materials ? 'materiaux' : 'nourriture', n: num(PRODUCTION[type].materials || PRODUCTION[type].food),
+      kind: 'production', res: PRODUCTION[type].materials ? 'materiaux' : 'nourriture', n: num(parExemplaire(game, type)),
       fait: donne > 0, note: sirop > 0 || (donne <= 0 && (dort || reservePleine)) ? m.maintenant : null,
     };
   } else {
@@ -365,23 +404,26 @@ function offreHtml(o, choix, quand = t('bat.comptoir.fait.quand')) {
     <span class="etal-carte">${troc}<span class="sr-only">${esc(jour ? `${t('bat.comptoir.jour.titre')}\u00a0: ${lu}` : lu)}. </span>${texte}<span class="etal-tick" aria-hidden="true">${icon('check')}</span></span></label>`;
 }
 
-function comptoirHtml(offres, duJour, choix) {
+// L'étal du quai (avec le rachat du jour tant que le marché n'est pas bâti), ou celui du marché (marche : un échange par
+// jour, « Fait aujourd'hui », sous son titre et le picto de l'échange).
+function comptoirHtml(offres, duJour, choix, marche = false) {
+  const quand = t(marche ? 'bat.comptoir.jour.fait.quand' : 'bat.comptoir.fait.quand');
   return `<section class="comptoir etal" aria-labelledby="comptoir-t">
-    <div class="etal-tete"><h3 class="comptoir-titre" id="comptoir-t">${icon('barque')}<span>${esc(t('bat.comptoir.titre'))}</span></h3></div>
+    <div class="etal-tete"><h3 class="comptoir-titre" id="comptoir-t">${icon(marche ? 'echange' : 'barque')}<span>${esc(t(marche ? 'bat.marche.comptoir' : 'bat.comptoir.titre'))}</span></h3></div>
     <fieldset class="etal-offres"><legend class="sr-only">${esc(t('bat.comptoir.choisir'))}</legend>
-      <div class="etal-grille">${offres.map((o) => offreHtml(o, choix)).join('')}</div>
-      ${offreHtml(duJour, choix, t('bat.comptoir.jour.fait.quand'))}</fieldset></section>`;
+      <div class="etal-grille">${offres.map((o) => offreHtml(o, choix, quand)).join('')}</div>
+      ${duJour ? offreHtml(duJour, choix, t('bat.comptoir.jour.fait.quand')) : ''}</fieldset></section>`;
 }
 
 // La barre de l'étal, au pied de la fiche : l'offre choisie en pastilles (donné → reçu), puis « Échanger » (secondaire :
 // « Livrer » reste la seule action principale de la fiche), ou le bouton verrouillé et la raison complète du cœur
 // dessous, ou « Fait cette semaine » (cible du focus après l'échange).
-function etalBarreHtml(o, jour) {
+function etalBarreHtml(o, jour, geste = 'echanger') {
   const etat = o.prise ? 'fait' : o.raison ? 'verrou' : 'libre';
   const pastille = (r, plus = false) => `<span class="pastille" data-res="${r.res}">${icon(r.res)}<b>${plus ? '+' : ''}${esc(num(r.n))}</b></span>`;
   const action = o.prise
     ? `<p class="etal-fait" id="etal-etat" tabindex="-1">${icon('check')}<span>${esc(t('bat.comptoir.fait'))} <small>${esc(t(jour ? 'bat.comptoir.jour.fait.quand' : 'bat.comptoir.fait.quand'))}</small></span></p>`
-    : `<button class="btn etal-go" type="button" data-action="bat-geste" data-geste="echanger"
+    : `<button class="btn etal-go" type="button" data-action="bat-geste" data-geste="${geste}"
       data-params="${esc(JSON.stringify({ offre: o.id }))}" aria-label="${esc(t('bat.comptoir.geste.label', { donne: o.donne.texte, recoit: o.recoit.texte }))}"${o.raison ? ' aria-disabled="true" aria-describedby="etal-raison"' : ''}>${icon(o.raison ? 'lock' : 'echange')}<span>${esc(t('bat.comptoir.geste'))}</span></button>`;
   return `<div class="etal-barre" data-offre="${o.id}" data-etat="${etat}">
     <p class="etal-choix" aria-hidden="true">${pastille(o.donne)}${icon('fleche', 'etal-choix-fleche')}${pastille(o.recoit, true)}</p>
@@ -466,6 +508,10 @@ function etatHtml(m) {
       return muet(tete(`<p class="bat-etat-label">${esc(t('bat.fiche.reserve'))}</p>`, sur(e.stock, e.max)));
     case 'production':
       return muet(`<div class="bat-etat-gain"><span>${esc(t(e.fait ? 'bat.fiche.donne' : 'bat.fiche.parJour'))}</span>${gainHtml(e.res, e.n, e.fait)}</div>${note(e.note)}`);
+    case 'aucun':
+      return '';
+    case 'plus':
+      return muet(`<div class="bat-etat-gain"><span>${esc(t('bat.metiers.parJour'))}</span><span class="bat-etat-plus">${e.plus.map((p) => gainHtml(p.res, p.n)).join('')}</span></div>`);
     default:
       return `<div class="bat-etat" data-etat="phrase"><p class="bat-etat-texte" id="bat-now">${esc(m.maintenant)}</p></div>`;
   }
@@ -477,7 +523,7 @@ function bodyHtml(m, choix) {
     : `<p class="bat-raison" id="bat-raison">${icon('lock')}<span>${esc(m.raison)}</span></p>`;
   const repli = `<details class="repli"><summary>${esc(t(m.repli))}${icon('chevron-down')}</summary>${m.regle.map((p) => `<p>${esc(p)}</p>`).join('')}</details>`;
   return `${m.degat ? degatHtml(m.degat) : ''}${now}${etatHtml(m)}${m.prix ? prixRangHtml(m.prix) : ''}${raison}${m.reserve ? reserveHtml(m.reserve) : ''}${
-    m.commande ? commandeHtml(m.commande) : ''}${m.comptoir ? comptoirHtml(m.comptoir, m.duJour, choix) : ''}${repli}${m.qrt ? bandeHtml(m.qrt) : ''}`;
+    m.commande ? commandeHtml(m.commande) : ''}${m.comptoir ? comptoirHtml(m.comptoir, m.duJour, choix, m.marche) : ''}${repli}${m.qrt ? bandeHtml(m.qrt) : ''}`;
 }
 
 function footHtml(m) {
@@ -576,7 +622,7 @@ function fill(dlg, m) {
 // L'offre choisie de l'étal : celle d'avant (même prise entre-temps), sinon la première qu'on peut prendre, sinon la première.
 function choixEtal(dlg, m) {
   if (!m.comptoir) return null;
-  const toutes = [...m.comptoir, m.duJour];
+  const toutes = [...m.comptoir, m.duJour].filter(Boolean);
   const o = toutes.find((x) => x.id === dlg.dataset.choix) || toutes.find((x) => !x.prise && !x.raison) || toutes[0];
   dlg.dataset.choix = o.id;
   return o;
@@ -586,7 +632,7 @@ function choixEtal(dlg, m) {
 function fillFoot(dlg, m, choix) {
   const foot = $('.bat-foot', dlg);
   const had = foot.contains(document.activeElement);
-  setHtml(foot, choix ? etalBarreHtml(choix, choix === m.duJour) : footHtml(m));
+  setHtml(foot, choix ? etalBarreHtml(choix, m.marche || choix === m.duJour, m.marche ? 'echangerAuMarche' : 'echanger') : footHtml(m));
   foot.hidden = !m.geste && !choix;
   if (had) ($('.etal-fait', foot) || $('[data-action="bat-geste"]', foot) || $('[data-close]', dlg)).focus();
 }

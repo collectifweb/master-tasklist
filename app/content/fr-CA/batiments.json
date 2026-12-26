@@ -139,14 +139,34 @@
     "maintenant": "Le chasse-neige est prêt : aucune tempête en vue.",
     "maintenant.annonce": "Le chasse-neige a rempli {n} cran de la barre."
   },
+  "metiers": {
+    "nom": "École de métiers",
+    "vide": "Emplacement de l’école de métiers",
+    "quoi": "Une école de planches aux grandes fenêtres d’atelier : les anciens y montrent leurs gestes aux plus jeunes.",
+    "quoiVide": "Un coin de la terre gagnée, au fond, piqueté pour une école de métiers.",
+    "fait": "Chaque bâtiment qui produit donne {n} de plus par jour où tu passes au village.",
+    "geste": "Bâtir",
+    "parJour": "En plus par jour de passage",
+    "maintenant": "Par jour de passage : {liste} de plus.",
+    "maintenant.rien": "Aucun bâtiment ne produit encore : chacun donnera 1 de plus."
+  },
+  "marche": {
+    "nom": "Marché",
+    "vide": "Emplacement du marché",
+    "quoi": "Une halle ouverte, ses étals et ses caisses : on y échange tous les jours, sans attendre personne.",
+    "quoiVide": "Un coin de la terre gagnée, au fond, piqueté pour un marché.",
+    "fait": "Un échange par jour, au choix, aux prix du marchand.",
+    "geste": "Bâtir",
+    "comptoir": "Un échange par jour",
+    "regle": "Chaque jour, un échange au choix parmi les quatre offres du marchand, à ses prix. Au quai, le marchand garde ses offres de la semaine, sans son rachat du jour.",
+    "demain": "Demain",
+    "maintenant": "Un échange possible aujourd’hui.",
+    "maintenant.fait": "Échange fait aujourd’hui : le marché rouvre demain."
+  },
   "chantier": {
     "etat": "à venir",
     "ligne": "Bâtiment du Bourg · à venir",
-    "pasEncore": "Pas encore à bâtir : ce bâtiment viendra avec une prochaine mise à jour du jeu.",
-    "marche.vide": "Emplacement du marché",
-    "marche.fait": "On y échangera sans attendre un visiteur.",
-    "ecole.vide": "Emplacement de l’école",
-    "ecole.fait": "Les habitants y apprendront à produire un peu plus."
+    "pasEncore": "Pas encore à bâtir : ce bâtiment viendra avec une prochaine mise à jour du jeu."
   },
   "comptoir": {
     "titre": "L’étal du marchand",
@@ -357,6 +377,8 @@
     "effet.poulailler": "+{n} par jour",
     "effet.cabane": "+{n} par jour en mars et avril",
     "effet.centrale": "Jusqu’à +{n} par jour l’été",
-    "effet.hangar": "+{n} cran à chaque tempête"
+    "effet.hangar": "+{n} cran à chaque tempête",
+    "effet.metiers": "+{n} par bâtiment qui produit",
+    "effet.marche": "Un échange chaque jour"
   }
 }

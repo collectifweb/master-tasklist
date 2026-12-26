@@ -2,7 +2,8 @@
 //     aux trois largeurs.
 //   Partie A (partie au Bourg, 12 habitants, tout le rang Village bâti, un mercredi de juillet, sans ville) : le catalogue
 //     montre la centrale (25 Énergie et 75 Matériaux, « Jusqu'à +6 par jour l'été ») et le hangar (15 Énergie et 60 Matériaux,
-//     « +1 cran à chaque tempête ») ; sur la carte, il ne reste que deux chantiers à venir (marché, école) ; les piquets de la
+//     « +1 cran à chaque tempête ») ; sur la carte, plus aucun chantier à venir (v2.26 : le marché et l'école de métiers ont
+//     leurs emplacements) ; les piquets de la
 //     centrale ouvrent sa fiche « à bâtir » ; « Bâtir » la pose et elle donne aussitôt sa part du jour (6 Énergie en juillet),
 //     au registre sous prod:centrale:{jour} ; sa fiche le dit. Aucun défilement horizontal.
 //   Partie B (le premier jour de l'annonce d'une tempête de l'hiver prochain, hangar bâti, rien de travaillé) : la barre du
@@ -101,9 +102,9 @@ L.runScenario('57 · au Bourg, la centrale solaire et le hangar à chasse-neige'
   await shot(page, '57-catalogue');
   await fermer(page);
 
-  // ───── la carte : deux chantiers à venir, les piquets de la centrale et du hangar
+  // ───── la carte : plus de chantier à venir (v2.26), les piquets de la centrale et du hangar
   const chantiers = await page.evaluate(() => [...document.querySelectorAll('.ow-ent[data-id^="d-chantier-"]')].map((e) => e.dataset.id).sort().join(','));
-  R.check('carte : il ne reste que les chantiers du marché et de l’école', chantiers === 'd-chantier-ecole,d-chantier-marche', chantiers);
+  R.check('carte : plus aucun chantier à venir (le marché et l’école de métiers ont leurs emplacements, v2.26)', chantiers === '', chantiers);
   R.check('carte : les emplacements de la centrale et du hangar sont sur l’île', await page.locator('.ow-ent[data-id="centrale-1"]').count() === 1
     && await page.locator('.ow-ent[data-id="hangar-1"]').count() === 1);
   await page.click('.ow-ent[data-id="centrale-1"] .ow-hit');

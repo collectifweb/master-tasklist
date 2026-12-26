@@ -17,8 +17,8 @@
 // La feuille est construite une fois, puis mise à jour sur place : le focus ne saute pas pendant une synchronisation.
 // Elle s'ouvre sur « Bâtiments », sauf au retour d'une pose de décor annulée : sur « Décors ».
 import { BATIMENTS, BATIMENT_IDS, refusConstruire, coutDe, exemplaireVise, QUARTIER_IDS, niveauDe, niveauMax, coutNiveau, refusMonter,
-  compte, manque, placesParChalet, recolteDe, valeur, EOLIENNE_ENERGIE, GRENIER_STOCKAGE, PRODUCTION, TOUR_ANNONCE, OUVRAGE_IDS, SOLAIRE,
-  HANGAR_CRANS } from '../../core/index.js';
+  compte, manque, placesParChalet, recolteDe, valeur, GRENIER_STOCKAGE, TOUR_ANNONCE, OUVRAGE_IDS, SOLAIRE,
+  HANGAR_CRANS, METIERS, parExemplaire, plusMetiers } from '../../core/index.js';
 import { t } from '../content.js';
 import { $, $$, esc, icon, setText, setAttr, setHtml } from './dom.js';
 import { coutText, faitText, pastillesDe, pastilleHtml } from './batiment.js';
@@ -26,21 +26,24 @@ import { compareModel, prixText } from './quartier.js';
 import { travauxModel } from './travaux.js';
 import { decorsPanel, fillDecors } from './decors.js';
 
-// La ligne courte d'un type : son picto (la ressource qu'il donne) et ses valeurs, lues au cœur comme dans la fiche
+// La ligne courte d'un type : son picto (la ressource qu'il donne) et ses valeurs, lues au cœur comme dans la fiche (les
+// producteurs avec le plus de l'école de métiers, quand elle est debout)
 const EFFET = {
   chalet: (g) => ({ picto: 'habitants', n: placesParChalet(g) }),
   parcelle: (g) => ({ picto: 'nourriture', n: recolteDe(g, 'potager'), jours: valeur(g, 'joursPousse') }),
   atelier: () => ({ picto: 'cle' }),
   serre: (g) => ({ picto: 'nourriture', n: recolteDe(g, 'serre'), jours: valeur(g, 'joursPousse') }),
-  eolienne: () => ({ picto: 'energie', n: EOLIENNE_ENERGIE }),
+  eolienne: (g) => ({ picto: 'energie', n: parExemplaire(g, 'eolienne') }),
   grenier: () => ({ picto: 'nourriture', n: GRENIER_STOCKAGE }),
   quai: () => ({ picto: 'echange' }),
   tour: () => ({ picto: 'flocon', n: TOUR_ANNONCE }),
-  scierie: () => ({ picto: 'materiaux', n: PRODUCTION.scierie.materials }),
-  poulailler: () => ({ picto: 'nourriture', n: PRODUCTION.poulailler.food }),
-  cabane: () => ({ picto: 'nourriture', n: PRODUCTION.cabane.food }),
-  centrale: () => ({ picto: 'energie', n: SOLAIRE.max }),
+  scierie: (g) => ({ picto: 'materiaux', n: parExemplaire(g, 'scierie') }),
+  poulailler: (g) => ({ picto: 'nourriture', n: parExemplaire(g, 'poulailler') }),
+  cabane: (g) => ({ picto: 'nourriture', n: parExemplaire(g, 'cabane') }),
+  centrale: (g) => ({ picto: 'energie', n: SOLAIRE.max + plusMetiers(g) }),
   hangar: () => ({ picto: 'flocon', n: HANGAR_CRANS }),
+  metiers: () => ({ picto: 'plus', n: METIERS.plus }),
+  marche: () => ({ picto: 'echange' }),
 };
 // la couleur de l'effet : celle de sa ressource, sinon l'encre douce
 const RES = new Set(['energie', 'materiaux', 'nourriture', 'habitants']);

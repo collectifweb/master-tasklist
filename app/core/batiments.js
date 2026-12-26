@@ -43,6 +43,9 @@ export const BATIMENTS = {
   // les bâtiments du Bourg (étape 2b, décision 57), sur la terre gagnée, à la place de leurs piquets : un de chaque
   centrale: { rang: 'bourg', cout: { energy: 25, materials: 75 }, max: 1, un: 'une centrale solaire', prerequis: 'atelier' },
   hangar: { rang: 'bourg', cout: { energy: 15, materials: 60 }, max: 1, un: 'un hangar à chasse-neige' },
+  // l'école de métiers (`metiers`, pour ne pas la confondre avec le quartier de l'École) et le marché (v2.26, décision 59)
+  metiers: { rang: 'bourg', cout: { energy: 20, materials: 60 }, max: 1, un: 'une école de métiers' },
+  marche: { rang: 'bourg', cout: { energy: 20, materials: 60 }, max: 1, un: 'un marché' },
 };
 export const BATIMENT_IDS = Object.keys(BATIMENTS);
 
@@ -93,6 +96,19 @@ export const PRODUCTION = {
  * marchand) ; sans lui, rien ne part. Le poulailler n'en fait pas.
  */
 export const SIROP = { energie: 1.5 };
+/**
+ * L'école de métiers (v2.26, décision 59) : chaque exemplaire d'un bâtiment qui produit à la visite du jour (éolienne,
+ * centrale solaire, ceux de PRODUCTION) donne `plus` de plus ce jour-là, la Nourriture jamais au-delà de la réserve. Ni les
+ * récoltes, ni la tournée d'hiver, ni les quêtes. Une éolienne arrêtée ou une cabane hors saison ne donne rien, ni le plus.
+ */
+export const METIERS = { plus: 1 };
+/** Ce que l'école de métiers ajoute à chaque exemplaire producteur (0 sans elle). */
+export const plusMetiers = (game) => (compte(game, 'metiers') ? METIERS.plus : 0);
+/** Ce que donne un exemplaire de l'éolienne ou d'un bâtiment de PRODUCTION, école de métiers comprise. */
+export function parExemplaire(game, type) {
+  const base = type === 'eolienne' ? EOLIENNE_ENERGIE : (PRODUCTION[type]?.materials || PRODUCTION[type]?.food || 0);
+  return base ? base + plusMetiers(game) : 0;
+}
 
 const own = (o, k) => typeof k === 'string' && Object.hasOwn(o, k);
 // Nombres entiers dans les phrases (l'état garde ses dixièmes ; on n'arrondit que ce qu'on écrit).
@@ -445,12 +461,12 @@ export function produireEolienne(ctx, premier) {
   const arretees = eoliennes.map((b) => degatDe(ctx.game, b.id, ctx.now)).filter(Boolean);
   const enPanne = arretees.length;
   if (enPanne && premier) {
-    ctx.events.push({ type: 'eolienne-arretee', energy: EOLIENNE_ENERGIE * enPanne, neige: arretees.every((d) => d.type === 'neige') });
+    ctx.events.push({ type: 'eolienne-arretee', energy: parExemplaire(ctx.game, 'eolienne') * enPanne, neige: arretees.every((d) => d.type === 'neige') });
   }
   const n = eoliennes.length - enPanne;
   if (!n) return;
   const key = cleLibre(ctx.ledger, `prod:eolienne:${ctx.day}`);
-  ctx.append({ key, at: toISO(ctx.now), day: ctx.day, type: 'prod', batiment: 'eolienne', pe: 0, energy: EOLIENNE_ENERGIE * n, materials: 0 }, 'eolienne');
+  ctx.append({ key, at: toISO(ctx.now), day: ctx.day, type: 'prod', batiment: 'eolienne', pe: 0, energy: parExemplaire(ctx.game, 'eolienne') * n, materials: 0 }, 'eolienne');
 }
 
 /**
@@ -460,7 +476,7 @@ export function produireEolienne(ctx, premier) {
  */
 export function produireCentrale(ctx) {
   if (!compte(ctx.game, 'centrale') || aDonne(netDuJour(ctx.ledger, ctx.day, 'centrale'))) return;
-  const energy = energieSolaire(ctx.day, soleilDuJour(ctx.game, ctx.params.meteo, ctx.day)) * compte(ctx.game, 'centrale');
+  const energy = (energieSolaire(ctx.day, soleilDuJour(ctx.game, ctx.params.meteo, ctx.day)) + plusMetiers(ctx.game)) * compte(ctx.game, 'centrale');
   const key = cleLibre(ctx.ledger, `prod:centrale:${ctx.day}`);
   ctx.append({ key, at: toISO(ctx.now), day: ctx.day, type: 'prod', batiment: 'centrale', pe: 0, energy, materials: 0 }, 'centrale');
 }
@@ -517,11 +533,12 @@ export function produireBatiments(ctx) {
     const n = compte(ctx.game, type);
     if (!n || !produitCeJour(type, ctx.day) || aDonne(netDuJour(ctx.ledger, ctx.day, type))) continue;
     let gain;
-    if (def.materials) gain = { materials: def.materials * n };
+    const parJour = parExemplaire(ctx.game, type) * n; // école de métiers comprise
+    if (def.materials) gain = { materials: parJour };
     else {
-      const food = round1(Math.min(def.food * n, Math.max(0, stockage(ctx.game) - ctx.game.resources.food)));
+      const food = round1(Math.min(parJour, Math.max(0, stockage(ctx.game) - ctx.game.resources.food)));
       // le sirop : ce que la réserve ne prend pas part au marchand (il faut le quai)
-      const sirop = type === 'cabane' && compte(ctx.game, 'quai') ? round1((def.food * n - food) * SIROP.energie) : 0;
+      const sirop = type === 'cabane' && compte(ctx.game, 'quai') ? round1((parJour - food) * SIROP.energie) : 0;
       gain = { materials: 0, food, ...(sirop > 0 ? { energy: sirop } : {}) };
     }
     if (!aDonne({ energy: 0, materials: 0, food: 0, ...gain })) continue;

@@ -159,6 +159,9 @@ export const EMPLACEMENTS = {
   // la centrale à gauche, côté Champs, le hangar à chasse-neige à droite, sur le nouveau bord côté Garage
   centrale: [{ r: -2.6, c: -2.8, h: 2, w: 2.6, bande: 'bourg' }],
   hangar: [{ r: -1.2, c: 13.4, h: 1.5, w: 2, bande: 'bourg' }],
+  // l'école de métiers et le marché (v2.26, décision 59), à la place des derniers piquets, au fond de la terre gagnée
+  metiers: [{ r: -5.05, c: 2.6, h: 1.2, w: 2, bande: 'bourg' }],
+  marche: [{ r: -5.05, c: 6.75, h: 1.2, w: 2, bande: 'bourg' }],
 };
 
 /**
@@ -422,12 +425,10 @@ const ARBRES = new Set(['epinette', 'arbre', 'erable']);
  * Chantiers à venir du Bourg (l'île qui grandit, étape 1) : les piquets des bâtiments du rang pas encore à bâtir, posés
  * sur la terre gagnée en décor ; ils ouvrent une fiche « à venir » (v2.23.1). Emprise en grille comme les emplacements,
  * hors des routes, du boulevard et de la lisière. La centrale et le hangar à chasse-neige (ancien chantier « garage »)
- * sont devenus des emplacements à l'étape 2b (EMPLACEMENTS) ; le marché et l'école de métiers suivent (v2.26).
+ * sont devenus des emplacements à l'étape 2b (EMPLACEMENTS), le marché et l'école de métiers à la v2.26 : il n'en reste
+ * aucun. Le mécanisme reste pour les chantiers de la Ville (étape 3).
  */
-export const CHANTIERS_BOURG = {
-  marche: { r: -5.2, c: 6.75, h: 1.2, w: 2 },
-  ecole: { r: -5.3, c: 2.6, h: 1.3, w: 2 },
-};
+export const CHANTIERS_BOURG = {};
 const surChantier = (u, v, m = 0.3) => Object.values(CHANTIERS_BOURG).some((e) => v > e.r - m && v < e.r + e.h + m && u > e.c - m && u < e.c + e.w + m);
 // bosquets de la terre gagnée au Bourg [modèle, r, c, matière]
 const BOSQUETS_BOURG = [

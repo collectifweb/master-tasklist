@@ -252,7 +252,7 @@ L.runScenario('31. Niveaux de quartier : fiche, achat par permis, catalogue et c
   });
   const row = (id) => cat.rows.find((r) => r.q === id) || {};
   R.check('catalogue : plus de ligne des permis en tête (la fiche « Permis » le dit)', !cat.permis);
-  R.check('catalogue : onglet « Quartiers », six lignes (les 13 bâtiments dans l’autre onglet)', cat.titre === 'Quartiers' && cat.rows.map((r) => r.q).join() === 'champs,atelier,mairie,ecole,garage,place' && cat.bats === 13, JSON.stringify(cat.rows.map((r) => r.q)));
+  R.check('catalogue : onglet « Quartiers », six lignes (les 15 bâtiments dans l’autre onglet)', cat.titre === 'Quartiers' && cat.rows.map((r) => r.q).join() === 'champs,atelier,mairie,ecole,garage,place' && cat.bats === 15, JSON.stringify(cat.rows.map((r) => r.q)));
   R.check('ligne des Champs : niveau, « 6 → 7 par récolte », prix en pastilles, la phrase lue', row('champs').nom === 'Champs · niveau 2' && row('champs').label === 'Champs · niveau 2' && row('champs').compare === '6 7 par récolte'
     && row('champs').prix === '3… 240… 180…'
     && row('champs').suivant === 'Maintenant : 6 Nourriture par récolte du potager. Niveau 3 : 7 Nourriture par récolte du potager. Prix : 3 permis, 240 Énergie et 180 Matériaux.', JSON.stringify(row('champs')));

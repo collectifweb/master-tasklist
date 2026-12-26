@@ -325,6 +325,12 @@
   font-size: var(--text-15);
   color: var(--text-soft);
 }
+/* l'école de métiers (v2.26) : ce qu'elle ajoute, une pastille par ressource, serrées à droite */
+.bat-etat-plus {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
 /* parcelle vide : « tu sèmes » → les jours → « tu récoltes » */
 .bat-cycle {
   display: flex;

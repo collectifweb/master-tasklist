@@ -1042,6 +1042,131 @@ export function hangar() {
   return r;
 }
 
+/**
+ * École de métiers, emprise 2 × 1,2 : une école-atelier de planches sur un soubassement de pierre, au toit à un seul pan
+ * (le fond haut, le devant bas), à la différence du chalet et de l'atelier à deux pans. Sur le long pan, deux grandes
+ * fenêtres d'atelier à meneaux, la porte, et au-dessus l'enseigne de papier au marteau peint. Dehors : à gauche l'établi
+ * et sa planche, à droite une pile de bûches et l'enclume sur sa souche. Murs de planches claires (`woodb`), toit `roof`
+ * (sauge, qui prend la neige l'hiver) ; ni `gold` ni `amber`, ni la braise.
+ */
+export function metiers() {
+  const a = new Art();
+  const u = 0.12, v = 0.16, du = 1.3, dv = 0.7, zb = 29, zf = 24;
+  const U = u + du, V = v + dv;
+  a.box(u - 0.05, v - 0.05, du + 0.1, dv + 0.1, 0, 3, 'stoned', { rim: true });
+  // murs : long pan et pignon de planches (le pignon suit la pente du toit), soubassement de pierre
+  rectV(a, V, u, U, 3, zf, 'woodb-l');
+  a.poly([[U, v, 3], [U, V, 3], [U, V, zf], [U, v, zb]], 'woodb-r');
+  for (let uu = u + 0.1; uu < U - 0.03; uu += 0.1) a.seg([uu, V, 3.5], [uu, V, zf], 'k-woodd-l', 0.5, ' opacity=".4"');
+  for (let vv = v + 0.1; vv < V - 0.03; vv += 0.1) a.seg([U, vv, 3.5], [U, vv, zf + (zb - zf) * (1 - (vv - v) / dv) - 0.4], 'k-woodd-r', 0.5, ' opacity=".4"');
+  a.seg([U, V, 3], [U, V, zf], 'k-woodd-l', 1.6);
+  a.seg([u, V, 3], [u, V, zf], 'k-woodd-l', 1.6);
+  // deux grandes fenêtres d'atelier à meneaux, la porte pleine
+  for (const [w0, w1] of [[u + 0.12, u + 0.46], [u + 0.56, u + 0.9]]) {
+    rectV(a, V, w0 - 0.02, w1 + 0.02, 5, 12.8, 'wooddk-l');
+    rectV(a, V, w0, w1, 6, 11.8, 'win');
+    a.seg([(w0 + w1) / 2, V, 6], [(w0 + w1) / 2, V, 11.8], 'k-wooddk-l', 0.8);
+    a.seg([w0, V, 8.9], [w1, V, 8.9], 'k-wooddk-l', 0.8);
+  }
+  rectV(a, V, u + 1.0, u + 1.24, 3, 13.8, 'woodd-l');
+  a.seg([u + 1.12, V, 3], [u + 1.12, V, 13.8], 'k-wooddk-l', 0.8);
+  a.seg([u + 1.17, V, 8], [u + 1.2, V, 8], 'k-metal-l', 1);
+  // enseigne : planche de papier, marteau peint (manche, tête), deux traits d'inscription
+  rectV(a, V + 0.01, u + 0.2, u + 1.0, 14.2, 19.4, 'paper-l');
+  a.seg([u + 0.2, V + 0.01, 14.2], [u + 1.0, V + 0.01, 14.2], 'k-woodd-l', 0.8);
+  a.seg([u + 0.2, V + 0.01, 19.4], [u + 1.0, V + 0.01, 19.4], 'k-woodd-l', 0.8);
+  a.seg([u + 0.36, V + 0.02, 15.2], [u + 0.52, V + 0.02, 18], 'k-wooddk-l', 1.6);
+  a.poly([[u + 0.4, V + 0.02, 18.9], [u + 0.62, V + 0.02, 18.9], [u + 0.62, V + 0.02, 17.6], [u + 0.4, V + 0.02, 17.6]], 'wooddk-l');
+  a.seg([u + 0.72, V + 0.02, 17.2], [u + 0.92, V + 0.02, 17.2], 'k-woodd-l', 1);
+  a.seg([u + 0.72, V + 0.02, 15.6], [u + 0.88, V + 0.02, 15.6], 'k-woodd-l', 1);
+  // toit à un pan, débordant, et sa cheminée de poêle
+  const r0 = u - 0.07, r1 = U + 0.07, w0 = v - 0.07, w1 = V + 0.1, zr = (vv) => zb + 1.6 - ((vv - w0) / (w1 - w0)) * (zb - zf);
+  a.poly([[r0, w0, zb + 1.6], [r1, w0, zb + 1.6], [r1, w1, zf + 1.6], [r0, w1, zf + 1.6]], 'roof-t');
+  a.poly([[r0, w1, zf + 1.6], [r1, w1, zf + 1.6], [r1, w1, zf - 0.6], [r0, w1, zf - 0.6]], 'roof-l');
+  a.poly([[r1, w0, zb + 1.6], [r1, w1, zf + 1.6], [r1, w1, zf - 0.6], [r1, w0, zb - 0.6]], 'roof-r');
+  for (let vv = w0 + 0.14; vv < w1 - 0.05; vv += 0.14) a.seg([r0, vv, zr(vv)], [r1, vv, zr(vv)], 'k-roofb-t', 0.5, ' opacity=".5"');
+  a.box(u + 0.28, v + 0.18, 0.12, 0.12, zr(v + 0.3) - 1, 9, 'stoned', { rim: true });
+  // établi (planche et son étau) devant le long pan, à gauche
+  for (const lu of [u + 0.1, u + 0.56]) for (const lv of [V + 0.12, V + 0.26]) a.box(lu, lv, 0.04, 0.04, 0, 5, 'woodd', { cast: false });
+  a.box(u + 0.06, V + 0.1, 0.58, 0.22, 5, 1.6, 'woodb', { rim: true });
+  a.box(u + 0.5, V + 0.14, 0.09, 0.12, 6.6, 2.2, 'wooddk');
+  a.box(u + 0.14, V + 0.17, 0.3, 0.07, 6.6, 0.7, 'woodd');
+  // à droite : pile de bûches, souche et enclume
+  for (const [vc, zc] of [[0.26, 3.2], [0.43, 3.2], [0.345, 9.1]]) buche(a, U + 0.14, U + 0.56, vc, zc);
+  a.prism(U + 0.3, V + 0.13, 0.1, 0, 6, 'woodd', 7, { rim: true });
+  a.box(U + 0.25, V + 0.09, 0.1, 0.08, 6, 1.4, 'stoned');
+  a.box(U + 0.19, V + 0.07, 0.22, 0.12, 7.4, 2, 'stoned', { rim: true });
+  a.cast(U + 0.2, V + 0.1, 9); a.cast(U + 0.56, v + 0.15, 0); a.cast(U + 0.56, v + 0.5, 0);
+  for (const [cu, cv] of [[u - 0.05, v - 0.05], [U + 0.05, v - 0.05], [u, V + 0.27], [u + 0.72, V + 0.27]]) a.cast(cu, cv, 0);
+  a.cast(r0, w0, zb + 1.6); a.cast(r1, w0, zb + 1.6); a.cast(r1, w1, zf + 1.6); a.cast(r0, w1, zf + 1.6);
+  const r = a.done(3);
+  r.anchors.light = P(u + 0.73, V + 0.03, 11);
+  return r;
+}
+
+/**
+ * Marché, emprise 2 × 1,2 : une halle ouverte sur une dalle de pavés. Au fond, sous un toit à deux pans sur poteaux, une
+ * étagère de bocaux et un étal de caisses (légumes, grain). Devant, à l'air libre, le comptoir d'échange avec ses caisses
+ * et la balance, sous un auvent de toile rayée (`canvas` et `roof`, qui prennent la neige l'hiver) ; au bout, un tonneau
+ * et l'ardoise des prix. Le toit est court en profondeur pour qu'on voie dessous. Ni `gold` ni `amber`, jamais la braise.
+ */
+export function marche() {
+  const a = new Art();
+  const u = 0.12, v = 0.14, du = 1.76, dv = 0.4, H = 17;
+  const U = u + du, V = v + dv;
+  a.box(u - 0.06, v - 0.06, du + 0.12, 1.1, 0, 1.4, 'cobble', { cast: false, rim: true });
+  // fond : étagère de bocaux, deux montants
+  a.box(u + 0.04, v + 0.02, 1.2, 0.1, 1.4, 12, 'woodd', { cast: false, top: false });
+  for (const z of [6, 10]) a.box(u + 0.02, v + 0.02, 1.24, 0.14, z, 0.8, 'wooddk', { cast: false });
+  for (let k = 0; k < 7; k++) {
+    const x = u + 0.1 + k * 0.17;
+    a.box(x, v + 0.04, 0.1, 0.08, 6.8, 3.2, k % 2 ? 'glass' : 'tech', { cast: false });
+    a.box(x, v + 0.04, 0.1, 0.08, 10.8, 2.6, k % 3 ? 'wheat' : 'leaf', { cast: false });
+  }
+  // étal sous le toit : caisses de légumes et de grain
+  const caisse = (cu, cv, m) => { a.box(cu, cv, 0.34, 0.2, 1.4, 4.6, 'woodb', { rim: true }); a.box(cu + 0.03, cv + 0.03, 0.28, 0.14, 6, 0.8, m, { cast: false }); };
+  caisse(u + 0.14, v + 0.2, 'leaf');
+  caisse(u + 0.54, v + 0.2, 'squash');
+  caisse(u + 0.94, v + 0.2, 'wheat');
+  // poteaux, puis le toit à deux pans sur la halle du fond
+  for (const [pu, pv] of [[u, v], [u + du / 2 - 0.03, v], [U - 0.06, v], [u, V - 0.06], [u + du / 2 - 0.03, V - 0.06], [U - 0.06, V - 0.06]]) a.box(pu, pv, 0.06, 0.06, 1.4, H - 1.4, 'woodd');
+  const rf = roofU(a, u, v, du, dv, H, 5, 'roof', 'woodb', 0.1);
+  for (let uu = rf.u0 + 0.1; uu < rf.u1 - 0.04; uu += 0.12) a.seg(onSlope(rf, uu, 0.02), onSlope(rf, uu, 0.98), 'k-roofb-t', 0.5, ' opacity=".45"');
+  // comptoir d'échange devant : planches, plateau, caisses, balance
+  const cu = u + 0.1, cv = 0.86, cl = 1.2;
+  a.box(cu, cv, cl, 0.22, 1.4, 6.6, 'woodb', { rim: true });
+  for (let k = 0; k < 5; k++) a.seg([cu + 0.1 + k * 0.22, cv + 0.22, 2], [cu + 0.1 + k * 0.22, cv + 0.22, 7.6], 'k-woodd-l', 0.5, ' opacity=".4"');
+  const cc = (x, m1, m2) => { a.box(x, cv + 0.03, 0.28, 0.16, 8, 3.6, 'woodb', { rim: true }); a.box(x + 0.03, cv + 0.06, 0.12, 0.1, 11.6, 0.8, m1, { cast: false }); a.box(x + 0.16, cv + 0.06, 0.09, 0.1, 11.6, 0.8, m2, { cast: false }); };
+  cc(cu + 0.06, 'leaf', 'maple');
+  cc(cu + 0.4, 'squash', 'wheat');
+  // balance sur le plateau, à droite
+  const bu = cu + 1.0, bv = cv + 0.11;
+  a.seg([bu, bv, 8], [bu, bv, 16], 'k-wooddk-l', 1.2);
+  a.seg([bu - 0.12, bv, 15.4], [bu + 0.12, bv, 15.4], 'k-wooddk-l', 1);
+  for (const x of [bu - 0.12, bu + 0.12]) { a.seg([x, bv, 15.4], [x, bv, 11.2], 'k-stoned-l', 0.5); a.poly([[x - 0.06, bv, 11.2], [x + 0.06, bv, 11.2], [x, bv, 10]], 'metal-l'); }
+  // tonneau et ardoise des prix au bout
+  a.prism(U - 0.2, 0.72, 0.13, 1.4, 8, 'woodd', 8, { rim: true });
+  a.box(U - 0.1, 0.96, 0.04, 0.04, 1.4, 11, 'woodd', { cast: false });
+  rectU(a, U - 0.06, 0.92, 1.12, 7, 13, 'paper-r');
+  a.seg([U - 0.06, 0.95, 11], [U - 0.06, 1.09, 11], 'k-woodd-r', 0.8);
+  a.seg([U - 0.06, 0.95, 9], [U - 0.06, 1.05, 9], 'k-woodd-r', 0.8);
+  // auvent de toile rayée sur le comptoir : deux poteaux de devant, pente douce vers +v
+  const pf = cv + 0.1, az = 21.4, zl = 17.6, uw = 0.16, au0 = cu - 0.06, au1 = cu + 0.8, n = Math.round((au1 - au0) / uw);
+  for (const pu of [au0 + 0.02, au1 - 0.08]) a.box(pu, pf - 0.05, 0.06, 0.06, 1.4, zl - 1.4 - 2.4, 'woodd');
+  for (let k = 0; k < n; k++) {
+    const x0 = au0 + k * ((au1 - au0) / n), x1 = au0 + (k + 1) * ((au1 - au0) / n), m = k % 2 ? 'tech' : 'canvas';
+    a.poly([[x0, cv - 0.06, az], [x1, cv - 0.06, az], [x1, pf, zl], [x0, pf, zl]], `${m}-t`);
+    a.poly([[x0, pf, zl], [x1, pf, zl], [x1, pf, zl - 2.4], [x0, pf, zl - 2.4]], `${m}-l`);
+  }
+  a.poly([[au1, cv - 0.06, az], [au1, pf, zl], [au1, pf, zl - 2.4], [au1, cv - 0.06, az - 2.4]], 'canvas-r');
+  for (const [x, y, z] of [[u, v, H], [U, v, H], [U, V, H], [u, V, H]]) a.cast(x, y, z);
+  a.cast(rf.u0, rf.vm, H + 5); a.cast(rf.u1, rf.vm, H + 5);
+  for (const [x, y, z] of [[au0, cv - 0.06, az], [au1, cv - 0.06, az], [au1, pf, zl], [au0, pf, zl]]) a.cast(x, y, z);
+  const r = a.done(3);
+  r.anchors.light = P(bu, bv, 15);
+  return r;
+}
+
 // ---------------------------------------------------------------- Grands travaux (lot O)
 
 // Fût à n pans qui s'affine (rayon R0 au pied, R1 en haut), faces de devant seulement, comme Art.prism. hs : hauteur de
@@ -1765,6 +1890,8 @@ export function artFor(e) {
     case 'cabane': return cabane(e.variant || '');
     case 'centrale': return centrale();
     case 'hangar': return hangar();
+    case 'metiers': return metiers();
+    case 'marche': return marche();
     case 'piquets': return piquets(e.w || 1, e.h || 1);
     case 'erable': return erable(e.seed || 1);
     case 'epinette': return epinette(e.seed || 1, e.s || 1);
@@ -1788,7 +1915,7 @@ export function artFor(e) {
   }
 }
 
-export const MODEL_IDS = ['lanterne', 'cloture', 'caisse', 'atelier', 'etabli', 'erable', 'glaciere', 'chalet', 'parcelle', 'serre', 'eolienne', 'grenier', 'quai', 'tour', 'scierie', 'poulailler', 'cabane', 'centrale', 'hangar', 'piquets'];
+export const MODEL_IDS = ['lanterne', 'cloture', 'caisse', 'atelier', 'etabli', 'erable', 'glaciere', 'chalet', 'parcelle', 'serre', 'eolienne', 'grenier', 'quai', 'tour', 'scierie', 'poulailler', 'cabane', 'centrale', 'hangar', 'piquets', 'metiers', 'marche'];
 
 /** Hauteur approximative (px monde) au-dessus du sol, pour viser le haut d'un objet. */
 export function artTop(art) { return art.y; }

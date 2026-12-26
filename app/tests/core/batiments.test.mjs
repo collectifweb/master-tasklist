@@ -17,12 +17,12 @@ const riche = (over = {}) => {
 };
 const bati = (w, type) => step(w, construire, { type }, NOW).world.game;
 
-test('catalogue : campement = chalet, parcelle, atelier, petite serre ; hameau = éolienne, grenier, quai ; village = tour de guet, scierie, poulailler, cabane à sucre ; bourg = centrale solaire, hangar à chasse-neige', () => {
-  assert.deepEqual(BATIMENT_IDS, ['chalet', 'parcelle', 'atelier', 'serre', 'eolienne', 'grenier', 'quai', 'tour', 'scierie', 'poulailler', 'cabane', 'centrale', 'hangar']);
+test('catalogue : campement = chalet, parcelle, atelier, petite serre ; hameau = éolienne, grenier, quai ; village = tour de guet, scierie, poulailler, cabane à sucre ; bourg = centrale solaire, hangar à chasse-neige, école de métiers, marché', () => {
+  assert.deepEqual(BATIMENT_IDS, ['chalet', 'parcelle', 'atelier', 'serre', 'eolienne', 'grenier', 'quai', 'tour', 'scierie', 'poulailler', 'cabane', 'centrale', 'hangar', 'metiers', 'marche']);
   const rang = Object.fromEntries(BATIMENT_IDS.map((id) => [id, BATIMENTS[id].rang]));
   assert.deepEqual(rang, {
     chalet: 'campement', parcelle: 'campement', atelier: 'campement', serre: 'campement', eolienne: 'hameau', grenier: 'hameau', quai: 'hameau',
-    tour: 'village', scierie: 'village', poulailler: 'village', cabane: 'village', centrale: 'bourg', hangar: 'bourg',
+    tour: 'village', scierie: 'village', poulailler: 'village', cabane: 'village', centrale: 'bourg', hangar: 'bourg', metiers: 'bourg', marche: 'bourg',
   });
   for (const id of BATIMENT_IDS) {
     const b = BATIMENTS[id];

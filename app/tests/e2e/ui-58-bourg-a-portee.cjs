@@ -1,5 +1,6 @@
 // 58. Au Bourg, rien de touchable caché (26 décembre 2026), aux trois largeurs : le scénario 50 sur l'île de 22 × 21 cases.
-//   A : le village du 50 au Bourg (12 habitants), les exemplaires du Bourg, la centrale et le hangar encore en piquets ;
+//   A : le village du 50 au Bourg (12 habitants), les exemplaires du Bourg, la centrale, le hangar, l'école de métiers et
+//       le marché (v2.26) encore en piquets ;
 //   B : les mêmes bâtis, cinq parcelles et trois serres mûres (huit bulles de récolte).
 // Mesuré à l'ouverture, puis la caméra amenée sur chaque emplacement du Bourg et chaque chantier (focus clavier) :
 //   - chaque zone de toucher à l'écran est la première touchée sur au moins la moitié de ses points (14 × 14) ;
@@ -24,8 +25,8 @@ function mercrediDeJuillet() {
 const NOW = mercrediDeJuillet();
 const SEUIL = 50;
 const BASE = ['chalet', 'chalet', 'chalet', 'parcelle', 'parcelle', 'parcelle', 'atelier', 'serre', 'serre', 'quai', 'eolienne', 'grenier', 'tour', 'scierie', 'poulailler', 'cabane'];
-const BOURG = ['chalet', 'chalet', 'parcelle', 'parcelle', 'serre', 'eolienne', 'scierie', 'centrale', 'hangar'];
-const CIBLES_BOURG = ['chalet-4', 'chalet-5', 'parcelle-4', 'parcelle-5', 'serre-3', 'eolienne-2', 'scierie-2', 'centrale-1', 'hangar-1'];
+const BOURG = ['chalet', 'chalet', 'parcelle', 'parcelle', 'serre', 'eolienne', 'scierie', 'centrale', 'hangar', 'metiers', 'marche'];
+const CIBLES_BOURG = ['chalet-4', 'chalet-5', 'parcelle-4', 'parcelle-5', 'serre-3', 'eolienne-2', 'scierie-2', 'centrale-1', 'hangar-1', 'metiers-1', 'marche-1'];
 
 function partie(core, tout = false) {
   const g = L.quietState(core, NOW);
@@ -128,7 +129,7 @@ L.runScenario('58 · au Bourg, rien de touchable caché (bulles, flèches au bor
       await L.closeWelcome(page, 1200);
       await page.waitForTimeout(900);
       const presents = await page.evaluate((ids) => ids.filter((id) => document.querySelector(`.ow-ent[data-id="${id}"] .ow-hit`)), CIBLES_BOURG);
-      R.check(`${nom} : les neuf emplacements du Bourg sont sur la carte (${tag})`, presents.length === 9, presents.join(' '));
+      R.check(`${nom} : les onze emplacements du Bourg sont sur la carte (${tag})`, presents.length === CIBLES_BOURG.length, presents.join(' '));
       await shot(page, tout ? '58-batis-ouverture' : '58-piquets-ouverture');
       const lots = await vues(page, core.BATIMENT_IDS);
       const absents = lots.filter(([, r]) => r === null).map(([id]) => id);

@@ -114,6 +114,11 @@
 //     7 jours avec une quête sur 24). Règle le prix des deux. Mesuré le 25 décembre 2026 : à 25 E et 75 M, la centrale
 //     rapporte 85 E par 30 jours en moyenne et se rembourse en 35 jours (24 l'été, 53 l'hiver) ; à 15 E et 60 M, le hangar
 //     fait tenir 7 tempêtes sur 7 au lieu de 6 à une quête tous les deux jours, 4 au lieu de 0 à une tous les trois jours.
+// (x) (étape 2b, second envoi, décision 59) l'école de métiers, sur le village de (v), seul puis avec la centrale, la 2e
+//     éolienne et la 2e scierie : 8 semaines à partir de quatre dates, ce que rapportent ses +1 (Énergie, Matériaux et
+//     Nourriture) ; règle son prix. Le marché ne produit rien : son prix suit celui des exemplaires du Bourg. Mesuré le
+//     26 décembre 2026 : à 20 E et 60 M, l'école rapporte 63 par 30 jours dans le village de (v) et se rembourse en 38
+//     jours (32 à 43 selon la saison) ; avec la centrale, la 2e éolienne et la 2e scierie, 131 par 30 jours, en 18 jours.
 // Quêtes fictives génériques, aucune donnée réelle.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -1250,7 +1255,7 @@ function villageDuBourg(debut, jours, { choix = 'haut', extra = [], tempetes = f
   const quete = (e) => e.type === 'reward' || e.type === 'step';
   return {
     quetes: { energy: somme(quete, 'energy'), materials: somme(quete, 'materials') },
-    prod: { energy: somme((e) => e.type === 'prod', 'energy'), materials: somme((e) => e.type === 'prod', 'materials') },
+    prod: { energy: somme((e) => e.type === 'prod', 'energy'), materials: somme((e) => e.type === 'prod', 'materials'), food: somme((e) => e.type === 'prod', 'food') },
     tout: { energy: somme(() => true, 'energy'), materials: somme(() => true, 'materials') },
     primes: w.ledger.filter((e) => e.type === 'reward' && e.prime).length,
     payees: w.ledger.filter((e) => e.type === 'reward').length,
@@ -1325,4 +1330,26 @@ test('(w) la centrale se rembourse en 4 à 6 semaines sur l’année ; le hangar
     assert.ok(avecH.tenue > sansH.tenue && avecH.neige <= sansH.neige, `une quête tous les ${tous} jours : plus de tempêtes tenues, pas plus de neige`);
   }
   t.diagnostic(`hangar : ${coutDe('hangar', 1).energy} E et ${coutDe('hangar', 1).materials} M ; chaque tempête tenue rapporte ${TEMPETE.tenue.materials} M`);
+});
+
+// (x) L'école de métiers (décision 59), au rythme d'Alex en décembre (villageDuBourg, comme (v)) : ses +1 la remboursent en
+// 4 à 6 semaines dans le village de (v) ; avec les producteurs du Bourg, plus vite. Le marché ne fait que convertir.
+test('(x) l’école de métiers se rembourse en 4 à 6 semaines sur l’année dans le village de (v)', (t) => {
+  const jours = 56;
+  const cout = coutDe('metiers', 1).energy + coutDe('metiers', 1).materials;
+  const gain = (l) => l.prod.energy + l.prod.materials + l.prod.food;
+  for (const [nom, base] of [['village de (v)', []], ['avec centrale, 2e éolienne et 2e scierie', ['centrale-1', 'eolienne-2', 'scierie-2']]]) {
+    const parJour = [];
+    for (const debut of ['2027-01-04', '2027-04-05', '2027-07-05', '2027-10-04']) {
+      const sans = villageDuBourg(debut, jours, { choix: 'hasard', extra: base });
+      const avec = villageDuBourg(debut, jours, { choix: 'hasard', extra: [...base, 'metiers-1'] });
+      parJour.push((gain(avec) - gain(sans)) / jours);
+    }
+    const annee = parJour.reduce((a, b) => a + b, 0) / parJour.length;
+    const rembourse = Math.round(cout / annee);
+    t.diagnostic(`école de métiers, ${nom} : +${Math.round(annee * 30)} par 30 jours (E, M et N), ${coutDe('metiers', 1).energy} E et ${coutDe('metiers', 1).materials} M remboursés en ${rembourse} jours`
+      + ` (de ${Math.round(cout / Math.max(...parJour))} à ${Math.round(cout / Math.min(...parJour))} selon la saison)`);
+    if (!base.length) assert.ok(rembourse >= 28 && rembourse <= 42, `école de métiers remboursée en ${rembourse} jours`);
+  }
+  t.diagnostic(`marché : ${coutDe('marche', 1).energy} E et ${coutDe('marche', 1).materials} M, comme la 2e éolienne (${coutDe('eolienne', 2).energy} E et ${coutDe('eolienne', 2).materials} M)`);
 });

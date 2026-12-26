@@ -186,7 +186,7 @@ function react(payload) {
 }
 
 // gestes du village dont le gain se dit avec leur phrase (réparer : l'éolienne réparée en payant tourne aussitôt)
-const BAT_ACTIONS = ['construire', 'semer', 'recolter', 'accueillir', 'monterQuartier', 'echanger', 'livrer', 'servirRepas', 'faireLesSucres', 'reparer'];
+const BAT_ACTIONS = ['construire', 'semer', 'recolter', 'accueillir', 'monterQuartier', 'echanger', 'echangerAuMarche', 'livrer', 'servirRepas', 'faireLesSucres', 'reparer'];
 
 /**
  * Phrase lue quand un objectif est atteint : un premier pas (et le dernier des cinq), l'objectif de la saison, la semaine

@@ -8,9 +8,9 @@
 //   Partie B (partie à 10 habitants, appareil qui a déjà tout vu) : la 11e famille accueillie au chalet fait passer le
 //     village au Bourg ; la fiche se range, l'île agrandie monte, la phrase lue dit le rang et la forêt qui recule tout
 //     autour, et Fanal dit une réplique du Bourg.
-//   Partie D (v2.23.1, même page rouverte) : les piquets du marché sur la terre gagnée se touchent et ouvrent leur fiche
-//     (le nom de l'emplacement, ce qu'il fera, « Pas encore à bâtir » sous un cadenas, ni prix ni bouton) ; Échap la ferme
-//     et rend le focus aux piquets ; ceux de l'école s'ouvrent aussi au clavier (Entrée).
+//   Partie D (même page rouverte) : les piquets du marché sur la terre gagnée se touchent et ouvrent leur fiche (v2.23.1 :
+//     « à venir » ; depuis la v2.26 : « à bâtir », le nom de l'emplacement, son prix et « Bâtir ») ; Échap la ferme et rend
+//     le focus aux piquets ; ceux de l'école de métiers s'ouvrent aussi au clavier (Entrée).
 //   Partie C (mouvement réduit, appareil neuf) : l'île agrandie vient en fondu, sans déplacement. Données fictives seulement.
 const path = require('node:path');
 const fs = require('node:fs');
@@ -84,7 +84,7 @@ L.runScenario('55. L’île qui grandit au Bourg', async ({ R, srv, newPage, siz
   R.check('aucun défilement horizontal de la page (rouverte)', !(await defile(page)));
   await page.screenshot({ path: `${L.SHOTS}/55-bourg-${size[0]}.png` });
 
-  // ───── Partie D : les piquets d'un chantier à venir ouvrent leur fiche
+  // ───── Partie D : les piquets du marché et de l'école de métiers ouvrent leur fiche « à bâtir » (v2.26)
   await L.closeWelcome(page);
   const fiche = () => page.evaluate(() => {
     const d = document.querySelector('#dlg-batiment');
@@ -92,19 +92,20 @@ L.runScenario('55. L’île qui grandit au Bourg', async ({ R, srv, newPage, siz
       verrou: d.querySelector('.bat-raison')?.textContent, cadenas: !!d.querySelector('.bat-raison svg'), boutons: d.querySelectorAll('.bat-body button, .bat-foot button').length,
       pied: d.querySelector('.bat-foot')?.hidden, dessin: !!d.querySelector('.bat-thumb svg') } : null;
   });
-  await page.click('.ow-ent[data-id="d-chantier-marche"] .ow-hit');
+  await page.click('.ow-ent[data-id="marche-1"] .ow-hit');
   const fm = await L.waitFor(fiche, 3000, 50).catch(() => null);
-  R.check('les piquets du marché se touchent : leur fiche s’ouvre, avec leur dessin', !!fm && fm.titre === BAT.chantier['marche.vide'] && fm.dessin, JSON.stringify(fm));
-  R.check('elle dit ce qu’il fera et « à venir »', !!fm && fm.ligne === BAT.chantier.ligne && (await page.textContent('#dlg-batiment .bat-body')).includes(BAT.chantier['marche.fait']), JSON.stringify(fm));
-  R.check('« Pas encore à bâtir », sous un cadenas, ni prix ni bouton', !!fm && sp(fm.verrou) === sp(BAT.chantier.pasEncore) && fm.cadenas && fm.boutons === 0 && fm.pied, JSON.stringify(fm));
+  R.check('les piquets du marché se touchent : leur fiche s’ouvre, avec leur dessin', !!fm && fm.titre === BAT.marche.vide && fm.dessin, JSON.stringify(fm));
+  R.check('elle dit ce qu’il fera, son prix et « Bâtir » au pied', !!fm && (await page.textContent('#dlg-batiment .bat-body')).includes(sp(BAT.marche.fait))
+    && /20 Énergie et 60 Matériaux/.test(await page.textContent('#dlg-batiment .bat-body')) && !fm.pied
+    && (await page.textContent('#dlg-batiment .bat-foot')).includes(BAT.marche.geste), JSON.stringify(fm));
   await page.screenshot({ path: `${L.SHOTS}/55-chantier-${size[0]}.png` });
   await page.keyboard.press('Escape');
   const ferme = await L.waitFor(() => page.evaluate(() => !document.querySelector('#dlg-batiment')?.open && document.activeElement?.dataset?.id), 3000, 50).catch(() => null);
-  R.check('Échap la ferme et rend le focus aux piquets', ferme === 'd-chantier-marche', String(ferme));
-  await page.focus('.ow-ent[data-id="d-chantier-ecole"]');
+  R.check('Échap la ferme et rend le focus aux piquets', ferme === 'marche-1', String(ferme));
+  await page.focus('.ow-ent[data-id="metiers-1"]');
   await page.keyboard.press('Enter');
   const fe = await L.waitFor(fiche, 3000, 50).catch(() => null);
-  R.check('au clavier, ceux de l’école s’ouvrent aussi', !!fe && fe.titre === BAT.chantier['ecole.vide'], JSON.stringify(fe));
+  R.check('au clavier, ceux de l’école de métiers s’ouvrent aussi', !!fe && fe.titre === BAT.metiers.vide, JSON.stringify(fe));
   await page.keyboard.press('Escape');
 
   // la même carte au rang Village : la Place a la même largeur à l'écran (l'île grandit, le village garde sa taille)

@@ -16,7 +16,7 @@ const ACTIONS = {
   jourSuivant: core.jourSuivant,
   construire: core.construire, semer: core.semer, recolter: core.recolter, accueillir: core.accueillir,
   voirAccueil: core.voirAccueil, monterQuartier: core.monterQuartier, reglerQueteDefaut: core.reglerQueteDefaut,
-  echanger: core.echanger, reparer: core.reparer, preparer: core.preparer, livrer: core.livrer,
+  echanger: core.echanger, echangerAuMarche: core.echangerAuMarche, reparer: core.reparer, preparer: core.preparer, livrer: core.livrer,
   servirRepas: core.servirRepas, faireLesSucres: core.faireLesSucres, reglerVille: core.reglerVille,
   payerEtape: core.payerEtape, poserDecor: core.poserDecor, deplacerDecor: core.deplacerDecor, rangerDecor: core.rangerDecor,
   allumerPhare: core.allumerPhare, accueillirEscale: core.accueillirEscale,

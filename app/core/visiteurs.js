@@ -9,6 +9,8 @@
 // game.visite = { semaine: lundi, prises: [id] } ; une visite d'une autre semaine ne compte plus.
 // Aucun aller-retour ne rapporte (un test le vérifie), et le marchand ne vend aucun permis.
 // L'échange du jour (lot T, 8 octobre 2026) : il rachète aussi, une fois par jour, des Matériaux en trop (ECHANGE_DU_JOUR).
+// Le marché du Bourg (v2.26, décision 59) : un échange par jour parmi les quatre offres du marchand, à ses prix, sans
+// attendre personne (marcheDuJour, echangerAuMarche) ; une fois bâti, il remplace l'échange du jour du quai.
 // Les visiteurs à commande (lot C, décisions d'Alex du 7 octobre 2026 au soir) : le marchand reste chaque semaine et, à
 // côté, un visiteur à commande accoste du lundi au dimanche, chacun son tour (convoi, famille du Sud, scientifique). Il
 // demande quelques ressources et laisse quelque chose d'unique : des Matériaux, une famille qui s'installe, ou 1 permis
@@ -80,7 +82,8 @@ export function visiteurDeLaSemaine(game, now) {
   return {
     id: MARCHAND.id, semaine, depart, joursRestants: daysBetween(day, depart) + 1,
     offres: MARCHAND.offres.map((o) => ({ ...o, prise: prises.includes(o.id) })),
-    duJour: { ...ECHANGE_DU_JOUR, prise: jourEchange(game) === day },
+    // le marché bâti remplace l'échange du jour du quai (décision 59)
+    duJour: compte(game, 'marche') ? null : { ...ECHANGE_DU_JOUR, prise: jourEchange(game) === day },
   };
 }
 
@@ -95,6 +98,7 @@ export function refusEchanger(game, params, now) {
   const v = visiteurDeLaSemaine(game, now);
   if (!v) return 'Il faut d’abord rebâtir le quai.';
   if (params?.offre === ECHANGE_DU_JOUR.id) {
+    if (!v.duJour) return 'Le marché a pris le relais\u00a0: c’est là que tu échanges chaque jour.';
     const fait = jourEchange(game);
     const day = gameDay(now);
     if (fait && fait > day) return 'Le marchand a déjà racheté depuis\u00a0: cet échange date d’un jour passé.';
@@ -110,6 +114,11 @@ export function refusEchanger(game, params, now) {
   const o = offreDe(params?.offre);
   if (!o) return 'Offre inconnue.';
   if (v.offres.find((x) => x.id === o.id).prise) return 'Déjà fait cette semaine : le marchand revient lundi.';
+  return refusOffre(game, o);
+}
+
+// Ce qui empêche de prendre une offre du marchand, au quai comme au marché : ce qu'il manque, puis la place en réserve.
+function refusOffre(game, o) {
   if (o.donne.food) {
     const m = round1(o.donne.food - game.resources.food);
     if (m > 0) return `Il manque ${entierHaut(m)} Nourriture.`;
@@ -147,6 +156,60 @@ export function echanger(tasks, game, ledger, params, now) {
   ctx.game = g;
   ctx.events.push({ type: 'echange', visiteur: MARCHAND.id, offre: o.id, donne: { ...o.donne }, recoit: { ...o.recoit } });
   suivreObjectifs(ctx); // de la Nourriture reçue peut remplir le grenier de l'objectif d'automne
+  return ctx.result();
+}
+
+// ───────── Le marché du Bourg (v2.26) ─────────
+
+/** Échanges par jour au marché (décision 59). */
+export const MARCHE = { parJour: 1 };
+// L'échange du marché noté dans la partie : { jour, offre } (une marque abîmée n'en est pas une).
+const faitAuMarche = (game) => (isObj(game.marche) && isDayString(game.marche.jour) && offreDe(game.marche.offre) ? game.marche : null);
+
+/**
+ * Le marché ce jour-là, ou null sans marché : { offres: [{ id, donne, recoit, prise }] (les quatre du marchand, à ses
+ * prix), fait (l'offre prise aujourd'hui, ou null) }. Lecture pure.
+ */
+export function marcheDuJour(game, now) {
+  if (!compte(game, 'marche')) return null;
+  const day = gameDay(now);
+  const m = faitAuMarche(game);
+  const fait = m && m.jour === day ? m.offre : null;
+  return { offres: MARCHAND.offres.map((o) => ({ ...o, prise: o.id === fait })), fait };
+}
+
+/**
+ * Pourquoi on ne peut pas prendre cette offre au marché maintenant (ou null). Ordre : marché, jour passé (un échange fait
+ * hors ligne un jour d'avant, rejoué après un autre appareil, effacerait celui du jour), déjà fait aujourd'hui, offre,
+ * manque, réserve.
+ */
+export function refusMarche(game, params, now) {
+  if (!compte(game, 'marche')) return 'Il faut d’abord bâtir le marché.';
+  const day = gameDay(now);
+  const m = faitAuMarche(game);
+  if (m && m.jour > day) return 'Le marché a déjà échangé depuis\u00a0: cet échange date d’un jour passé.';
+  if (m && m.jour === day) return 'Déjà un échange aujourd’hui\u00a0: le marché rouvre demain.';
+  const o = offreDe(params?.offre);
+  if (!o) return 'Offre inconnue.';
+  return refusOffre(game, o);
+}
+
+/**
+ * Prend une offre au marché. params : { offre } (une des quatre du marchand). Noté dans game.marche = { jour, offre } ;
+ * événement { type: 'echange', visiteur: 'marche', offre, donne, recoit }.
+ */
+export function echangerAuMarche(tasks, game, ledger, params, now) {
+  const ctx = new Ctx(tasks, game, ledger, params, now);
+  const refus = refusMarche(ctx.game, params, now);
+  if (refus) throw new Error(refus);
+  const o = offreDe(params.offre);
+  const g = structuredClone(ctx.game);
+  for (const [k, n] of Object.entries(o.donne)) g.resources[k] = round1(g.resources[k] - n);
+  for (const [k, n] of Object.entries(o.recoit)) g.resources[k] = round1(g.resources[k] + n);
+  g.marche = { jour: ctx.day, offre: o.id };
+  ctx.game = g;
+  ctx.events.push({ type: 'echange', visiteur: 'marche', offre: o.id, donne: { ...o.donne }, recoit: { ...o.recoit } });
+  suivreObjectifs(ctx);
   return ctx.result();
 }
 
