@@ -1,5 +1,5 @@
 // 17. Les cinq premiers pas (bible §11), suivis par le bandeau « Aujourd'hui » : chaque toucher mène au bon endroit
-// (fiche du chalet, ajout d'une tâche, fiche de la quête à terminer, fiche de la parcelle, accueil d'une famille). Chaque pas
+// (fiche du chalet, ajout d'une tâche, coche de la quête à terminer dans la liste, fiche de la parcelle, accueil d'une famille). Chaque pas
 // est payé une seule fois au registre (clé pas:{id}), annoncé, et jamais écrit dans tasks.json, qui ne garde que la
 // tâche ajoutée. Liste de départ vide, date fixe en juin (potager ouvert). Titres fictifs. Après les cinq (l'Orée
 // simplifiée), « Aujourd'hui » dit ce qui se passe au village et « Cette semaine » compte les quêtes faites et ouvertes.
@@ -78,17 +78,17 @@ L.runScenario('17. premiers pas : cinq gestes depuis « Aujourd’hui », payés
   R.check('2. le bandeau suit : « Termine une vraie tâche » (en entier), 2 sur 5', b && b.today === 'Termine une vraie tâche' && !b.coupe, JSON.stringify(b || await bandeau(page)));
   await page.waitForTimeout(300);
 
-  // ───── 3. terminer : « Aujourd'hui » ouvre la fiche de la quête (l'Orée simplifiée : plus de Fil du jour) ; elle se fait
-  // par sa coche, dans la liste
+  // ───── 3. terminer : « Aujourd'hui » ouvre la liste, la coche de la quête à terminer prend le focus (l'Orée simplifiée :
+  // plus de Fil du jour, et la fiche n'a pas de « Fait ») ; Entrée la fait
   await today(page);
-  R.check('3. « Aujourd’hui » ouvre la fiche de la quête à terminer', await L.waitFor(() => page.evaluate((titre) => {
-    const d = document.getElementById('dlg-fiche');
-    return d.open && document.getElementById('fiche-title')?.value === titre;
-  }, TITRE), 2000));
-  await page.keyboard.press('Escape');
-  await L.waitFor(() => page.evaluate(() => !document.getElementById('dlg-fiche').open), 2000);
-  await L.openPanel(page);
-  await page.locator('#quest-list > li:first-child button.quest-check').click();
+  const coche = await L.waitFor(() => page.evaluate((titre) => {
+    const a = document.activeElement;
+    const li = a?.closest('#quest-list > li');
+    return document.getElementById('app').dataset.panel === 'open' && !document.querySelector('dialog[open]') && a.matches('button.quest-check')
+      && li?.querySelector('.quest-title')?.textContent.trim() === titre ? li.dataset.taskId : null;
+  }, TITRE), 2000);
+  R.check('3. « Aujourd’hui » ouvre la liste, le focus sur la coche de la quête à terminer', !!coche, await page.evaluate(() => document.activeElement?.outerHTML.slice(0, 160)));
+  await page.keyboard.press('Enter');
   R.check('3. pas « terminer » payé une fois : 5 Matériaux, avec la récompense de la quête', !!(await L.waitFor(() => paye(srv, 'terminer', { materials: 5 }) && srv.ledger().some((e) => e.type === 'reward'), 5000)), JSON.stringify(pasKeys(srv)));
   b = await L.waitFor(async () => { const x = await bandeau(page); return x.semaine === 'Premiers pas : 3 sur 5' ? x : null; }, 3000);
   R.check('3. le bandeau suit : « Sème le vieux potager » (en entier), 3 sur 5', b && b.today === 'Sème le vieux potager' && !b.coupe, JSON.stringify(b || await bandeau(page)));

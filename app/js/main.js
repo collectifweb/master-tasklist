@@ -991,7 +991,13 @@ function goToday() {
   if (a?.kind === 'pas') {
     if (['construire', 'semer', 'accueillir'].includes(a.geste) && a.cible) return openBatimentSheet(a.cible);
     const id = a.geste === 'terminer' ? a.cible : null;
-    return id && findTask(id) ? openFiche(ctx(), id) : openAdd(queteDefaut(store.view?.game));
+    if (!id || !findTask(id)) return openAdd(queteDefaut(store.view?.game));
+    // la quête dans la liste entière : sa coche prend le focus (la fiche n'a pas de « Fait »)
+    filtrerListe({});
+    const check = $(`#quest-list > li[data-task-id="${CSS.escape(id)}"] button.quest-check`);
+    if (!check) return openFiche(ctx(), id);
+    check.scrollIntoView({ block: 'nearest' });
+    return check.focus();
   }
   if (a?.id === 'echeances') return filterToday();
   if ((a?.id === 'degat' || a?.id === 'recoltes') && a.cible) return openBatimentSheet(a.cible);
