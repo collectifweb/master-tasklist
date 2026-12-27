@@ -2483,7 +2483,7 @@ Envoi 1 — moins de texte dans les fiches.
 - [x] Quartiers (n° 23) : plus de « Comment ça marche ».
 - [x] Nouvelle quête (n° 25, 26) : un champ de date (l’échéance) ; la phrase « Le quartier se devine… » retirée.
 - [x] Liste (n° 33) : « 21 ouvertes » retiré du titre.
-- [ ] Essais, doc, envoi sur l’accord d’Alex. Fait le 26 décembre au soir : cœur et API 733 sur 733 ; série complète 55 sur 56 (fin vers 20 h 39), le 34 attendait encore la phrase de la semaine tenue dans la fiche des Matériaux, retirée à la demande d’Alex (n° 4) : scénario adapté, relancé seul, réussi (160 contrôles). DESIGN.md, ARCHITECTURE.md, `sw.js` en v49. Reste l’envoi.
+- [x] Essais, doc, envoi sur l’accord d’Alex. Fait le 26 décembre au soir : cœur et API 733 sur 733 ; série complète 55 sur 56 (fin vers 20 h 39), le 34 attendait encore la phrase de la semaine tenue dans la fiche des Matériaux, retirée à la demande d’Alex (n° 4) : scénario adapté, relancé seul, réussi (160 contrôles). DESIGN.md, ARCHITECTURE.md, `sw.js` en v49. Envoyé en v2.27 sur l’accord d’Alex (« Oui », 26 décembre vers 22 h 28), vers 22 h 30 : `v2.27` = 3a60600, `oree-coquille-v49`, contrôles du script bons, 11 fichiers changés identiques en ligne et `api.php` identique (SSH), `main` = v2.27. Feuille de route : textes passés par /humanize, montrés à Alex. Photo de la production `api/data/backups/avant-v2.27-20261226-222900` (4 fichiers, empreintes identiques à celles en ligne), à supprimer sur l’accord d’Alex.
 
 Envoi 2 — le panneau des quêtes, le bandeau, la carte.
 - [ ] Panneau (n° 32) : il commence par « Toutes les quêtes », sans les trois quêtes mises en avant.
