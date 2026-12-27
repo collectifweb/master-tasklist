@@ -92,7 +92,7 @@ test('les sept tris existent et trient', () => {
   assert.throws(() => sortTasks([a], 'nimporte', T0));
 });
 
-test('filtres : 15 min, peu d’énergie, cette semaine, quartier, recherche, statut', () => {
+test('filtres : rapides, faciles, urgentes, aujourd’hui, quartier, recherche, statut', () => {
   const ts = [
     task({ id: 'a', length: 2, difficulty: 2, domain: 'Maison', task: 'Changer l’ampoule', deadline: '2026-10-11' }),
     task({ id: 'b', length: 3, difficulty: 4, domain: 'Jardin', task: 'Tailler la haie', deadline: '2026-10-12' }),
@@ -105,6 +105,10 @@ test('filtres : 15 min, peu d’énergie, cette semaine, quartier, recherche, st
   assert.equal(ids({ quick: true }), 'ac');
   assert.equal(ids({ lowEnergy: true }), 'ac');
   assert.equal(ids({ thisWeek: true }), 'ac'); // dimanche 11 octobre inclus, retards compris, pas le 12
+  assert.equal(ids({ today: true }), 'c'); // échéance aujourd'hui ou passée : le 30 septembre, pas le 11 octobre
+  assert.equal(ids({ today: true, thisWeek: true }), 'c');
+  const jour = [task({ id: 'x', deadline: '2026-10-06' }), task({ id: 'y', deadline: '2026-10-07' }), task({ id: 'z' })];
+  assert.equal(filterTasks(jour, { today: true }, T0).map((t) => t.id).join(''), 'x'); // le jour même, pas demain ni sans échéance
   assert.equal(ids({ quartier: 'champs' }), 'b');
   assert.equal(ids({ quartier: 'place' }), 'c');
   assert.equal(ids({ search: 'AMPOULE' }), 'a');

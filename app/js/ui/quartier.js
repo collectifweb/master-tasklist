@@ -4,7 +4,7 @@
 // à plat, avec un cadenas ; la raison écrite par le cœur (refusMonter) n'est plus qu'une phrase lue, les pastilles la
 // montrent. Les permis en main et le prochain ne s'y lisent plus : la tuile « Permis » de la barre les dit. Même gabarit
 // que la fiche d'un bâtiment (batiment.js), avec ses propres identifiants : elle s'ouvre aussi par-dessus le catalogue
-// « Construire » ou la Carte en liste.
+// « Construire ».
 // Rien n'est calculé ici qui ne vienne de core/quartiers.js ; l'achat passe par data-action="qrt-monter", l'ancien
 // filtre de la liste par data-action="qrt-quetes" (main.js). Un achat réussi range la fiche (main.js) : le moment se joue
 // sur la plaque, puis la carte de récompense (openRecompense) ; le niveau suivant se lit à la prochaine ouverture.

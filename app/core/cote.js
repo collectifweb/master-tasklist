@@ -109,12 +109,13 @@ export function sortTasks(tasks, sortId, now) {
 
 /**
  * filters : { status = 'todo' | 'done' | 'archived' | 'all', quick (L ≤ 2), lowEnergy (D ≤ 3),
- * thisWeek (échéance au plus tard dimanche, retards compris), quartier (id), search }.
+ * thisWeek (échéance au plus tard dimanche, retards compris), today (échéance aujourd'hui ou passée), quartier (id), search }.
+ * À l'écran : « Rapides », « Faciles », « Urgentes » et « Aujourd'hui ».
  */
 export function filterTasks(tasks, filters = {}, now) {
   const status = filters.status ?? 'todo';
   const q = normalizeText(filters.search);
-  const end = filters.thisWeek ? weekEnd(gameDay(now)) : null;
+  const end = filters.today ? gameDay(now) : filters.thisWeek ? weekEnd(gameDay(now)) : null;
   return tasks.filter((t) => {
     if (status !== 'all' && t.status !== status) return false;
     if (filters.quick && !(t.length <= 2)) return false;

@@ -112,12 +112,14 @@
     touch-action: none;
   }
 }
+/* la date passe sous « Fil du jour » quand l'en-tête manque de place (téléphone : bilan, ajout et « Fermer » à côté) */
 .panel-title {
   flex: 1;
   min-width: 0;
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: var(--sp-2);
+  gap: 0 var(--sp-2);
   font-size: var(--text-16);
   font-weight: var(--w-heavy);
   letter-spacing: 0;
@@ -1271,6 +1273,30 @@ button.cote:active {
 }
 .chip[aria-pressed="true"] .chip-check {
   display: block;
+}
+/* L'icône de filtre des quartiers (l'Orée simplifiée) : une puce ronde de 44 px, sans texte, qui montre ou cache leur rangée.
+   Ouverte, elle se creuse en sauge pâle ; un quartier qui filtre la remplit de sauge foncée, et sa puce cochée, en vue
+   dessous, le dit en mots. */
+.chip--icon {
+  justify-content: center;
+  width: var(--target);
+  padding: 0;
+}
+.chip--icon .icon {
+  width: 20px;
+  height: 20px;
+  color: var(--c-sage-deep);
+}
+.chip--icon[aria-expanded="true"] {
+  border-color: var(--c-sage);
+  background: var(--c-sage-wash);
+}
+.chip--icon[data-actif="true"] {
+  border-color: var(--c-sage-deep);
+  background: var(--c-sage-deep);
+}
+.chip--icon[data-actif="true"] .icon {
+  color: var(--text-on-action);
 }
 
 /* ════════════════════════════════════════════════════════════════════

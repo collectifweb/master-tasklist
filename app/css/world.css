@@ -610,7 +610,8 @@
   background: var(--surface-hud);
   box-shadow: var(--shadow-hud);
 }
-.ow:has(.ow-zrow:not([hidden])) .ow-pose { translate: 0 calc(-1 * (var(--target, 44px) + var(--sp-3, 12px))); }
+/* rangée « Vue » dépliée (un cran au-dessus de « Réglages ») : la barre de pose passe au-dessus d'elle */
+.ow:has(.ow-zrow:not([hidden])) .ow-pose { translate: 0 calc(-1 * (2 * var(--target, 44px) + var(--sp-2, 8px) + var(--sp-3, 12px))); }
 .ow-pose-t {
   grid-column: 1;
   margin: 0;
@@ -722,7 +723,7 @@
 }
 
 /* ---------------------------------------------------------------- commandes */
-/* Colonne Construire, Quêtes, Vue : posée sur le vrai haut du panneau (--world-ctl-bottom, donné par l'hôte).
+/* Colonne Construire, Quêtes, Vue, Réglages : posée sur le vrai haut du panneau (--world-ctl-bottom, donné par l'hôte).
    Si l'écran est plus bas que la hauteur minimale de l'app (téléphone couché), elle remonte d'autant pour rester visible. */
 .ow-zoom {
   position: absolute;
@@ -733,11 +734,12 @@
   flex-direction: column;
   gap: var(--sp-2, 8px);
 }
-/* Rangée « Vue » : dépliée vers la gauche, à hauteur du bouton « Vue » ; le premier bouton est le plus proche de lui */
+/* Rangée « Vue » : dépliée vers la gauche, à hauteur du bouton « Vue » (un cran au-dessus de « Réglages ») ; le premier
+   bouton est le plus proche de lui */
 .ow-zrow {
   position: absolute;
   right: calc(100% + var(--sp-2, 8px));
-  bottom: 0;
+  bottom: calc(var(--target, 44px) + var(--sp-2, 8px));
   display: flex;
   flex-direction: row-reverse;
   gap: var(--sp-2, 8px);
@@ -842,91 +844,3 @@
 /* un pseudo-élément ne tient pas dans :is() */
 .ow[data-ambient="on"]:not([data-mouvement="reduit"]):not([data-cache]):not([data-hors-vue]) .ow-halo.h-phare::before { animation-play-state: running; }
 .ow[data-mouvement="reduit"] .ow-halo { transition-duration: 0s; }
-
-/* ---------------------------------------------------------------- carte en liste */
-.ow-plan {
-  color: var(--text);
-  font-family: var(--font-ui);
-  font-size: var(--text-16);
-  line-height: var(--lh-body);
-}
-.ow-plan-title {
-  margin: 0 0 var(--sp-2);
-  font-family: var(--font-display);
-  font-size: var(--text-20);
-  font-weight: var(--w-heavy);
-  line-height: var(--lh-snug);
-  letter-spacing: var(--track-tight);
-}
-.ow-plan-title:focus { outline: none; }
-.ow-plan-title:focus-visible { outline: 3px solid var(--c-focus); outline-offset: 2px; }
-.ow-plan-intro { margin: 0 0 var(--sp-3); color: var(--text-soft); font-size: var(--text-14); }
-.ow-plan-summary { margin: 0 0 var(--sp-4); padding: 0; list-style: none; display: grid; gap: var(--sp-1); font-size: var(--text-14); }
-.ow-plan-summary li { padding-left: var(--sp-4); position: relative; }
-.ow-plan-summary li::before {
-  content: "";
-  position: absolute;
-  left: 2px;
-  top: 0.55em;
-  width: 7px;
-  height: 7px;
-  border-radius: 2px;
-  background: var(--c-lantern);
-}
-.ow-plan-sectors { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--c-line); }
-.ow-plan-sector {
-  display: grid;
-  gap: var(--sp-1);
-  align-items: start;
-  padding: var(--sp-3) 0;
-  border-bottom: 1px solid var(--c-line);
-}
-.ow-plan-name {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: var(--text-16);
-  font-weight: var(--w-heavy);
-  line-height: var(--lh-snug);
-}
-.ow-plan-body { font-size: var(--text-14); color: var(--text-soft); }
-.ow-plan-body p { margin: 0; }
-.ow-plan-body p:first-child { color: var(--text); font-weight: var(--w-semibold); }
-/* « Voir sur la carte » et « Ses quêtes », côte à côte sous le texte */
-.ow-plan-acts { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-top: var(--sp-2); }
-.ow-plan-show {
-  min-height: var(--target, 44px);
-  padding: 0 var(--sp-3);
-  border: 1px solid var(--c-line-strong);
-  border-radius: var(--r-md);
-  background: var(--c-paper);
-  box-shadow: 0 var(--face-h, 3px) 0 var(--c-cream-face);
-  font: inherit;
-  font-size: var(--text-14);
-  font-weight: var(--w-bold);
-  color: var(--text);
-  cursor: pointer;
-}
-.ow-plan-show:active { transform: translateY(calc(var(--face-h, 3px) * var(--motion, 1))); box-shadow: none; }
-.ow-plan-show:focus { outline: none; }
-.ow-plan-show:focus-visible { outline: 3px solid var(--c-focus); outline-offset: 2px; }
-/* bâtiments : nom et état à gauche, « Ouvrir la fiche » à droite (dessous quand c'est étroit) */
-.ow-plan-subtitle {
-  margin: var(--sp-6) 0 var(--sp-1);
-  font-family: var(--font-display);
-  font-size: var(--text-18, 1.125rem);
-  font-weight: var(--w-heavy);
-  line-height: var(--lh-snug);
-}
-.ow-plan-bats { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--c-line); }
-.ow-plan-bat {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--sp-2) var(--sp-3);
-  padding: var(--sp-2) 0;
-  border-bottom: 1px solid var(--c-line);
-}
-.ow-plan-bat-text { flex: 1 1 12rem; min-width: 0; }
-.ow-plan-bat-name { margin: 0; font-weight: var(--w-semibold); }
-.ow-plan-bat-etat { margin: 0; font-size: var(--text-14); color: var(--text-soft); }
-.ow-plan-bat .ow-plan-open { flex: none; }

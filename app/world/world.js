@@ -14,9 +14,10 @@
 //   world.poser({ titre, onChoix, onAnnuler }); // mode de pose d'un décor (lot K) : des repères sur les coins libres
 //   world.destroy();
 //
-// Commandes de la carte (colonne en bas à droite) : « Construire », « Quêtes », « Vue ». « Vue » déplie vers la gauche
-// Rapprocher, Éloigner, Toute l'île et Carte en liste. options.controls = { build, quests, plan } : ce que l'hôte fait
-// de « Construire », « Quêtes » et « Carte en liste » ; options.panelId : l'élément que « Quêtes » montre ou cache.
+// Commandes de la carte (colonne en bas à droite) : « Construire », « Quêtes », « Vue », puis « Réglages » tout en bas.
+// « Vue » déplie vers la gauche Rapprocher, Éloigner et Toute l'île. options.controls = { build, quests, settings } : ce que
+// l'hôte fait de « Construire », « Quêtes » et « Réglages » ; options.panelId : l'élément que « Quêtes » montre ou cache.
+// La carte se parcourt au clavier : un seul arrêt de tabulation parmi les plaques et les objets, flèches spatiales.
 // La colonne se pose au-dessus de --world-ctl-bottom (le vrai haut du panneau, posé par l'hôte).
 //
 // Appeler render(game, tasks) PUIS play(events) dans la même tâche (ou play d'abord) : le nouvel état
@@ -58,7 +59,6 @@ import { Fx } from './fx.js';
 import { makeTexts, batimentNom, batimentEtat, fmt, coinNom } from './texts.js';
 import { playEvents, cloneView, MOMENTS } from './moments.js';
 
-export { createWorldPlan } from './plan.js';
 
 const SVGNS = 'http://www.w3.org/2000/svg';
 const LIGHT = { lanterne: 'lantern', etabli: 'lamp', chalet: 'window', grenier: 'window', tour: 'lantern', cabane: 'window' };
@@ -85,7 +85,7 @@ const CTL_GLYPH = {
   construire: 'M6 20.5V4M18 20.5V4M6 8h12M6 14h12M6 8l12 6M3.5 20.5h17', // échafaudage : le même que le geste « Bâtir »
   quetes: 'M11 6.5h9M11 12h9M11 17.5h9M3.8 6.4l1.6 1.6 2.8-3M3.8 12l1.6 1.6 2.8-3M7.9 17.5a1.9 1.9 0 1 1-3.8 0 1.9 1.9 0 0 1 3.8 0',
   vue: 'M2.5 12s3.5-6.2 9.5-6.2 9.5 6.2 9.5 6.2-3.5 6.2-9.5 6.2S2.5 12 2.5 12zM14.8 12a2.8 2.8 0 1 1-5.6 0 2.8 2.8 0 0 1 5.6 0',
-  plan: 'M9.5 6.5h10.5M9.5 12h10.5M9.5 17.5h10.5M5.4 6.5a1 1 0 1 1-2 0 1 1 0 0 1 2 0M5.4 12a1 1 0 1 1-2 0 1 1 0 0 1 2 0M5.4 17.5a1 1 0 1 1-2 0 1 1 0 0 1 2 0',
+  reglages: 'M4 7h9M17 7h3M4 17h3M11 17h9M17 7a2 2 0 1 1-4 0 2 2 0 0 1 4 0M11 17a2 2 0 1 1-4 0 2 2 0 0 1 4 0', // le même que design/icons.svg
   in: 'M12 5v14M5 12h14',
   out: 'M5 12h14',
   fit: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5',
@@ -341,7 +341,7 @@ export function createWorld(container, options = {}) {
   scroller.append(content);
 
   const fxv = el('div', 'ow-fxv', { 'aria-hidden': 'true' });
-  // colonne des commandes : Construire, Quêtes, Vue ; « Vue » déplie vers la gauche la rangée du cadrage
+  // colonne des commandes : Construire, Quêtes, Vue, Réglages ; « Vue » déplie vers la gauche la rangée du cadrage
   const ctl = options.controls || {};
   const zoom = el('div', 'ow-zoom', { role: 'group', 'aria-label': t('monde.ctl.group') });
   const zbtn = (attrs, label, d) => {
@@ -358,9 +358,9 @@ export function createWorld(container, options = {}) {
   const zIn = zbtn({ 'data-zoom': 'in' }, t('monde.zoom.in'), CTL_GLYPH.in);
   const zOut = zbtn({ 'data-zoom': 'out' }, t('monde.zoom.out'), CTL_GLYPH.out);
   const zFit = zbtn({ 'data-zoom': 'fit' }, t('monde.zoom.fit'), CTL_GLYPH.fit);
-  const bPlan = zbtn({ 'data-ow': 'plan', 'aria-haspopup': 'dialog' }, t('monde.ctl.plan'), CTL_GLYPH.plan);
-  row.append(zIn, zOut, zFit, bPlan);
-  zoom.append(bBuild, bQuests, bView, row);
+  const bReglages = zbtn({ 'data-ow': 'reglages', 'aria-haspopup': 'dialog' }, t('monde.ctl.reglages'), CTL_GLYPH.reglages);
+  row.append(zIn, zOut, zFit);
+  zoom.append(bBuild, bQuests, bView, row, bReglages);
   // la colonne se pose sur --world-ctl-bottom (haut réel du panneau) : quand il bouge, les plaques s'écartent à nouveau
   const ctlProbe = el('i', 'ow-probe');
   ctlProbe.style.height = 'var(--world-ctl-bottom, 0px)';
@@ -501,7 +501,7 @@ export function createWorld(container, options = {}) {
     if (changed && !first) { measurePlaques(); placePlaques(); }
   }
   /** Plaques repliées en rond à toutes les largeurs (lot G : dépliées, elles cachaient l'île) ; le nom reste dans la
-   *  fiche du quartier, le nom lu et la carte en liste. */
+   *  fiche du quartier et le nom lu. */
   function sizePlaques() {
     let changed = false;
     for (const s of SECTOR_ORDER) {
@@ -1151,12 +1151,7 @@ export function createWorld(container, options = {}) {
     if (kind === 'vue') setRow(row.hidden);
     else if (kind === 'build') ctl.build?.();
     else if (kind === 'quetes') ctl.quests?.();
-    else if (kind === 'plan') {
-      // la rangée se replie et le focus revient sur « Vue » : la carte en liste le rendra à « Vue » en se fermant
-      bView.focus({ preventScroll: true });
-      setRow(false);
-      ctl.plan?.();
-    }
+    else if (kind === 'reglages') ctl.settings?.();
   }
 
   /** Amène un point du monde dans la zone libre s'il n'y est pas. */

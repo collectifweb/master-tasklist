@@ -14,7 +14,6 @@
     .demo-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-2); margin: var(--sp-3) 0 0; padding: 0; list-style: none; }
     .demo-grid .btn { width: 100%; justify-content: center; white-space: normal; text-align: center; line-height: 1.2; }
     .demo-note { margin: var(--sp-2) 0 0; font-size: var(--text-14); color: var(--text-soft); }
-    .demo-plan { padding-top: var(--sp-4); }
   </style>
 </head>
 <body>
@@ -72,11 +71,9 @@
         </ul>
         <ul class="demo-grid">
           <li><button class="btn btn--quiet btn--small" type="button" data-demo="motion" aria-pressed="false">Mouvement réduit</button></li>
-          <li><button class="btn btn--quiet btn--small" type="button" data-demo="plan" aria-pressed="false">Carte en liste</button></li>
           <li><button class="btn btn--quiet btn--small" type="button" data-demo="reset">Recommencer</button></li>
         </ul>
         <p class="demo-note" id="demo-note">Toutes les quêtes et valeurs de cette page sont fictives. Toucher la carte ou Échap passe une animation.</p>
-        <div class="demo-plan" id="plan" hidden></div>
       </div>
     </div>
   </section>

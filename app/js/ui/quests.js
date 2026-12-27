@@ -1,103 +1,12 @@
-// Rendu du Fil du jour (quête n° 1 + deux alternatives) et de la liste complète, par identifiant.
-import { topCards, listQuests } from '../../core/index.js';
-import { t, tn } from '../content.js';
+// Rendu de la liste des quêtes (« Toutes les quêtes »), par identifiant. Le panneau commence par elle : la quête mise en
+// avant et ses deux autres choix (Victoire rapide, Grand chantier) sont retirés (l'Orée simplifiée, 26 décembre 2026).
+import { listQuests } from '../../core/index.js';
+import { t } from '../content.js';
 import { $, esc, icon, setText, setAttr, setHtml, reconcile } from './dom.js';
-import { taskModel, metaItems, reasonText } from './model.js';
+import { taskModel, metaItems } from './model.js';
 
-const metaLi = (it) =>
-  `<li${it.cls ? ` class="${it.cls}"` : ''}>${it.icon ? icon(it.icon) : ''}${it.sr ? `<span class="sr-only">${esc(it.sr)}</span>` : ''}${esc(it.text)}</li>`;
 const metaSpan = (it) =>
   `<span class="meta-item${it.cls ? ' ' + it.cls : ''}">${it.icon ? icon(it.icon) : ''}${it.sr ? `<span class="sr-only">${esc(it.sr)}</span>` : ''}${esc(it.text)}</span>`;
-
-const READONLY_ID = 'fil-readonly';
-
-// ───────── Fil du jour ─────────
-export function renderFil(root, ctx) {
-  const { tasks, now } = ctx;
-  const cards = topCards(tasks, now);
-  const art = $('#fil-quest', root);
-  const empty = $('#fil-empty', root);
-  if (!cards.first) {
-    art.hidden = true;
-    empty.hidden = false;
-    $('#alts', root).hidden = true;
-    return cards;
-  }
-  empty.hidden = true;
-  art.hidden = false;
-  const m = taskModel(cards.first, ctx);
-  setAttr(art, 'data-task-id', m.id);
-  setAttr(art, 'data-state', m.state);
-  setText($('.fil-title', art), m.title);
-  setText($('.cote-value', art.querySelector('.cote')), String(m.cote));
-  for (const c of art.querySelectorAll('.cote')) setAttr(c, 'aria-label', `Cote ${m.cote}. ${t('quest.why')}`);
-  setHtml($('.meta', art), metaItems(m, { now }).map(metaLi).join(''));
-  setText($('.fil-reason > span', art), reasonText(m, now));
-  const complete = $('[data-action="complete"]', art);
-  setAttr(complete, 'aria-label', `Fait\u00a0: ${m.title}`);
-  // quête en lecture seule : action grisée, raison écrite
-  setAttr(complete, 'aria-disabled', m.readonly ? 'true' : null);
-  setAttr(complete, 'aria-describedby', m.readonly ? READONLY_ID : null);
-  const ro = document.getElementById(READONLY_ID);
-  ro.hidden = !m.readonly;
-  return cards;
-}
-
-const ALT_KIND = {
-  quick: { icon: 'quick', key: 'card.quick_win' },
-  big: { icon: 'chantier', key: 'card.big_project' },
-};
-
-function altMarkup(kind) {
-  const done = `<button class="btn btn--primary" type="button" data-action="complete">${t('quest.done').replace(' ✓', '')} ${icon('check')}</button>`;
-  const actions = kind === 'quick'
-    ? done
-    : `${done}
-       <button class="btn btn--secondary" type="button" data-action="split">${icon('split')}${esc(t('quest.split'))}</button>`;
-  return `
-    <button class="alt-row" type="button" aria-expanded="false" aria-controls="alt-${kind}">
-      <span class="alt-text"><span class="alt-title"></span><span class="alt-kind"></span></span>
-      <span class="cote cote--sm"><span class="cote-value"></span><span class="sr-only">de Cote</span></span>
-      ${icon('chevron-down', 'alt-chevron')}
-    </button>
-    <div class="alt-panel" id="alt-${kind}"><div><div class="alt-body">
-      <ul class="meta"></ul>
-      <div class="fil-actions">${actions}</div>
-    </div></div></div>`;
-}
-
-export function renderAlts(root, ctx, cards) {
-  const ul = $('#alts', root);
-  let any = false;
-  for (const kind of ['quick', 'big']) {
-    let li = ul.querySelector(`[data-kind="${kind}"]`);
-    if (!li) {
-      li = document.createElement('li');
-      li.className = 'alt';
-      li.dataset.kind = kind;
-      li.innerHTML = altMarkup(kind);
-      ul.append(li);
-    }
-    const task = cards[kind];
-    li.hidden = !task;
-    if (!task) continue;
-    any = true;
-    const m = taskModel(task, ctx);
-    setAttr(li, 'data-task-id', m.id);
-    setAttr(li, 'data-state', m.state);
-    setText($('.alt-title', li), m.title);
-    const steps = m.steps ? ` · ${t('step.progress', { fait: m.steps.done, total: m.steps.total })}` : '';
-    setHtml($('.alt-kind', li), `${icon(ALT_KIND[kind].icon)}${esc(t(ALT_KIND[kind].key))} · ${esc(m.duration)}${esc(steps)}`);
-    setText($('.cote-value', li), String(m.cote));
-    setHtml($('.meta', li), metaItems(m, { now: ctx.now }).map(metaLi).join(''));
-    const complete = $('[data-action="complete"]', li);
-    for (const b of [complete, $('[data-action="split"]', li)]) {
-      if (b) setAttr(b, 'aria-disabled', m.readonly ? 'true' : null);
-    }
-    if (complete) setAttr(complete, 'aria-label', `Fait\u00a0: ${m.title}`);
-  }
-  ul.hidden = !any;
-}
 
 // ───────── Liste ─────────
 function rowSkeleton(m) {
@@ -154,11 +63,15 @@ export function renderList(root, ctx, ui) {
     const todo = root.querySelector('input[name="statut"][value="todo"]');
     if (todo) todo.checked = true;
   }
-  const filters = { status: ui.status, quick: ui.quick, lowEnergy: ui.lowEnergy, thisWeek: ui.thisWeek, quartier: ui.quartier, search: ui.search };
+  const filters = { status: ui.status, quick: ui.quick, lowEnergy: ui.lowEnergy, thisWeek: ui.thisWeek, today: ui.today, quartier: ui.quartier, search: ui.search };
   let items = listQuests(tasks, { sort: ui.sort, filters }, now);
   if (ui.sort === 'cote' && ui.status === 'done') items = items.slice().sort((a, b) => String(b.doneAt || '').localeCompare(String(a.doneAt || '')));
   if (ui.sort === 'cote' && ui.status === 'archived') items = items.slice().sort((a, b) => String(b.archivedAt || '').localeCompare(String(a.archivedAt || '')));
   reconcile(ul, items, (t0) => t0.id, makeRow.bind(null), (li, task) => patchRow(li, taskModel(task, ctx), now));
+
+  // l'icône de filtre des quartiers se remplit tant qu'un quartier filtre la liste (sa puce cochée le dit en mots)
+  const qf = $('[data-action="quartiers-filtre"]', root);
+  if (qf) setAttr(qf, 'data-actif', ui.quartier ? 'true' : null);
 
   // compteurs du contrôle de statut (sans les autres filtres)
   const count = (s) => tasks.filter((x) => x.status === s).length;
@@ -166,7 +79,7 @@ export function renderList(root, ctx, ui) {
 
   // état vide
   const empty = $('#list-empty', root);
-  const filtered = ui.quick || ui.lowEnergy || ui.thisWeek || ui.quartier || ui.search;
+  const filtered = ui.quick || ui.lowEnergy || ui.thisWeek || ui.today || ui.quartier || ui.search;
   ul.hidden = items.length === 0;
   empty.hidden = items.length > 0;
   if (!items.length) {

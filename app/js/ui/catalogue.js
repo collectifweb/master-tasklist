@@ -3,8 +3,8 @@
 // Bâtiments : une rangée par type qu'on peut encore bâtir (un type au complet, un bâtiment unique déjà debout, n'y
 // figure plus). Toute la rangée est le bouton : le dessin, le nom, l'effet en une ligne à picto (« +3 par jour »), le
 // prix en pastilles (en pointillés, avec « il manque N », quand il en manque). Verrouillée par le rang ou un autre
-// bâtiment, elle passe à plat, sans prix, avec le cadenas et la raison écrite par le cœur (la même que dans la fiche et
-// la carte en liste) ; quand la raison ne dit que ce qui manque, les pastilles la montrent, elle n'est plus que lue. Le
+// bâtiment, elle passe à plat, sans prix, avec le cadenas et la raison écrite par le cœur (la même que dans la fiche du
+// bâtiment) ; quand la raison ne dit que ce qui manque, les pastilles la montrent, elle n'est plus que lue. Le
 // bouton bâtit sur le premier emplacement libre de ce type, dans l'ordre du cœur (world/view.js, batimentsView) :
 // data-id le fixe, pour qu'un double toucher ne bâtisse pas deux fois. Le geste passe par data-action="cat-construire"
 // (main.js) ; la phrase lue de chaque rangée est la règle « Ce que ça fait » de la fiche, puis le prix.

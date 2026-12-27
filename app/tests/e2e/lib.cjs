@@ -95,45 +95,36 @@ async function launch() {
 }
 
 /**
- * Contrôle commun, exécuté dans la page : le Fil du jour est-il cohérent ?
- * - quête affichée : titre non vide et visible, boutons visibles, qui visent une quête qui existe ;
- * - aucune quête : l'état vide s'affiche et les boutons sont cachés ;
+ * Contrôle commun, exécuté dans la page : le panneau des quêtes est-il cohérent ? (Depuis l'Orée simplifiée, il commence
+ * par « Toutes les quêtes » : plus de quête mise en avant.)
+ * - sans filtre ni recherche, sur « À faire » : une ligne par quête à faire, autant que le compteur du statut ;
+ * - une liste vide montre son état vide, une liste pleine le cache ; chaque ligne a un titre, et sa coche le nomme ;
  * - la coquille (#app) et le panneau replié ne défilent jamais tout seuls ;
- * - panneau caché (bouton « Quêtes » de la carte) : le Fil n'a pas à être visible, mais le panneau doit être inert.
+ * - panneau caché (bouton « Quêtes » de la carte) : il doit être inert.
  * Renvoie la liste des anomalies (vide = tout va bien).
  */
 const FIL_CHECK = () => {
   const errs = [];
   const $ = (id) => document.getElementById(id);
   if (!$('fil-skeleton').hidden || !$('load-error').hidden) return errs; // chargement ou échec de chargement : autre état
-  const shown = (e) => { if (!e || e.hidden) return false; const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden'; };
-  const app = $('app'), ps = $('panel-scroll'), art = $('fil-quest'), empty = $('fil-empty');
+  const app = $('app'), ps = $('panel-scroll'), list = $('quest-list'), empty = $('list-empty');
   if (app.scrollTop || document.documentElement.scrollTop || document.body.scrollTop) errs.push(`la coquille a défilé (${app.scrollTop})`);
   const peek = app.dataset.panel === 'peek' && getComputedStyle(ps).overflowY !== 'auto'; // replié ET en disposition compacte (le panneau latéral défile)
-  const cache = app.dataset.panel === 'cache';
-  if (cache && !$('panel').inert) errs.push('panneau caché mais pas inert');
+  if (app.dataset.panel === 'cache' && !$('panel').inert) errs.push('panneau caché mais pas inert');
   if (peek && ps.scrollTop) errs.push(`le panneau replié a défilé (${ps.scrollTop})`);
-  const complete = art.querySelector('[data-action="complete"]');
-  if (!art.hidden) {
-    const title = art.querySelector('.fil-title');
-    const tx = (title.textContent || '').trim();
-    if (!tx) errs.push('Fil du jour : titre vide');
-    if (!cache && (!shown(art) || !shown(title))) errs.push('Fil du jour : titre invisible');
-    else if (peek) {
-      const r = title.getBoundingClientRect(), top = ps.getBoundingClientRect().top;
-      if (r.top < top - 1 || r.bottom > window.innerHeight + 1) errs.push(`Fil du jour : titre hors de la zone visible (${Math.round(r.top)}..${Math.round(r.bottom)})`);
-    }
-    if (!cache && !shown(complete)) errs.push('Fil du jour : bouton « Fait » invisible');
-    if (peek && shown(complete) && complete.getBoundingClientRect().bottom > window.innerHeight + 1) errs.push(`Fil du jour : « Fait » sous le bord de l'écran (${Math.round(complete.getBoundingClientRect().bottom)})`);
-    const id = art.dataset.taskId;
-    if (!id) errs.push('Fil du jour : aucune quête visée');
-    const filtered = $('search').value !== '' || document.querySelector('.chip[aria-pressed="true"]') || (document.querySelector('input[name="statut"]:checked') || {}).value !== 'todo';
-    if (id && !filtered && !document.querySelector(`#quest-list > li[data-task-id="${CSS.escape(id)}"]`)) errs.push(`Fil du jour : la quête visée (${id}) n'est pas dans la liste`);
-    if (!(complete.getAttribute('aria-label') || '').includes(tx)) errs.push('Fil du jour : « Fait » ne nomme pas la quête');
-  } else {
-    if (!cache && !shown(empty)) errs.push('aucune quête : l\'état vide ne s\'affiche pas');
-    if (shown(complete)) errs.push('aucune quête : le bouton « Fait » reste visible');
-    if (!$('alts').hidden) errs.push('aucune quête : les alternatives restent affichées');
+  const rows = [...list.querySelectorAll(':scope > li')];
+  const statut = (document.querySelector('input[name="statut"]:checked') || {}).value;
+  const filtered = $('search').value !== '' || document.querySelector('.chip[aria-pressed="true"]');
+  const aFaire = Number((document.querySelector('[data-count="todo"]') || {}).textContent);
+  if (!filtered && statut === 'todo' && rows.length !== aFaire) errs.push(`liste : ${rows.length} lignes pour ${aFaire} quêtes à faire`);
+  if (rows.length && list.hidden) errs.push('liste cachée alors qu’elle a des quêtes');
+  if (!rows.length && empty.hidden) errs.push('liste vide sans son état vide');
+  if (rows.length && !empty.hidden) errs.push('état vide affiché avec des quêtes');
+  for (const li of rows) {
+    const tx = (li.querySelector('.quest-title')?.textContent || '').trim();
+    if (!tx) errs.push('ligne sans titre');
+    const c = li.querySelector('button.quest-check');
+    if (c && !(c.getAttribute('aria-label') || '').includes(tx)) errs.push(`coche qui ne nomme pas sa quête (${tx})`);
   }
   return errs;
 };
@@ -225,9 +216,9 @@ async function waitFor(fn, ms = 8000, step = 100) {
   }
 }
 
-/** Attend que l'app ait fini son premier rendu (Fil du jour rendu ; le panneau, lui, part caché depuis le lot G5). */
+/** Attend que l'app ait fini son premier rendu (liste rendue ; le panneau, lui, part caché depuis le lot G5). */
 async function ready(page) {
-  await page.waitForSelector('#fil-quest:not([hidden]), #fil-empty:not([hidden])', { timeout: 10000, state: 'attached' });
+  await page.waitForSelector('#fil-skeleton[hidden]', { timeout: 10000, state: 'attached' });
   await page.waitForTimeout(150);
 }
 
@@ -258,20 +249,6 @@ async function openPanel(page) {
   const visible = await page.locator('.panel-toggle').isVisible();
   if (visible && !open) await page.click('.panel-toggle');
   await page.waitForTimeout(450);
-}
-
-/**
- * Ouvre la carte en liste par la colonne de la carte : « Vue », puis « Carte en liste ». En compact, le panneau ouvert
- * recouvre la colonne : « Fermer » le cache d'abord, comme le ferait le joueur.
- */
-async function openPlan(page) {
-  await page.waitForSelector('[data-ow="vue"]', { timeout: 8000 });
-  if (await page.evaluate(() => document.getElementById('app').dataset.panel === 'open') && await page.locator('.panel-toggle').isVisible()) {
-    await page.click('.panel-toggle');
-    await page.waitForTimeout(450);
-  }
-  if (await page.getAttribute('[data-ow="vue"]', 'aria-expanded') !== 'true') await page.click('[data-ow="vue"]');
-  await page.click('[data-ow="plan"]');
 }
 
 /** Le bilan du dimanche est déjà passé sur cet appareil aujourd'hui (scénarios « calmes »). */
@@ -305,7 +282,7 @@ async function runScenario(name, fn, { tasks, game, ledger, meteo, fresh = false
       R.check('exception : ' + e.message, false, e.stack);
     }
     for (const p of pages) R.check(`aucune erreur console (${size[0]})`, p.errors.length === 0, p.errors.join(' | '));
-    for (const p of pages) R.check(`Fil du jour cohérent après chaque action (${p.invariantRuns} contrôles, ${size[0]})`, p.invariants.length === 0, p.invariants.slice(0, 3).join(' | '));
+    for (const p of pages) R.check(`panneau cohérent après chaque action (${p.invariantRuns} contrôles, ${size[0]})`, p.invariants.length === 0, p.invariants.slice(0, 3).join(' | '));
     srv.stop();
   }
   await b.close();
@@ -375,4 +352,4 @@ const rect = (page, sel) => page.evaluate((s) => {
   return { x: r.x, y: r.y, w: r.width, h: r.height, r: r.right, b: r.bottom };
 }, sel);
 
-module.exports = { FIL_CHECK, runScenario, resValue, rect, SIZES: sizes, SHOTS, REPO, startServer, launch, newPage, reporter, waitFor, ready, openPanel, openPlan, chromium, quietState, closeWelcome, VOICES, said, voice };
+module.exports = { FIL_CHECK, runScenario, resValue, rect, SIZES: sizes, SHOTS, REPO, startServer, launch, newPage, reporter, waitFor, ready, openPanel, chromium, quietState, closeWelcome, VOICES, said, voice };

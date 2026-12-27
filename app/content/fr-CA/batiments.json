@@ -307,8 +307,6 @@
     "mure.plein": "C’est mûr : {n} Nourriture, mais la réserve est pleine ({stock} sur {max}) : tout serait perdu. Récolter libère la place pour semer.",
     "mure.plein.hiver": "C’est mûr : {n} Nourriture, mais la réserve est pleine ({stock} sur {max}) : tout serait perdu. La récolte compte quand même pour « {objectif} ».",
     "accueillir": "Accueillir une famille",
-    "ouvrir": "Ouvrir la fiche",
-    "ouvrir.label": "Ouvrir la fiche : {nom}",
     "fermer": "Fermer la fiche"
   },
   "sr": {
@@ -344,10 +342,6 @@
     "eolienne.arretee.neige": "L’éolienne ensevelie n’a pas tourné.",
     "repas": "Repas servi sur la Place : {donne} contre {recoit}.",
     "sucres": "Partie de sucre faite : {n} Nourriture partagées autour de la tire."
-  },
-  "plan": {
-    "titre": "Bâtiments",
-    "intro": "Chaque emplacement de l’île, ce qui s’y trouve et ce qu’on peut y faire."
   },
   "catalogue": {
     "titre": "Construire",

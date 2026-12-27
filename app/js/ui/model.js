@@ -1,9 +1,9 @@
 // Modèle d'affichage d'une quête : tout ce que les rendus ont besoin de savoir, calculé une fois.
 import {
-  cote, quartierOfTask, canReverse, taskAgeDays, daysUntil, dayOnly, gameDay, primeDeLaSemaine, PRIME,
+  cote, quartierOfTask, canReverse, dayOnly, gameDay, primeDeLaSemaine, PRIME,
 } from '../../core/index.js';
 import { t, quartierName } from '../content.js';
-import { durationText, deadlineInfo, recurrenceText, stepsProgress, shortDate, timeOf, capitalize } from './format.js';
+import { durationText, deadlineInfo, recurrenceText, stepsProgress, shortDate, timeOf } from './format.js';
 
 export function taskModel(task, ctx) {
   const { now, ledger } = ctx;
@@ -56,27 +56,4 @@ export function metaItems(m, { now, withQuartier = true, done = true } = {}) {
     items.push({ text: at ? t('archived.on', { date: shortDate(gameDay(at)) }) : t('status.archived') });
   }
   return items;
-}
-
-/** Raison courte du Fil du jour. */
-export function reasonText(m, now) {
-  const task = m.task;
-  const parts = [];
-  if (task.priority >= 8) parts.push(t('reason.priority'));
-  if (task.length <= 3) parts.push(t('reason.short'));
-  if (task.difficulty <= 3) parts.push(t('reason.easy'));
-  const j = daysUntil(task.deadline, now);
-  if (j !== null) {
-    if (j < 0) parts.push(t('reason.passed'));
-    else if (j === 0) parts.push(t('reason.due.today'));
-    else if (j === 1) parts.push(t('reason.due.tomorrow'));
-    else if (j <= 7) parts.push(t('reason.due.days', { n: j }));
-  }
-  if (parts.length < 3 && taskAgeDays(task, now) >= 60) parts.push(t('reason.old'));
-  if (!parts.length) return t('fil.reason.none');
-  // trois raisons au plus, et une ligne assez courte pour laisser « Pourquoi ? » à côté sur un téléphone
-  const join = (list) => (list.length === 1 ? list[0] : list.slice(0, -1).join(', ') + ' et ' + list[list.length - 1]);
-  let used = parts.slice(0, 3);
-  while (used.length > 1 && join(used).length > 32) used = used.slice(0, -1);
-  return capitalize(join(used)) + '.';
 }

@@ -1,7 +1,7 @@
 // Démo autonome du monde : état FICTIF construit avec core/, aucun appel réseau sauf les textes locaux
 // de content/fr-CA/. Chaque bouton passe par les vraies fonctions du cœur (completeQuest, remballerQuest,
 // monterQuartier) et joue leurs événements.
-import { createWorld, createWorldPlan } from './world.js';
+import { createWorld } from './world.js';
 import { createInitialState } from '../core/state.js';
 import { completeQuest, remballerQuest } from '../core/quests.js';
 import { monterQuartier, niveauDe, coutNiveau } from '../core/quartiers.js';
@@ -69,7 +69,7 @@ function reset() {
 }
 reset();
 
-// ---------------------------------------------------------------- monde, plan, tête
+// ---------------------------------------------------------------- monde, tête
 function announce(text) {
   live.textContent = '';
   setTimeout(() => { live.textContent = text; }, 80);
@@ -84,22 +84,17 @@ function hud(g) {
 }
 let pendingHud = null;
 window.__selections = [];
-window.__controls = []; // commandes de la carte touchées (build, quests, plan), pour les tests
+window.__controls = []; // commandes de la carte touchées (build, quests, settings), pour les tests
 const world = createWorld($('#world'), {
   texts, anchors, announce, now: () => new Date(now),
   onImpact: () => { if (pendingHud) { hud(pendingHud); pendingHud = null; } },
   onSelect: (info) => { window.__selections.push(info); },
-  // mêmes boutons que l'app : la démo n'a pas de catalogue, « Quêtes » cache le panneau, « Carte en liste » montre le plan
+  // mêmes boutons que l'app : la démo n'a ni catalogue ni Réglages, « Quêtes » cache le panneau
   panelId: 'panel',
   controls: {
     build: () => { window.__controls.push('build'); announce('Construire\u00a0: le catalogue est dans l’app.'); },
     quests: () => { window.__controls.push('quests'); setPanel(app.dataset.panel === 'cache' ? 'peek' : 'cache'); },
-    plan: () => {
-      window.__controls.push('plan');
-      const b = $('[data-demo="plan"]');
-      if (b.getAttribute('aria-pressed') !== 'true') actions.plan(b);
-      else plan.focus();
-    },
+    settings: () => { window.__controls.push('settings'); announce('Réglages : ils sont dans l’app.'); },
   },
 });
 /** Panneau de la démo : 'open', 'peek' ou 'cache' (caché par « Quêtes » : inert, la carte prend tout l'écran). */
@@ -111,12 +106,6 @@ function setPanel(state) {
   b.querySelector('.panel-toggle-label').textContent = state === 'open' ? 'Replier' : 'Tout voir';
   world.setQuestsShown(state !== 'cache');
 }
-window.__filters = [];
-const plan = createWorldPlan($('#plan'), {
-  texts, anchors, now: () => new Date(now),
-  onFocusSector: (s) => world.focusSector(s),
-  onQuartier: (s) => { window.__filters.push(s); announce(`Fiche du quartier\u00a0: ${s}`); },
-});
 
 function show(result, extra = []) {
   if (!result) return;
@@ -124,7 +113,6 @@ function show(result, extra = []) {
   if (result.entries) ledger = ledger.concat(result.entries);
   pendingHud = game;
   world.render(game, tasks, ledger);
-  plan.render(game, tasks, ledger);
   const events = [...extra, ...(result.events || [])];
   const run = world.play(events);
   run.then(() => { if (pendingHud) { hud(pendingHud); pendingHud = null; } });
@@ -185,17 +173,10 @@ const actions = {
     document.documentElement.dataset.motion = on ? 'reduce' : 'full';
     world.setReducedMotion(on);
   },
-  plan: (b) => {
-    const on = b.getAttribute('aria-pressed') !== 'true';
-    b.setAttribute('aria-pressed', String(on));
-    $('#plan').hidden = !on;
-    if (on) plan.focus();
-  },
   reset: () => {
     reset();
     hud(game);
     world.render(game, tasks, ledger);
-    plan.render(game, tasks, ledger);
   },
   panel: () => setPanel(app.dataset.panel !== 'open' ? 'open' : 'peek'),
 };
@@ -209,10 +190,9 @@ document.addEventListener('click', (ev) => {
 
 hud(game);
 world.render(game, tasks);
-plan.render(game, tasks);
 window.__world = world;
 window.__demo = {
   actions, get game() { return game; }, get tasks() { return tasks; },
   /** Modifie l'état fictif sans événement (ex. mettre une réserve à 0 pour un scénario), puis l'affiche. */
-  patch(fn) { const g = structuredClone(game); fn(g); game = g; world.render(game, tasks); plan.render(game, tasks); },
+  patch(fn) { const g = structuredClone(game); fn(g); game = g; world.render(game, tasks); },
 };

@@ -7,7 +7,7 @@
 //   onSelect({ type: 'sector' | 'object' | 'landmark' | 'batiment' | 'bulle', id, sector?, taskId?, bulle? }) : sector est
 //   le quartier touché ; bulle : ce qu'attend la bulle touchée (lot L), 'recolte' | 'famille' | 'commande'.
 //   compteur(res) : l'élément de la barre du haut où arrive une ressource (vol de la récolte d'une bulle).
-//   controls = { build, quests, plan } : boutons « Construire », « Quêtes » et « Carte en liste » de la carte ;
+//   controls = { build, quests, settings } : boutons « Construire », « Quêtes » et « Réglages » de la carte ;
 //   panelId : l'élément que « Quêtes » montre ou cache (aria-controls).
 //   w.render(game, tasks, ledger); w.play(events, { from }); w.refletEvents(game, tasks, tasksBefore, now); w.clearSelection()
 //   w.thumb(id) → dessin SVG d'un bâtiment pour sa fiche ; w.thumbType(type) → dessin d'un type debout (catalogue)
@@ -18,7 +18,6 @@
 //   w.setQuestsShown(bool) → état du bouton « Quêtes »
 //   w.retenir(ids) avant le premier rendu : ces bandes gagnées ne se dessinent pas encore ; w.revoir() les montre par leur
 //   moment (l'île qui grandit, une fois par appareil)
-//   w.plan(conteneur, { onFocusSector, onQuartier, onBatiment }) → { render, focus, destroy }
 export async function initWorld({ container, slot, content, announce, onImpact, onSelect, threadFrom, compteur, now, reducedMotion, economie, controls, panelId }) {
   let mod, view;
   try {
@@ -67,10 +66,6 @@ export async function initWorld({ container, slot, content, announce, onImpact, 
       refletEvents(game, tasksAfter, tasksBefore) {
         const before = reflets(game, tasksBefore);
         return [...reflets(game, tasksAfter)].filter((id) => !before.has(id)).map((objectId) => ({ type: 'reflet', objectId }));
-      },
-      plan(host, { onFocusSector, onQuartier, onBatiment } = {}) {
-        const p = mod.createWorldPlan(host, { texts, anchors, now, onFocusSector, onQuartier, onBatiment });
-        return { render: safe(p.render), focus: safe(p.focus), destroy: safe(p.destroy) };
       },
       destroy: safe(world.destroy),
     };

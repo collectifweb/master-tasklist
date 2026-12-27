@@ -28,13 +28,8 @@ const DEFAULTS = {
   'monde.ctl.construire': 'Construire',
   'monde.ctl.quetes': 'Quêtes',
   'monde.ctl.vue': 'Vue',
-  'monde.ctl.plan': 'Carte en liste',
-  'monde.niveau': 'Niveau {n}',
+  'monde.ctl.reglages': 'Réglages',
   'monde.niveau.court': 'niv. {n}',
-  'monde.quetes.one': '{n} quête {domaine} à faire',
-  'monde.quetes.other': '{n} quêtes {domaine} à faire',
-  'monde.quetes.place.one': '{n} autre quête à faire',
-  'monde.quetes.place.other': '{n} autres quêtes à faire',
   'monde.plaque.label': '{quartier} : niveau {n}.',
   'monde.plaque.monte': '{quartier} : niveau {n}. Tu peux monter au niveau {m}.',
   'monde.bulle.recolte': '{nom} : récolter +{n} Nourriture', 'monde.bulle.recolte.fiche': '{nom} : récolte mûre, ouvrir la fiche',
@@ -52,17 +47,6 @@ const DEFAULTS = {
   'monde.obj.erable': 'Érable', 'monde.obj.glaciere': 'Glacière',
   'monde.obj.fanal': 'Fanal, vieux robot de déneigement',
   'monde.crate.days': 'dans {n} jours', 'monde.crate.today': 'aujourd’hui', 'monde.crate.passed': 'elle attend au bord du chemin',
-
-  // carte en liste
-  'monde.plan.title': 'Carte en liste',
-  'monde.plan.intro': 'La même carte, en liste : chaque quartier avec son niveau et ses quêtes à faire, puis les bâtiments.',
-  'monde.plan.crates.one': '1 caisse au bord du chemin (échéance dans 7 jours ou moins).',
-  'monde.plan.crates.other': '{n} caisses au bord du chemin (échéances dans 7 jours ou moins).',
-  'monde.plan.show': 'Voir sur la carte',
-  'monde.plan.show.label': 'Voir {secteur} sur la carte',
-  'monde.plan.open': 'Ouvrir la fiche',
-  'monde.plan.open.label': 'Ouvrir la fiche {du_secteur}',
-  'monde.plan.monte': 'Tu peux monter au niveau {m}.',
 };
 
 function flatten(obj, prefix = '', out = {}) {
@@ -134,11 +118,6 @@ export function coinNom(t, coin) {
   return t(`monde.coin.${total > 1 ? 'other' : 'one'}`, { au_secteur: t(`quartier.${quartier}.in`), n });
 }
 
-/** « 7 quêtes Terrain à faire », « 0 quête Maison à faire », « 3 autres quêtes à faire » (Place du village, sans domaine). */
-export function quetesText(t, n, domaine) {
-  const form = n < 2 ? 'one' : 'other';
-  return domaine ? t(`monde.quetes.${form}`, { n, domaine }) : t(`monde.quetes.place.${form}`, { n });
-}
 export const fmt = (n) => {
   const v = Math.round(Number(n) * 10) / 10;
   return Number.isInteger(v) ? String(v) : String(v).replace('.', ',');

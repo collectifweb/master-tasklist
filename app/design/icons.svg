@@ -90,6 +90,9 @@
   <symbol id="i-lock" viewBox="0 0 24 24">
     <rect x="5.5" y="10.8" width="13" height="9.4" rx="2"/><path d="M8.5 10.8V8a3.5 3.5 0 0 1 7 0v2.8"/>
   </symbol>
+  <symbol id="i-filtre" viewBox="0 0 24 24">
+    <path d="M4 5.5h16l-6.2 7.4v5.3l-3.6 2.1v-7.4z"/>
+  </symbol>
   <symbol id="i-sliders" viewBox="0 0 24 24">
     <path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>
   </symbol>

@@ -1,5 +1,5 @@
 // Ce que le monde doit montrer, dérivé de l'état du jeu et des quêtes. Fonction pure (aucun DOM) :
-// le monde et la carte en liste lisent la même vue, donc ils disent toujours la même chose.
+// le monde et les fiches lisent la même vue, donc ils disent toujours la même chose.
 import { QUARTIER_IDS, quartierOfTask } from '../core/domains.js';
 import { niveauDe, niveauMax, refusMonter } from '../core/quartiers.js';
 import { gameDay, daysUntil, daysBetween, dayOf, isSnowSeason, weekStart } from '../core/time.js';

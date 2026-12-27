@@ -7,12 +7,12 @@ import { Store, POLL_MS } from './store.js';
 import { token } from './api-client.js';
 import { maintenant, decalage, enEssai } from './horloge.js';
 import { loadContent, t, tn, content, pickReply, replyVars, economieBatterie } from './content.js';
-import { $, $$, esc, reducedMotion, setText, inlineSprite, restart } from './ui/dom.js';
+import { $, $$, reducedMotion, setText, inlineSprite, restart } from './ui/dom.js';
 import { createHud } from './ui/hud.js';
 import { createAnnounce, createVoice, summarize, gainList, aGagne } from './ui/announce.js';
 import { createSpeech } from './ui/speech.js';
 import { createSync } from './ui/sync.js';
-import { renderFil, renderAlts, renderList } from './ui/quests.js';
+import { renderList } from './ui/quests.js';
 import { numGain, entierGain } from './ui/format.js';
 import {
   wireDialogs, openAdd, refreshAddDefaults, onAddInput, onAddSectorChange, readAdd, openFiche, refreshFiche, readFiche, openWhy,
@@ -30,7 +30,7 @@ import { createBandeau } from './ui/bandeau.js';
 const root = document.documentElement;
 const app = $('#app');
 const store = new Store();
-const ui = { sort: 'cote', status: 'todo', quick: false, lowEnergy: false, thisWeek: false, quartier: null, search: '' };
+const ui = { sort: 'cote', status: 'todo', quick: false, lowEnergy: false, thisWeek: false, today: false, quartier: null, search: '' };
 
 const hud = createHud($('.hud'));
 const announce = createAnnounce($('.announce-lane'), $('#live'));
@@ -46,7 +46,6 @@ const speech = createSpeech(app);
 const sync = createSync($('.panel-status'), {});
 const bandeau = createBandeau($('#bandeau'));
 let world = null;
-let worldPlan = null;
 let started = false;
 let touchFrom = null; // [x, y] du bouton « Fait » touché : le fil de lumière part de là
 let cueillette = null; // l'emplacement récolté d'un toucher sur sa bulle (lot L), le temps du geste : sa récolte s'envole
@@ -65,12 +64,11 @@ const story = createStory({
   focusBandeau: () => { if (!document.activeElement || document.activeElement === document.body) $('.bandeau-today').focus(); },
   arrivee: () => { revoirIle(); annonceAllure(); annonceVisiteur(); annonceImprevu(); annonceTempete(); },
 });
-/** Le clavier repart du Fil du jour (« Fait » de la quête n° 1) quand une feuille ouverte seule se ferme ; panneau caché
+/** Le clavier repart du panneau (la première quête de la liste) quand une feuille ouverte seule se ferme ; panneau caché
  *  (l'état de départ depuis le lot G5), de « Quêtes », sans le faire revenir. */
 function focusHome() {
   if (app.dataset.panel === 'cache') { $('[data-ow="quetes"]')?.focus(); return; }
-  const done = $('#fil-quest:not([hidden]) [data-action="complete"]');
-  (done || $('.panel-head [data-action="add"]')).focus();
+  ($('#quest-list:not([hidden]) .quest-main') || $('.panel-head [data-action="add"]')).focus();
 }
 const findTask = (id) => (id ? store.view.tasks.find((x) => x.id === id) || null : null);
 
@@ -81,8 +79,6 @@ function renderAll({ deferHud = false } = {}) {
   const c = ctx();
   $('#fil-skeleton').hidden = true;
   $('#load-error').hidden = true;
-  const cards = renderFil($('#panel-scroll'), c);
-  renderAlts($('#panel-scroll'), c, cards);
   renderList($('#panel-scroll'), c, ui);
   refreshFiche(c);
   refreshAddDefaults(queteDefaut(c.game));
@@ -102,7 +98,6 @@ function renderAll({ deferHud = false } = {}) {
   refreshQuartier(c);
   refreshTravaux(c);
   if (world) refreshCatalogue(c, { slots: () => world.batiments(c.game, c.ledger) });
-  if (worldPlan && $('#dlg-plan').open) worldPlan.render(c.game, c.tasks, c.ledger);
 }
 const panelDate = (now) => new Intl.DateTimeFormat('fr-CA', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'America/Montreal' })
   .format(new Date(gameDay(now) + 'T12:00:00Z'));
@@ -377,21 +372,19 @@ function advanceTime() {
 }
 
 // ───────── Panneau ─────────
-// Trois états : 'open' (ouvert), 'peek' (replié : le Fil du jour), 'cache' (caché : la carte prend tout l'écran ; le
+// Trois états : 'open' (ouvert), 'peek' (replié : le haut de la liste), 'cache' (caché : la carte prend tout l'écran ; le
 // panneau est inert). Caché au lancement, à toutes les largeurs (lot G5 : replié, il prenait le bas de l'écran du
 // téléphone) ; replié ne sert plus qu'à montrer un message. true / false valent 'open' / 'peek'. Table des passages :
 //   « Tout voir » / « Fermer »     replié → ouvert ; ouvert → caché, focus sur « Quêtes » (hors d'atteinte quand il est caché)
 //   en-tête, compact seulement     toucher : replié → ouvert, ouvert → caché ; glisser vers le haut : ouvert ; vers le bas : caché
-//   « Quêtes » (carte)             caché → ouvert, focus sur le « Fait » du Fil (en compact, le panneau couvre « Quêtes ») ;
+//   « Quêtes » (carte)             caché → ouvert, focus sur la première quête (en compact, le panneau couvre « Quêtes ») ;
 //                                  ouvert ou replié → caché
 //   Échap                          ouvert → caché, focus sur « Quêtes » (rien si une feuille est ouverte)
 //   filtre par quartier            tout état → ouvert
-//   « Aujourd'hui » (quête n° 1)   tout état → ouvert, focus sur son « Fait »
-//   retour au Fil (focusHome)      caché : focus sur « Quêtes », le panneau reste caché ; sinon inchangé
+//   retour au panneau (focusHome)  caché : focus sur « Quêtes », le panneau reste caché ; sinon inchangé
 //   « Voir sur la carte »          ouvert → caché ; replié et caché inchangés
 //   bandeau déplié (compact)       ouvert → caché (la carte des objectifs passerait sous le panneau)
-//   « Fait » du Fil (compact)      ouvert ou replié → caché, focus sur « Quêtes » : le fil de lumière se joue sur la carte ;
-//                                  les coches de la liste ne changent rien
+//   coche d'une quête              rien ne change (on peut en cocher plusieurs à la suite)
 //   focus clavier entrant          replié → ouvert s'il tombe hors de la partie visible ; caché : impossible (inert)
 //   message court, erreur          caché → replié avant que le texte s'écrive
 function setPanel(state) {
@@ -446,18 +439,31 @@ document.addEventListener('focusin', (e) => {
   if (r.bottom > window.innerHeight || r.top < $('#panel-scroll').getBoundingClientRect().top) setPanel(true);
 });
 
-// ───────── Monde : sélection d'un quartier, carte en liste ─────────
+// ───────── Monde : sélection d'un quartier ─────────
 /**
  * « Voir les quêtes » (fiche d'un quartier) : la liste montre exactement les quêtes à faire de ce quartier, celles que
  * le bouton compte (statut « À faire », sans recherche ni filtre rapide), et le panneau s'ouvre.
  */
 function filterByQuartier(id) {
-  Object.assign(ui, { status: 'todo', quick: false, lowEnergy: false, thisWeek: false, search: '', quartier: id });
+  Object.assign(ui, { status: 'todo', quick: false, lowEnergy: false, thisWeek: false, today: false, search: '', quartier: id });
   $('input[name="statut"][value="todo"]').checked = true;
-  for (const c of $$('.chips .chip')) c.setAttribute('aria-pressed', String(c.dataset.quartier === id));
+  for (const c of $$('.chips .chip[aria-pressed]')) c.setAttribute('aria-pressed', String(c.dataset.quartier === id));
+  montrerQuartiers(true);
   $('#search').value = ''; $('.search-clear').hidden = true;
   renderAll();
   setPanel(true);
+}
+/** Les puces des quartiers, derrière l'icône de filtre : montrées ou cachées. Un quartier choisi les garde en vue (sa puce
+ *  cochée dit le filtre en cours) ; les refermer retire ce filtre. */
+function montrerQuartiers(open) {
+  const btn = $('[data-action="quartiers-filtre"]');
+  btn.setAttribute('aria-expanded', String(open));
+  $('#chips-quartiers').hidden = !open;
+  if (!open && ui.quartier) {
+    ui.quartier = null;
+    $$('.chip[data-quartier]').forEach((c) => c.setAttribute('aria-pressed', 'false'));
+    renderAll();
+  }
 }
 /** Le clavier arrive sur la première quête de la liste filtrée (sur le titre de la liste si elle est vide). */
 function focusQuestList() {
@@ -498,11 +504,11 @@ $('#dlg-fiche').addEventListener('close', () => { if (world) world.clearSelectio
 $('#dlg-batiment').addEventListener('close', () => { if (world) world.clearSelection(); });
 $('#dlg-quartier').addEventListener('close', () => { if (world) world.clearSelection(); });
 $('#dlg-travaux').addEventListener('close', () => { if (world) world.clearSelection(); });
-/** Fiche d'un bâtiment (carte, ou carte en liste) : trois lignes et le geste possible, avec le dessin de la carte. */
+/** Fiche d'un bâtiment (carte) : trois lignes et le geste possible, avec le dessin de la carte. */
 function openBatimentSheet(id) {
   openBatiment(ctx(), id, { thumb: world ? (bid) => world.thumb(bid) : null, open: openSheet });
 }
-/** Fiche d'un quartier (carte, catalogue, carte en liste) : ce qu'il fait, le niveau suivant et son prix. */
+/** Fiche d'un quartier (carte, catalogue) : ce qu'il fait, le niveau suivant et son prix. */
 function openQuartierSheet(id) {
   if (store.view) openQuartier(ctx(), id, { open: openSheet });
 }
@@ -524,13 +530,6 @@ function endVisit() {
     saved: (sync.state === 'idle' || sync.state === 'saved') && !sync.pending,
     onClose: () => { if (world) world.play([{ type: 'veille' }]); },
   });
-}
-function openPlan() {
-  if (!worldPlan) return;
-  const c = ctx();
-  worldPlan.render(c.game, c.tasks, c.ledger);
-  openSheet($('#dlg-plan'));
-  worldPlan.focus();
 }
 /**
  * Catalogue « Construire » (bouton de la carte) : bâtir se fait sur le premier emplacement libre du type choisi.
@@ -617,12 +616,6 @@ document.addEventListener('click', (e) => {
   if (!target) return;
 
   if (target.hasAttribute('data-close')) return closeSheet(target.closest('dialog'));
-  if (target.matches('.alt-row')) {
-    const open = target.getAttribute('aria-expanded') !== 'true';
-    target.setAttribute('aria-expanded', String(open));
-    target.closest('.alt').classList.toggle('is-open', open);
-    return;
-  }
   if (target.matches('.chip[aria-pressed]')) {
     const on = target.getAttribute('aria-pressed') !== 'true';
     if (target.dataset.quartier) {
@@ -640,7 +633,7 @@ document.addEventListener('click', (e) => {
   const id = idOf(target);
   const task = findTask(id);
 
-  if (disabled(target) && ['complete', 'split', 'archive', 'unarchive', 'delete', 'reopen', 'remballer'].includes(action)) {
+  if (disabled(target) && ['complete', 'archive', 'unarchive', 'delete', 'reopen', 'remballer'].includes(action)) {
     if (task && task.readonly) notice({ kind: 'info', text: t('readonly.reason') });
     return;
   }
@@ -698,14 +691,8 @@ document.addEventListener('click', (e) => {
     case 'complete': {
       const r = target.getBoundingClientRect();
       touchFrom = { x: r.left + r.width / 2, y: r.top + r.height / 2, at: Date.now() };
-      const fait = run('completeQuest', { id });
-      // en compact, le panneau couvre la carte : un « Fait » du Fil du jour le cache, pour que le fil de lumière se voie ;
-      // les coches de la liste le laissent ouvert, pour en cocher plusieurs à la suite
-      if (fait && !LARGE.matches && target.closest('#fil-quest, #alts')) {
-        setPanel('cache');
-        $('[data-ow="quetes"]')?.focus(); // le panneau devient inert : le focus n'y reste pas
-      }
-      return;
+      // le panneau reste ouvert, pour en cocher plusieurs à la suite
+      return run('completeQuest', { id });
     }
     case 'open-settings': return story.openSettings();
     case 'meteo-chercher': return story.chercherVille();
@@ -714,9 +701,6 @@ document.addEventListener('click', (e) => {
     case 'maj-lancer': return story.lancerMaj();
     case 'open-review': return story.openReview();
     case 'review-keep': case 'review-archive': return story.reviewAction(action, target.dataset.id);
-    case 'split':
-      openFiche(ctx(), id);
-      return $('#fiche-step-new').focus();
     case 'reopen': return run('reopenQuest', { id });
     case 'archive': case 'unarchive': {
       const inFiche = !!target.closest('#dlg-fiche'); // avant l'action : le rendu remplace les boutons de la fiche
@@ -744,9 +728,10 @@ document.addEventListener('click', (e) => {
       input.value = ''; ui.search = ''; target.hidden = true; input.focus();
       return renderAll();
     }
+    case 'quartiers-filtre': return montrerQuartiers(target.getAttribute('aria-expanded') !== 'true');
     case 'clear-filters':
-      Object.assign(ui, { quick: false, lowEnergy: false, thisWeek: false, quartier: null, search: '' });
-      $$('.chips .chip').forEach((c) => c.setAttribute('aria-pressed', 'false'));
+      Object.assign(ui, { quick: false, lowEnergy: false, thisWeek: false, today: false, quartier: null, search: '' });
+      $$('.chips .chip[aria-pressed]').forEach((c) => c.setAttribute('aria-pressed', 'false'));
       $('#search').value = ''; $('.search-clear').hidden = true;
       return renderAll();
     case 'sync-retry': return store.retryNow();
@@ -826,7 +811,7 @@ document.addEventListener('click', (e) => {
       return r;
     }
     case 'qrt-quetes': {
-      // le panneau s'ouvre derrière : toutes les feuilles se ferment (fiche, catalogue, carte en liste)
+      // le panneau s'ouvre derrière : toutes les feuilles se ferment (fiche, catalogue)
       const sheets = $$('dialog.sheet[open]');
       for (const d of sheets) closeSheet(d);
       filterByQuartier(target.dataset.quartier);
@@ -844,7 +829,7 @@ document.addEventListener('click', (e) => {
       try { params = JSON.parse(target.dataset.params || '{}'); } catch { return; }
       markSpent(action, target);
       const r = run(target.dataset.geste, params);
-      // un rang qui gagne une bande (lot F) : les feuilles se ferment (fiche, carte en liste d'où elle a pu s'ouvrir),
+      // un rang qui gagne une bande (lot F) : les feuilles se ferment (fiche d'où elle a pu s'ouvrir),
       // la forêt qui recule se voit sur la carte, pas derrière
       if (r && r.events.some((x) => x.type === 'rang' && BANDES.some((b) => b.rang === x.id))) for (const d of $$('dialog.sheet[open]')) closeSheet(d);
       return r;
@@ -1115,7 +1100,7 @@ async function start() {
         setPanel(montrer ? 'open' : 'cache');
         if (montrer) focusHome();
       },
-      plan: openPlan,
+      settings: () => story.openSettings(),
     },
   }).then((w) => {
     world = w;
@@ -1124,14 +1109,6 @@ async function start() {
     world.setQuestsShown(app.dataset.panel !== 'cache'); // « Quêtes » naît « déplié » ; le panneau part caché
     retenirIle();
     world.render(store.view.game, store.view.tasks, store.view.ledger);
-    const host = $('#dlg-plan');
-    host.innerHTML = `<header class="sheet-head"><span></span><button class="btn btn--quiet btn--icon" type="button" data-close aria-label="${esc(t('plan.close'))}"><svg class="icon" aria-hidden="true"><use href="${document.querySelector('.res-tile use').getAttribute('href').split('#')[0]}#i-x"/></svg></button></header><div class="sheet-body" id="plan-host"></div>`;
-    worldPlan = world.plan($('#plan-host'), {
-      onFocusSector: (id) => { closeSheet(host); if (app.dataset.panel === 'open') setPanel('cache'); world.focusSector(id); },
-      onQuartier: (id) => openQuartierSheet(id),
-      onBatiment: (id) => openBatimentSheet(id),
-    });
-    host.setAttribute('aria-labelledby', $('#plan-host .ow-plan-title').id);
   });
 }
 
