@@ -6,7 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   allumerPhare, accueillirEscale, refusAllumer, refusAccueillirEscale, etatEscales, ESCALE, DECORS_ESCALE, DECORS,
-  refusPoser, poserDecor, etatDecors, RANGS, completeQuest, OUVRAGES, ACCUEIL_NOURRITURE, logements,
+  refusPoser, poserDecor, etatDecors, RANGS, completeQuest, OUVRAGES, ACCUEIL_NOURRITURE, logements, faitsDuJour,
 } from '../../core/index.js';
 import { fresh, step, task } from './helpers.mjs';
 
@@ -58,6 +58,16 @@ test('allumer : l’Énergie part, la lanterne brille jusqu’au dimanche, rien 
   assert.deepEqual(world.tasks, w.tasks);
   for (const day of [MARDI, MERCREDI, DIMANCHE]) assert.equal(etatEscales(world.game, world.ledger, at(day)).allume, true, day);
   assert.equal(etatEscales(world.game, world.ledger, at(LUNDI)).allume, false);
+});
+
+test('bandeau « Aujourd’hui » (l’Orée simplifiée) : les plaisanciers au phare tant qu’ils attendent, pas le jour où l’on allume ni après l’accueil', () => {
+  const escale = (w, day) => faitsDuJour(w.tasks, w.game, w.ledger, at(day)).some((f) => f.id === 'escale');
+  const { world } = allumer(village());
+  assert.equal(escale(world, MARDI), false);
+  assert.equal(escale(world, MERCREDI), true);
+  assert.equal(escale(world, LUNDI), true);
+  const { world: apres } = accueillir(world);
+  assert.equal(escale(apres, MERCREDI), false);
 });
 
 test('le voilier arrive le lendemain et attend, même au-delà du dimanche ; tant qu’il est là, on ne rallume pas', () => {

@@ -200,12 +200,12 @@ async function tap(page, id) { const p = await hitPoint(page, id); if (p) { awai
     await page.screenshot({ path: `${OUT}/${tag}-03-atelier.png` });
     check(`${tag} plaques entières (vue rapprochée)`, !r.plaquesNear.length, r.plaquesNear);
 
-    // ---- commandes de la carte : colonne Construire, Quêtes, Vue ; « Vue » déplie la rangée du cadrage
+    // ---- commandes de la carte : colonne Construire, Quêtes, Vue, Réglages ; « Vue » déplie la rangée du cadrage
     r.ctl = await page.evaluate(() => ({
       col: [...document.querySelectorAll('.ow-zoom > .ow-zbtn')].map((b) => b.dataset.ow),
       row: [...document.querySelectorAll('.ow-zrow > .ow-zbtn')].map((b) => b.dataset.zoom || b.dataset.ow),
     }));
-    check(`${tag} colonne : Construire, Quêtes, Vue ; rangée : Rapprocher, Éloigner, Toute l'île, Carte en liste`, r.ctl.col.join() === 'build,quetes,vue' && r.ctl.row.join() === 'in,out,fit,plan', r.ctl);
+    check(`${tag} colonne : Construire, Quêtes, Vue, Réglages ; rangée : Rapprocher, Éloigner, Toute l'île`, r.ctl.col.join() === 'build,quetes,vue,reglages' && r.ctl.row.join() === 'in,out,fit', r.ctl);
     await page.click('[data-ow="vue"]');
     await page.waitForTimeout(250);
     r.vue = await page.evaluate(() => {

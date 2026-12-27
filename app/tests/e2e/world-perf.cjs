@@ -1,6 +1,6 @@
 // Mesures du monde (app/world/demo.html) : erreurs console, défilement horizontal, cibles de 44 px,
 // images au repos, i/s pendant le fil de lumière et le passage de niveau sous ralentissement CPU ×4,
-// nombre d'éléments animés, saut d'animation, mouvement réduit, carte en liste. Démo v2, état fictif.
+// nombre d'éléments animés, saut d'animation, mouvement réduit. Démo v2, état fictif.
 //
 //   python3 -m http.server 8791 --bind 127.0.0.1      (depuis la racine du dépôt)
 //   PW_CORE=<chemin>/node_modules/playwright-core PW_CHROME=<chemin>/chrome node app/tests/e2e/world-perf.cjs
@@ -177,13 +177,6 @@ async function idleFrames(page, ms = 2000) {
     await idle(page);
     report.reducedPlayMs = Date.now() - t0;
     await page.screenshot({ path: `${OUT}/390-reduit.png` });
-    await page.evaluate(() => { document.querySelector('[data-demo="panel"]').click(); });
-    await page.waitForTimeout(400);
-    await page.evaluate(() => { document.querySelector('[data-demo="plan"]').click(); });
-    await page.waitForTimeout(200);
-    await page.evaluate(() => document.querySelector('#plan').scrollIntoView());
-    await page.screenshot({ path: `${OUT}/390-plan.png` });
-    report.plan = await page.evaluate(() => ({ items: document.querySelectorAll('.ow-plan-sector').length, buttons: [...document.querySelectorAll('.ow-plan-show')].map((b) => b.tabIndex + ':' + b.getAttribute('aria-label')), text: document.querySelector('.ow-plan').innerText.slice(0, 900) }));
     report.reducedErrors = errors;
     await page.close();
   }
