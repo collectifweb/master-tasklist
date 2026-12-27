@@ -211,11 +211,11 @@ const jourSuivant = async (page, srv, k) => {
     R.check('2e quête : ni annonce affichée ni annonce lue de la semaine tenue', !/Semaine tenue/.test(lane2) && !dits2.some((t) => /Semaine tenue/.test(t)), JSON.stringify({ lane2, dits2 }));
     R.check('2e quête : Fanal ne parle pas de la semaine', await page.evaluate((v) => { const e = document.getElementById('speech'); return e.hidden || !v.some((t) => e.textContent.includes(t)); }, SEMAINE_TENUE));
 
-    // ───── aide des Matériaux : la phrase du bonus (nombres lus au cœur)
+    // ───── fiche des Matériaux : « D'où ça vient » comme l'Énergie (l'Orée simplifiée, commentaire d'Alex) ; plus la phrase du bonus
     await page.click('.res[data-res="materiaux"]');
     await page.waitForSelector('#dlg-help[open]');
     const aide = nbsp(await page.textContent('#dlg-help'));
-    R.check('aide des Matériaux : « 12 Matériaux de plus quand tu travailles 5 jours dans une semaine »', aide.includes('Et 12 Matériaux de plus quand tu travailles 5 jours dans une semaine.'), aide);
+    R.check('fiche des Matériaux : « Chaque tâche terminée et certains bâtiments. », sans la phrase de la semaine tenue', aide.includes('Chaque tâche terminée et certains bâtiments.') && !/semaine/.test(aide), aide);
     await page.evaluate(() => document.querySelector('#dlg-help [data-close]').click());
     await L.waitFor(() => page.evaluate(() => !document.getElementById('dlg-help').open), 2000);
 

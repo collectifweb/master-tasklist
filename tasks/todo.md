@@ -2483,7 +2483,7 @@ Envoi 1 — moins de texte dans les fiches.
 - [x] Quartiers (n° 23) : plus de « Comment ça marche ».
 - [x] Nouvelle quête (n° 25, 26) : un champ de date (l’échéance) ; la phrase « Le quartier se devine… » retirée.
 - [x] Liste (n° 33) : « 21 ouvertes » retiré du titre.
-- [ ] Essais, doc, envoi sur l’accord d’Alex.
+- [ ] Essais, doc, envoi sur l’accord d’Alex. Fait le 26 décembre au soir : cœur et API 733 sur 733 ; série complète 55 sur 56 (fin vers 20 h 39), le 34 attendait encore la phrase de la semaine tenue dans la fiche des Matériaux, retirée à la demande d’Alex (n° 4) : scénario adapté, relancé seul, réussi (160 contrôles). DESIGN.md, ARCHITECTURE.md, `sw.js` en v49. Reste l’envoi.
 
 Envoi 2 — le panneau des quêtes, le bandeau, la carte.
 - [ ] Panneau (n° 32) : il commence par « Toutes les quêtes », sans les trois quêtes mises en avant.
