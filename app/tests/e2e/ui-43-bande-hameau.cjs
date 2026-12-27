@@ -9,7 +9,8 @@
 //     - le second appareil, relu (retour sur l'onglet), dessine la bande sans moment ni phrase.
 //   Partie B : une partie déjà au Hameau a la bande dès l'ouverture, sans moment ; lanternes du soir (fin de visite),
 //     été et hiver en capture ; en mouvement réduit, l'accueil pose la bande sans la déplacer.
-//   Partie C : le chalet ouvert depuis la carte en liste : après l'accueil, aucune feuille ne reste ouverte.
+//   Partie C : le chalet ouvert au clavier depuis la carte (la carte en liste est retirée depuis l'Orée simplifiée) :
+//     après l'accueil, aucune feuille ne reste ouverte.
 //   Partie D : la famille du Sud livrée au quai, ouvert depuis la carte : la bande reste à l'écran pendant tout le moment
 //     (le focus rendu au quai par la fiche qui se ferme ne ramène pas la caméra). Données fictives seulement.
 const path = require('node:path');
@@ -217,7 +218,7 @@ L.runScenario('43. La bande de terrain du Hameau', async ({ R, srv, newPage, siz
     R.check('mouvement réduit : la bande arrive sans bouger', !!vue && !deplacee, JSON.stringify(b));
   } finally { await cR.context.close(); sR.stop(); }
 
-  // ───── Partie C : depuis la carte en liste
+  // ───── Partie C : au clavier, depuis la carte
   const sC = await L.startServer({ game: village(core, 2) });
   const cC = await newPage({}, touche);
   try {
@@ -225,15 +226,14 @@ L.runScenario('43. La bande de terrain du Hameau', async ({ R, srv, newPage, siz
     await pc.goto(sC.url);
     await L.ready(pc);
     await L.closeWelcome(pc);
-    await L.openPlan(pc);
-    await pc.waitForSelector('#dlg-plan[open] [data-bat="chalet-2"]', { timeout: 4000 });
-    await pc.click('#dlg-plan [data-bat="chalet-2"]');
+    await pc.focus('.ow-ent[data-id="chalet-2"]');
+    await pc.keyboard.press('Enter');
     await pc.waitForSelector('#dlg-batiment[open] [data-action="bat-geste"][data-geste="accueillir"]', { timeout: 5000 });
     await pc.waitForTimeout(700); // un toucher juste après l'ouverture serait le second de celui qui l'a ouverte
     await pc.click('#dlg-batiment[open] [data-action="bat-geste"]');
-    R.check('carte en liste : après l’accueil, aucune feuille ne reste ouverte', !!await L.waitFor(async () => (await ouvertes(pc)).length === 0, 1500), JSON.stringify(await ouvertes(pc)));
+    R.check('clavier : après l’accueil, aucune feuille ne reste ouverte', !!await L.waitFor(async () => (await ouvertes(pc)).length === 0, 1500), JSON.stringify(await ouvertes(pc)));
     await pc.waitForTimeout(2500);
-    R.check('carte en liste : la bande est là', !!(await bande(pc)));
+    R.check('clavier : la bande est là', !!(await bande(pc)));
   } finally { await cC.context.close(); sC.stop(); }
 
   // ───── Partie D : la famille du Sud livrée au quai, ouvert depuis la carte

@@ -26,11 +26,10 @@ L.runScenario('jalon : forme réelle, aucun champ perdu', async ({ R, srv, newPa
   const seg = await page.textContent('body');
   R.check('16 quêtes à faire affichées', /À faire\s*16/.test(seg), (seg.match(/À faire\s*\d+/) || [''])[0]);
   R.check('11 faites affichées', /Faites\s*11/.test(seg), (seg.match(/Faites\s*\d+/) || [''])[0]);
-  // Fait sur la quête n° 1
-  const id1 = await page.getAttribute('#fil-quest', 'data-task-id');
-  await page.click('#fil-quest [data-action="complete"]');
+  // Fait sur la première quête de la liste
+  const id1 = await page.getAttribute('#quest-list > li:first-child', 'data-task-id');
+  await page.click('#quest-list > li:first-child button.quest-check');
   await L.waitFor(() => srv.readTasks().find((t) => t.id === id1).status === 'done');
-  await L.openPanel(page); // en compact, le « Fait » du Fil cache le panneau
   // priorité d'une autre quête à faire
   const id2 = orig.find((t) => t.status === 'todo' && t.id !== id1).id;
   await page.locator(`#quest-list > li[data-task-id="${id2}"] [data-action="open"]`).click();

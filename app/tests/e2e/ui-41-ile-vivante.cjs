@@ -82,9 +82,7 @@ const traversables = (page) => page.evaluate(() => {
 });
 
 async function ouvrirReglages(page) {
-  await L.openPanel(page);
-  await page.click('[data-action="open-settings"]');
-  await page.waitForSelector('#dlg-settings[open]');
+  await L.openSettings(page); // le bouton Réglages, en bas de la colonne de la carte (l'Orée simplifiée)
   await settle(page);
 }
 

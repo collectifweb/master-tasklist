@@ -1,6 +1,7 @@
-// 12. Le vrai monde : « Fait » sur une quête de l'Atelier → le fil part du bouton, les compteurs montent à l'impact,
+// 12. Le vrai monde : coche « Fait » d'une quête de l'Atelier → le fil part de la coche, les compteurs montent à l'impact,
 //     le quartier compte la tâche sans monter de niveau (les niveaux s'achètent) ; aucune erreur ; plus aucune image
-//     d'animation après 12 s ; mouvement réduit respecté. Toucher une plaque ouvre la fiche du quartier.
+//     d'animation après 12 s ; mouvement réduit respecté. Toucher une plaque ouvre la fiche du quartier, et « Voir les
+//     quêtes » filtre la liste (puces des quartiers montrées).
 const L = require('./lib.cjs');
 const day = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
 const TASKS = [
@@ -33,16 +34,16 @@ L.runScenario('12. monde : fil de lumière, impact, plaque de quartier, repos', 
   R.check('le vrai monde est en place (pas l’illustration statique)', await L.waitFor(() => page.evaluate(() => document.querySelector('.world-slot').dataset.world === 'live' && document.querySelectorAll('.ow-ent').length > 10), 6000));
   R.check('la légende « Emplacement du monde » a disparu', !(await page.textContent('body')).includes('Emplacement du monde'));
   await page.waitForTimeout(1200);
-  R.check('la quête n° 1 est celle de l’Atelier', await page.getAttribute('#fil-quest', 'data-task-id') === 'at1');
+  R.check('la première quête de la liste est celle de l’Atelier', await page.getAttribute('#quest-list > li:first-child', 'data-task-id') === 'at1');
   const e0 = await L.resValue(page, 'energie');
   const g0 = srv.game();
   const plaque0 = await page.getAttribute('.ow-plaque[data-sector="atelier"]', 'aria-label');
   await L.openPanel(page); // le panneau part caché (lot G5) ; en compact, ouvert, il couvre la carte : le fil passe dessous
   await page.evaluate(SAMPLER);
-  const btn = await L.rect(page, '#fil-quest [data-action="complete"]');
+  const btn = await L.rect(page, '#quest-list > li:first-child button.quest-check');
   const root = await L.rect(page, '.ow');
   const t0 = Date.now();
-  await page.click('#fil-quest [data-action="complete"]');
+  await page.click('#quest-list > li:first-child button.quest-check');
   await page.waitForTimeout(350);
   await page.screenshot({ path: `${L.SHOTS}/12-fil-${size[0]}.png` });
   const hudEarly = await L.resValue(page, 'energie');
@@ -54,7 +55,7 @@ L.runScenario('12. monde : fil de lumière, impact, plaque de quartier, repos', 
   R.check('un fil de lumière a été dessiné', !!s.thread);
   if (s.thread) {
     const cx = btn.x + btn.w / 2 - root.x, cy = btn.y + btn.h / 2 - root.y;
-    R.check('le fil part du bouton « Fait » touché', Math.hypot(s.thread.x - cx, s.thread.y - cy) < 40, `départ ${Math.round(s.thread.x)},${Math.round(s.thread.y)} ; bouton ${Math.round(cx)},${Math.round(cy)}`);
+    R.check('le fil part de la coche « Fait » touchée', Math.hypot(s.thread.x - cx, s.thread.y - cy) < 40, `départ ${Math.round(s.thread.x)},${Math.round(s.thread.y)} ; bouton ${Math.round(cx)},${Math.round(cy)}`);
   }
   R.check('les compteurs ont monté', !!s.hud, JSON.stringify(s.hud));
   if (s.thread && s.hud) R.check('les compteurs montent à l’impact, après le départ du fil (≥ 400 ms)', s.hud.t - s.thread.t >= 400, `${Math.round(s.hud.t - s.thread.t)} ms`);
@@ -100,29 +101,10 @@ L.runScenario('12. monde : fil de lumière, impact, plaque de quartier, repos', 
   await voir.click();
   R.check('« Voir les quêtes » ferme la fiche, ouvre le panneau et filtre la liste', await L.waitFor(() => page.evaluate(() => !document.getElementById('dlg-quartier').open
     && document.getElementById('app').dataset.panel === 'open'
+    && !document.getElementById('chips-quartiers').hidden
     && document.querySelector('.chip[data-quartier="champs"]').getAttribute('aria-pressed') === 'true'
     && [...document.querySelectorAll('#quest-list .quest-title')].map((e) => e.textContent.trim()).join('|') === 'Ratisser les feuilles'), 2000));
   await page.locator('.chip[data-quartier="champs"]').click(); // retire le filtre
-
-  // carte en liste : un quartier par ligne, son niveau, deux boutons
-  await L.openPlan(page);
-  await page.waitForSelector('#dlg-plan[open]');
-  await page.waitForTimeout(500);
-  R.check('la carte en liste s’ouvre et nomme les six quartiers', /Carte en liste/.test(await page.textContent('#dlg-plan')) && (await page.locator('#dlg-plan .ow-plan-sectors > li').count()) === 6);
-  const planText = await page.textContent('#dlg-plan .ow-plan-sectors');
-  R.check('chaque quartier dit son niveau et ses quêtes à faire', /Atelier · Niveau 0/.test(planText) && /0 quête Maison à faire\./.test(planText) && /1 quête Terrain à faire\./.test(planText), planText.slice(0, 240));
-  await page.screenshot({ path: `${L.SHOTS}/12-plan-${size[0]}.png` });
-  await page.locator('#dlg-plan .ow-plan-open[data-quartier="champs"]').click();
-  R.check('« Ouvrir la fiche » pose la fiche du quartier sur la carte en liste', await L.waitFor(() => page.evaluate(() => document.getElementById('dlg-quartier').open && document.getElementById('dlg-quartier').dataset.quartier === 'champs' && document.getElementById('dlg-plan').open), 2000));
-  await page.waitForTimeout(400);
-  await page.locator('#dlg-quartier [data-action="qrt-quetes"]').click();
-  R.check('« Voir les quêtes » referme les deux feuilles et filtre la liste', await L.waitFor(() => page.evaluate(() => !document.getElementById('dlg-plan').open && !document.getElementById('dlg-quartier').open && document.querySelector('.chip[data-quartier="champs"]').getAttribute('aria-pressed') === 'true'), 2000));
-  await page.locator('.chip[data-quartier="champs"]').click();
-  await L.openPlan(page);
-  await page.waitForSelector('#dlg-plan[open]');
-  await page.waitForTimeout(400);
-  await page.locator('#dlg-plan .ow-plan-sectors .ow-plan-show:not(.ow-plan-open)').first().click();
-  R.check('« Voir sur la carte » referme la carte en liste', await L.waitFor(() => page.evaluate(() => !document.getElementById('dlg-plan').open), 2000));
 
   // mouvement réduit : pas de fil, compteurs immédiats
   const { page: pr } = await newPage({}, { reducedMotion: 'reduce' });
@@ -133,10 +115,9 @@ L.runScenario('12. monde : fil de lumière, impact, plaque de quartier, repos', 
   const left = await pr.evaluate(() => document.querySelector('.ow').dataset.mouvement);
   R.check('mouvement réduit : le monde le sait', left === 'reduit', left);
   await L.openPanel(pr);
-  const id2 = await pr.getAttribute('#fil-quest', 'data-task-id');
   const er0 = await L.resValue(pr, 'energie');
   await pr.evaluate(SAMPLER);
-  await pr.click('#fil-quest [data-action="complete"]');
+  await pr.click('#quest-list > li:first-child button.quest-check');
   const rose = await L.waitFor(async () => (await L.resValue(pr, 'energie')) > er0, 1000, 40);
   R.check('mouvement réduit : les compteurs montent tout de suite', !!rose);
   await pr.waitForTimeout(600);

@@ -7,8 +7,8 @@
 //   - toucher une bulle de récolte récolte d'un coup : la Nourriture vole vers la barre, la partie du serveur et la barre
 //     gagnent la récolte, la bulle part, la phrase lue est celle de la fiche ; un double toucher ne récolte qu'une fois ;
 //   - la récolte qui ne tiendrait plus dans la réserve dit « ouvrir la fiche » et ouvre la fiche sans rien récolter ;
-//   - la bulle du chalet ouvre sa fiche sans rien dépenser ; la carte en liste dit « mûr, à récolter » et « une famille
-//     peut venir » ;
+//   - la bulle du chalet ouvre sa fiche sans rien dépenser ; le nom des objets de la carte dit « mûr, à récolter » et
+//     « une famille peut venir » (la carte en liste, qui le disait, est retirée depuis l'Orée simplifiée) ;
 //   - en mouvement réduit (second serveur, même partie), la récolte se fait sans vol ;
 //   - aucune tâche réelle touchée, aucun défilement horizontal.
 // Date fixe, un mercredi de juillet : le potager dort de novembre à avril (on n'y sème pas, et ce qui y est en terre
@@ -201,11 +201,9 @@ L.runScenario('49 · les bulles de la carte : récolte d\'un toucher, réserve p
     await page.waitForTimeout(500);
   }
 
-  // la carte en liste dit la même chose
-  await L.openPlan(page);
-  await page.waitForTimeout(500);
-  const plan = await page.evaluate(() => [...document.querySelectorAll('.ow-plan-bat-etat')].map((n) => n.textContent.trim().toLowerCase()));
-  R.check(`carte en liste : « Mûr, à récolter » et « Une famille peut venir » (${tag})`, plan.some((x) => x.includes('mûr, à récolter')) && plan.some((x) => x.includes('une famille peut venir')), JSON.stringify(plan));
+  // le nom des objets de la carte dit la même chose
+  const noms = await page.evaluate(() => [...document.querySelectorAll('.ow-ent[data-id]')].map((n) => (n.getAttribute('aria-label') || '').toLowerCase()).filter(Boolean));
+  R.check(`noms de la carte : « mûr, à récolter » et « une famille peut venir » (${tag})`, noms.some((x) => x.includes('mûr, à récolter')) && noms.some((x) => x.includes('une famille peut venir')), JSON.stringify(noms));
   R.check(`aucune tâche réelle touchée (${tag})`, JSON.stringify(srv.readTasks()) === taches);
   await page.close();
 

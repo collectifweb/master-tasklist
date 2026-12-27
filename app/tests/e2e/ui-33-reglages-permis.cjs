@@ -1,5 +1,5 @@
 // 33. Réglages (quête par défaut gardée avec la partie) et compteur « Permis ».
-//   - Réglages sur un appareil : « Quête par défaut » (priorité, durée, effort) passe de 5, 2, 3 à 8, 3, 2 ; l'enregistrement
+//   - Réglages (bouton au bas de la colonne de la carte, l'Orée simplifiée) sur un appareil : « Quête par défaut » (priorité, durée, effort) passe de 5, 2, 3 à 8, 3, 2 ; l'enregistrement
 //     part dans la partie du serveur (game.reglages.queteDefaut), jamais dans le registre ni dans les tâches ;
 //   - le formulaire d'ajout du même appareil, puis celui d'un SECOND appareil (autre contexte : autre stockage local), montrent
 //     8, 3, 2 ; la quête créée sur le second appareil les porte ; le prénom, lui, reste sur l'appareil ;
@@ -165,9 +165,7 @@ L.runScenario('33. Réglages (quête par défaut sur tous les appareils) et comp
   }
 
   // Réglages
-  await L.openPanel(page);
-  await page.click('[data-action="open-settings"]');
-  await page.waitForSelector('#dlg-settings[open]');
+  await L.openSettings(page);
   await settle(page);
   R.check('Réglages : « Quête par défaut » montre 5, 2, 3 au départ', await steppers(page, '#dlg-settings') === '5,2,3', await steppers(page, '#dlg-settings'));
   const phrase = sp(await page.textContent('#dlg-settings'));
@@ -188,6 +186,7 @@ L.runScenario('33. Réglages (quête par défaut sur tous les appareils) et comp
   R.check('ni ressources, ni permis, ni registre ne bougent', JSON.stringify(g1.resources) === JSON.stringify(g0.resources) && g1.permis.dispo === g0.permis.dispo && srv.ledger().every((e) => !/reglage|quete/i.test(e.key)), JSON.stringify({ r: g1.resources }));
 
   // formulaire d'ajout du même appareil
+  await L.openPanel(page); // en compact, les Réglages ont replié le panneau
   await page.click('.panel-head [data-action="add"]');
   await page.waitForSelector('#dlg-add[open]');
   await settle(page);
@@ -221,11 +220,9 @@ L.runScenario('33. Réglages (quête par défaut sur tous les appareils) et comp
   await second.context.close();
 
   // ───── deux appareils en même temps : un enregistrement du prénom seul n'écrase pas la quête réglée entre-temps ailleurs
-  await L.openPanel(page);
-  await page.click('[data-action="open-settings"]');
-  await page.waitForSelector('#dlg-settings[open]');
+  await L.openSettings(page);
   await settle(page);
-  R.check('Réglages ouvert depuis le panneau : le focus n’est pas dans le champ Prénom (le clavier du téléphone cacherait les rangées)', await page.evaluate(() => document.activeElement.id !== 'set-prenom' && document.activeElement.closest('#dlg-settings') !== null), await page.evaluate(() => document.activeElement.id || document.activeElement.className));
+  R.check('Réglages ouvert depuis la colonne de la carte : le focus n’est pas dans le champ Prénom (le clavier du téléphone cacherait les rangées)', await page.evaluate(() => document.activeElement.id !== 'set-prenom' && document.activeElement.closest('#dlg-settings') !== null), await page.evaluate(() => document.activeElement.id || document.activeElement.className));
   const dev3 = await newPage({}, { hasTouch: true, isMobile: compact });
   const p3 = dev3.page;
   await p3.goto(srv.url);
@@ -233,9 +230,7 @@ L.runScenario('33. Réglages (quête par défaut sur tous les appareils) et comp
   await p3.waitForSelector('[data-ow="vue"]', { timeout: 8000 });
   await L.closeWelcome(p3);
   await settle(p3);
-  await L.openPanel(p3);
-  await p3.click('[data-action="open-settings"]');
-  await p3.waitForSelector('#dlg-settings[open]');
+  await L.openSettings(p3);
   await settle(p3);
   await p3.click('#dlg-settings .stepper-row[data-kind="priority"] [data-step="1"]'); // 8 → 9
   await p3.click('#dlg-settings [type="submit"]');
@@ -250,8 +245,7 @@ L.runScenario('33. Réglages (quête par défaut sur tous les appareils) et comp
   R.check('appareil 1 : le prénom seul ne remet pas l’ancienne quête par défaut (serveur : priorité 9)', await L.waitFor(async () => !(await isOpen(page, 'dlg-settings')), 3000) && (await page.waitForTimeout(800), srv.game().reglages.queteDefaut.priority === 9), JSON.stringify(srv.game()?.reglages));
   R.check('annonce : seul le prénom est dit, pas la quête par défaut', await L.waitFor(() => page.evaluate(() => /Prénom enregistré\s:\sSam/.test(document.getElementById('live').textContent) && !/Quête par défaut/.test(document.getElementById('live').textContent)), 3000), await page.textContent('#live'));
   // la quête seule, prénom inchangé : on ne lit pas la phrase du prénom ; au clavier, la borne ne fait pas perdre le focus
-  await page.click('[data-action="open-settings"]');
-  await page.waitForSelector('#dlg-settings[open]');
+  await L.openSettings(page);
   await settle(page);
   R.check('la feuille rouverte montre la quête relue (9, 3, 2)', await steppers(page, '#dlg-settings') === '9,3,2', await steppers(page, '#dlg-settings'));
   await page.focus('#dlg-settings .stepper-row[data-kind="priority"] [data-step="1"]');

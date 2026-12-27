@@ -11,7 +11,8 @@ const VERSION = swSrc.match(/const VERSION = '([^']+)'/)[1];
 const SHELL = [...swSrc.match(/const SHELL = \[([\s\S]*?)\];/)[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
 const tokens = fs.readFileSync(path.join(APP, 'css', 'tokens.css'), 'utf8').toLowerCase();
 
-/** Fichiers que la page charge à l'exécution (la démo du monde et les package.json n'en font pas partie). */
+/** Fichiers que la page charge à l'exécution (la démo du monde et les package.json n'en font pas partie ; la carte en liste,
+ *  world/plan.js, est retirée depuis l'Orée simplifiée). */
 function runtimeFiles() {
   const list = (dir, ext) => fs.readdirSync(path.join(APP, dir)).filter((f) => f.endsWith(ext)).map((f) => `${dir}/${f}`);
   return [
@@ -71,12 +72,13 @@ L.runScenario('21. application installable et lancement hors ligne', async ({ R,
 
   // une quête faite (POST à l'API) avant de regarder le cache
   await L.openPanel(page); // le panneau part caché (lot G5)
-  const done = await page.getAttribute('#fil-quest', 'data-task-id');
-  await page.click('#fil-quest [data-action="complete"]');
+  const done = await page.getAttribute('#quest-list > li:first-child', 'data-task-id');
+  await page.click('#quest-list > li:first-child button.quest-check');
   R.check('la quête faite part au serveur', await L.waitFor(() => srv.readTasks().find((x) => x.id === done)?.status === 'done', 5000));
   await L.waitFor(() => page.evaluate(() => JSON.parse(localStorage.getItem('oree.queue.v2') || '[]').length === 0), 4000);
   await L.closeWelcome(page, 1200);
-  const next = await page.getAttribute('#fil-quest', 'data-task-id');
+  const first = '#quest-list > li:first-child';
+  const next = await page.getAttribute(first, 'data-task-id');
   const cache = await page.evaluate(async (v) => {
     const keys = await caches.keys();
     const c = keys.includes(v) ? await caches.open(v) : null;
@@ -113,7 +115,7 @@ L.runScenario('21. application installable et lancement hors ligne', async ({ R,
   try {
     const r503 = await page.reload();
     R.check('serveur en 503 : la page vient du cache (pas la page d’erreur)', !!r503 && r503.fromServiceWorker() && r503.status() === 200, r503 ? `${r503.status()} / ${r503.fromServiceWorker()}` : 'aucune réponse');
-    R.check('… le Fil du jour s’affiche depuis la copie locale', !!(await L.waitFor(() => page.locator('#fil-quest:not([hidden])').count(), 8000)) && await page.getAttribute('#fil-quest', 'data-task-id') === next, await page.getAttribute('#fil-quest', 'data-task-id'));
+    R.check('… la liste des quêtes s’affiche depuis la copie locale', !!(await L.waitFor(() => page.locator(first).count(), 8000)) && await page.getAttribute(first, 'data-task-id') === next, await page.getAttribute(first, 'data-task-id'));
     R.check('… et l’indicateur dit que le serveur ne répond pas', await L.waitFor(() => page.isVisible('#sync[data-sync="error"]'), 4000), await page.getAttribute('#sync', 'data-sync'));
   } finally {
     await new Promise((r) => down.close(r));
@@ -125,13 +127,13 @@ L.runScenario('21. application installable et lancement hors ligne', async ({ R,
   srv.stop();
   const resp = await page.reload();
   R.check('hors ligne : la page vient du service worker', !!resp && resp.fromServiceWorker(), resp ? String(resp.status()) : 'aucune réponse');
-  const up = await L.waitFor(() => page.locator('#fil-quest:not([hidden]), #fil-empty:not([hidden])').count(), 8000);
-  R.check('hors ligne : le Fil du jour s’affiche', !!up);
+  const up = await L.waitFor(() => page.locator('#quest-list > li, #list-empty:not([hidden])').count(), 8000);
+  R.check('hors ligne : la liste des quêtes s’affiche', !!up);
   const after = await page.$$eval('#quest-list > li .quest-title', (els) => els.map((e) => e.textContent.trim()));
   R.check(`hors ligne : la liste revient de la copie locale (${after.length} quêtes)`, after.length > 0 && after.join('|') === titles.join('|'), `${titles.length} → ${after.length}`);
-  R.check('hors ligne : le Fil propose la même quête qu’avant la coupure (la quête faite reste faite)', await page.getAttribute('#fil-quest', 'data-task-id') === next && next !== done, `${done} / ${next} / ${await page.getAttribute('#fil-quest', 'data-task-id')}`);
+  R.check('hors ligne : la liste commence par la même quête qu’avant la coupure (la quête faite reste faite)', await page.getAttribute(first, 'data-task-id') === next && next !== done, `${done} / ${next} / ${await page.getAttribute(first, 'data-task-id')}`);
   R.check('hors ligne : l’indicateur le dit', await L.waitFor(() => page.isVisible('#sync[data-sync="offline"]'), 4000), await page.getAttribute('#sync', 'data-sync'));
   R.check('hors ligne : le monde se dessine (modules en cache)', await L.waitFor(() => page.evaluate(() => document.querySelectorAll('.ow-ent').length > 5), 8000));
-  R.check('hors ligne : textes de l’interface chargés (aucune clé brute)', await page.evaluate(() => !/\b[a-z_]+\.[a-z_]+\.[a-z_.]+\b/.test(document.querySelector('#fil-quest').innerText + document.querySelector('.hud, header, body').innerText.slice(0, 400))));
+  R.check('hors ligne : textes de l’interface chargés (aucune clé brute)', await page.evaluate(() => !/\b[a-z_]+\.[a-z_]+\.[a-z_.]+\b/.test(document.querySelector('#quest-list').innerText + document.querySelector('.hud, header, body').innerText.slice(0, 400))));
   await shot(page, '21-hors-ligne');
 });

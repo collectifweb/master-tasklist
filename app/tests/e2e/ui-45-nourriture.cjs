@@ -1,10 +1,12 @@
 // 45. Ce que la Nourriture achète (lot N), à l'écran, le 16 mars (temps des sucres), réserve pleine (un grenier : elle
 //   tient la partie de sucre et le repas), chalets pleins, sans cabane à sucre :
-//   la case « Cette saison » du bandeau mène à la fiche de la Place ; la fiche porte la partie de sucre (son prix, ce
-//   qu'elle laisse, « Faire la partie de sucre » en bouton secondaire), puis le repas de la semaine (15 Nourriture contre
-//   15 Énergie, « Servir le repas ») ; chaque geste est payé une fois au serveur, la phrase lue le dit, sa ligne cochée prend
-//   le focus ; l'île dresse la table de tire près de l'érable et la tablée sur la Place ; le bandeau dit l'objectif atteint ;
-//   après rechargement, la fiche garde les deux lignes cochées.
+//   la fiche du rang (l'Orée simplifiée : les objectifs ont quitté le bandeau) dit, sous « Cette semaine », la commande
+//   puis le repas à servir, et sous « Cette saison », « Faire la partie de sucre », une ligne qui mène à la fiche de la
+//   Place, posée par-dessus ; la fiche porte la partie de sucre (son prix, ce qu'elle laisse, « Faire la partie de sucre »
+//   en bouton secondaire), puis le repas de la semaine (15 Nourriture contre 15 Énergie, « Servir le repas ») ; chaque
+//   geste est payé une fois au serveur, la phrase lue le dit, sa ligne cochée prend le focus ; l'île dresse la table de
+//   tire près de l'érable et la tablée sur la Place ; la fiche du rang dit l'objectif atteint ; après rechargement, la
+//   fiche de la Place (ouverte par sa plaque, au clavier) garde les deux lignes cochées.
 // Données fictives seulement.
 const path = require('node:path');
 const L = require('./lib.cjs');
@@ -47,17 +49,25 @@ const fermer = async (page) => {
   }
   await L.waitFor(() => page.evaluate(() => !document.querySelector('dialog[open]')), 3000);
 };
-const bandeau = (page) => page.evaluate(() => {
-  const s = (x) => String(x || '').replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim();
-  const b = document.querySelector('.bandeau-sucres');
-  // le bouton s'étend sur toute la case (::after) : la cible, c'est la case ; on la touche au coin et au libellé
-  const r = b.closest('.bandeau-item').getBoundingClientRect();
-  const touche = [[r.left + 6, r.top + 6], [r.left + r.width / 2, r.top + 8], [r.right - 6, r.bottom - 6]].every(([x, y]) => document.elementFromPoint(x, y)?.closest('.bandeau-sucres') === b);
-  return {
-    sucres: !b.hidden, vu: b.checkVisibility(), texte: s(b.textContent), label: b.getAttribute('aria-label'), h: Math.round(r.height), w: Math.round(r.width), touche,
-    saison: s(document.getElementById('bandeau-saison').textContent), saisonVu: !document.querySelector('.bandeau-saison-texte').hidden,
-  };
-});
+// la fiche du rang (« Prochain rang », au bandeau), ouverte si elle ne l'est pas : ses objectifs, section par section
+async function rang(page) {
+  if (!await page.evaluate(() => document.getElementById('dlg-rang').open)) {
+    await page.click('[data-action="rang-go"]');
+    await L.waitFor(() => page.evaluate(() => { const d = document.getElementById('dlg-rang'); return d.open && !d.classList.contains('is-closing'); }), 2000);
+    await page.waitForTimeout(300);
+  }
+  return page.evaluate(() => {
+    const s = (x) => String(x || '').replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim();
+    return Object.fromEntries([...document.querySelectorAll('#dlg-rang .rang-objs')].map((sec) => [s(sec.querySelector('.rang-objs-t')?.textContent),
+      [...sec.querySelectorAll('.rang-obj')].map((o) => {
+        o.scrollIntoView({ block: 'nearest' });
+        const r = o.getBoundingClientRect();
+        // la ligne se touche partout : au coin et au milieu
+        const touche = [[r.left + 6, r.top + 6], [r.left + r.width / 2, r.top + r.height / 2], [r.right - 6, r.bottom - 6]].every(([x, y]) => document.elementFromPoint(x, y)?.closest('.rang-obj') === o);
+        return { texte: s(o.querySelector('.rang-obj-texte > span')?.textContent), detail: s(o.querySelector('.rang-obj-texte small')?.textContent), go: o.dataset.action || null, fait: o.hasAttribute('data-fait'), h: Math.round(r.height), w: Math.round(r.width), touche };
+      })]));
+  });
+}
 
 (async () => {
   const core = await import(require('node:url').pathToFileURL(path.join(L.REPO, 'app', 'core', 'index.js')).href);
@@ -92,22 +102,22 @@ const bandeau = (page) => page.evaluate(() => {
     await L.closeWelcome(page, 1500);
     await page.waitForTimeout(800);
 
-    // ───── lot W : une commande à livrer garde la case « Cette semaine » ; la bulle du repas est sur la Place
-    const w0 = await page.evaluate(() => ({ repas: !document.querySelector('.bandeau-repas').hidden, commande: !document.querySelector('.bandeau-visiteur').hidden,
-      bulle: document.querySelector('.ow-bulle[data-bulle="repas"]')?.dataset.de || null }));
-    R.check('commande à livrer : elle garde « Cette semaine » (pas la ligne du repas) ; la bulle du repas sur la lanterne de la Place', !w0.repas && w0.commande && w0.bulle === 'lanterne-p2', JSON.stringify(w0));
+    // ───── la bulle du repas est sur la Place (lot W)
+    const bulle = await page.evaluate(() => document.querySelector('.ow-bulle[data-bulle="repas"]')?.dataset.de || null);
+    R.check('la bulle du repas sur la lanterne de la Place', bulle === 'lanterne-p2', String(bulle));
 
-    // ───── le bandeau : au temps des sucres, la case de la saison mène à la Place
-    const b0 = await bandeau(page);
-    R.check('bandeau : la case des sucres remplace le texte de la saison ; réserve pleine, « Faire la partie de sucre »', b0.sucres && !b0.saisonVu && b0.texte === 'Faire la partie de sucre', JSON.stringify(b0));
-    R.check('bandeau : son nom lu mène à la fiche de la Place', b0.label && /Ouvrir la fiche de la Place\.$/.test(sp(b0.label)), b0.label);
-    if (!b0.vu) await page.click('.bandeau-more'); // téléphone : le bandeau compact cache la saison
-    await page.waitForTimeout(350);
-    const b1 = await bandeau(page);
-    R.check('la case des sucres se voit ; toute la case (au moins 44 px) se touche', b1.vu && b1.h >= 44 && b1.w >= 44 && b1.touche, JSON.stringify(b1));
-    await page.click('.bandeau-sucres');
+    // ───── la fiche du rang : la commande et le repas cette semaine ; au temps des sucres, la saison mène à la Place
+    const b0 = await rang(page);
+    const sem = b0['Cette semaine'] || [];
+    R.check('fiche du rang, « Cette semaine » : la commande à livrer, puis « Repas de la semaine à servir », deux gestes',
+      sem.length === 2 && /^Commande au quai/.test(sem[0].texte) && sem[0].go === 'visiteur-go' && sem[1].texte === 'Repas de la semaine à servir' && sem[1].go === 'repas-go', JSON.stringify(sem));
+    const sa = (b0['Cette saison'] || [])[0];
+    R.check('fiche du rang, « Cette saison » : réserve pleine, « Faire la partie de sucre », un geste', sa && sa.texte === 'Faire la partie de sucre' && sa.go === 'sucres-go' && !sa.fait, JSON.stringify(b0['Cette saison']));
+    R.check('sa précision dit qu’elle se fait depuis la fiche de la Place', /depuis la fiche de la Place/.test(sa?.detail || ''), sa?.detail);
+    R.check('la ligne des sucres se voit ; toute la ligne (au moins 44 px) se touche', sa && sa.h >= 44 && sa.w >= 44 && sa.touche, JSON.stringify(sa));
+    await page.click('#dlg-rang [data-action="sucres-go"]');
     const f0 = await ouvert(page);
-    R.check('toucher la case ouvre la fiche de la Place', !!f0, JSON.stringify(f0));
+    R.check('toucher la ligne ouvre la fiche de la Place, par-dessus la fiche du rang', !!f0 && await page.evaluate(() => document.getElementById('dlg-rang').open), JSON.stringify(f0));
     if (!f0) return;
     R.check('la partie de sucre d’abord, puis le repas de la semaine', f0.blocs.join() === 'fete--sucres,fete--repas', f0.blocs.join());
     R.check(`partie de sucre : demande ${prix} Nourriture, laisse la récompense du printemps`, f0.sucres && new RegExp(`Demande\\s*${prix} Nourriture`).test(f0.sucres.texte)
@@ -151,24 +161,26 @@ const bandeau = (page) => page.evaluate(() => {
     await shot(page, '45-place-apres');
     await fermer(page);
 
-    // ───── l'île et le bandeau
+    // ───── l'île et la fiche du rang
     await page.waitForTimeout(600);
     const ile = await page.evaluate(() => ['fete-repas', 'fete-tire', 'fete-tire-cabane'].filter((id) => document.querySelector(`.ow-ent[data-id="${id}"]`)));
     R.check('l’île dresse la tablée sur la Place et la table de tire près de l’érable', ile.join() === 'fete-repas,fete-tire', ile.join());
     R.check('servi : la bulle du repas part', !(await page.evaluate(() => document.querySelector('.ow-bulle[data-bulle="repas"]'))));
-    const b2 = await bandeau(page);
-    R.check('bandeau : objectif atteint, la case des sucres disparaît', !b2.sucres && b2.saisonVu && b2.saison === 'Partie de sucre faite', JSON.stringify(b2));
+    const b2 = await rang(page);
+    const sa2 = (b2['Cette saison'] || [])[0];
+    R.check('fiche du rang : objectif atteint, « Partie de sucre faite », cochée, sans geste ; le repas quitte « Cette semaine »',
+      sa2 && sa2.texte === 'Partie de sucre faite' && sa2.fait && !sa2.go && !(b2['Cette semaine'] || []).some((x) => x.go === 'repas-go'), JSON.stringify(b2));
+    await fermer(page);
     R.check('aucun défilement horizontal', !(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)));
     await shot(page, '45-ile');
 
-    // ───── rechargement : la fiche (par la carte en liste) garde les deux lignes cochées
+    // ───── rechargement : la fiche (par la plaque de la Place, au clavier) garde les deux lignes cochées
     await page.reload();
     await L.ready(page);
     await L.closeWelcome(page, 1500);
     await page.waitForTimeout(600);
-    await L.openPlan(page);
-    await page.waitForSelector('#dlg-plan[open]');
-    await page.locator('#dlg-plan .ow-plan-open[data-quartier="place"]').click();
+    await page.focus('.ow-plaque[data-sector="place"]');
+    await page.keyboard.press('Enter');
     const f3 = await ouvert(page);
     R.check('après rechargement : la partie de sucre et le repas restent cochés', f3 && f3.sucres?.etat === 'fait' && f3.repas?.etat === 'fait', JSON.stringify(f3 && [f3.sucres, f3.repas]));
     await fermer(page);

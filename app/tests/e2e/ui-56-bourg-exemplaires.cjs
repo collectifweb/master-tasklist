@@ -2,10 +2,11 @@
 //     du rang et la prime de la semaine, aux trois largeurs.
 //   Partie A (partie au Bourg, 12 habitants, tout le rang Village bâti, quatre vieilles quêtes et une neuve) : à l'ouverture,
 //     la prime de la semaine est notée (trois quêtes) ; ces trois-là portent « Prime +50 % jusqu'à dimanche » dans la
-//     liste, la quête du Fil du jour aussi ; la neuve non. « Fait » sur celle du Fil : l'annonce dit « Prime de la
-//     semaine », la phrase lue « Prime de la semaine comprise », le registre a la prime et le coup de pouce du rang.
-//     Avant « Fait », le « Pourquoi ? » de cette quête dit ce qu'elle rapporte (pastilles Énergie et Matériaux) : les mêmes
-//     montants que ceux versés ensuite, avec les marques « Bourg ×1,25 » et « Prime ×1,5 ».
+//     liste, la première de la liste aussi (l'Orée simplifiée : plus de Fil du jour) ; la neuve non. La coche de la
+//     première : l'annonce dit « Prime de la semaine », la phrase lue « Prime de la semaine comprise », le registre a la
+//     prime et le coup de pouce du rang. Avant la coche, le « Pourquoi ? » de cette quête (dans sa fiche) dit ce qu'elle
+//     rapporte (pastilles Énergie et Matériaux) : les mêmes montants que ceux versés ensuite, avec les marques
+//     « Bourg ×1,25 » et « Prime ×1,5 ».
 //     Le catalogue montre le 4e chalet à 60 Matériaux et la 2e éolienne à 20 Énergie et 60 Matériaux ; sur la carte, les
 //     piquets de la 4e parcelle ouvrent sa fiche « à bâtir » (20 Matériaux), et le 4e chalet s'y bâtit. Toucher la case du
 //     rang, dans le bandeau, ouvre la fiche du rang : 12 → 21 habitants, gains des quêtes +25 % → +50 % (Ville) ; aucune
@@ -111,13 +112,16 @@ L.runScenario('56 · au Bourg, les exemplaires en plus et la prime de la semaine
     vu === sp(UI['quest.prime'].replace('{n}', '50')) && texte === sp(UI['quest.prime.sr'] + UI['quest.prime'].replace('{n}', '50'))
     && await page.locator('#quest-list .meta-item--prime use[href$="#i-lueur"]').count() > 0
     && await page.evaluate(() => getComputedStyle(document.querySelector('#quest-list .meta-item--prime')).color === 'rgb(122, 82, 0)'), texte);
-  const filId = await page.getAttribute('#fil-quest', 'data-task-id');
-  R.check('la quête du Fil du jour est en prime et le dit', prime?.ids.includes(filId) && await page.locator('#fil-quest .meta-item--prime').count() === 1, filId);
+  const filId = await page.getAttribute('#quest-list > li:first-child', 'data-task-id');
+  R.check('la première quête de la liste est en prime et le dit', prime?.ids.includes(filId) && await page.locator('#quest-list > li:first-child .meta-item--prime').count() === 1, filId);
   R.check('aucun défilement horizontal (liste)', !(await defile(page)));
   await shot(page, '56-prime');
 
-  // ───── le « Pourquoi ? » de la quête en prime : ce qu'elle rapporte, avant « Fait »
-  await page.click('#fil-quest .fil-reason [data-action="why"]');
+  // ───── le « Pourquoi ? » de la quête en prime (dans sa fiche) : ce qu'elle rapporte, avant la coche
+  await page.click('#quest-list > li:first-child .quest-main');
+  await page.waitForSelector('#dlg-fiche[open]');
+  await page.waitForTimeout(400);
+  await page.click('#dlg-fiche [data-action="why"].link-btn');
   await page.waitForSelector('#dlg-why[open]');
   await page.waitForTimeout(400);
   const pq = await pourquoi(page);
@@ -126,10 +130,13 @@ L.runScenario('56 · au Bourg, les exemplaires en plus et la prime de la semaine
   await shot(page, '56-pourquoi');
   await page.keyboard.press('Escape');
   await L.waitFor(() => page.evaluate(() => !document.getElementById('dlg-why').open), 2000);
+  await page.waitForTimeout(300);
+  await page.keyboard.press('Escape'); // la fiche de la quête, restée dessous
+  await L.waitFor(() => page.evaluate(() => !document.querySelector('dialog[open]')), 2000);
 
-  // ───── « Fait » sur la quête en prime
+  // ───── la coche de la quête en prime
   await L.said(page, true);
-  await page.click('#fil-quest [data-action="complete"]');
+  await page.click(`#quest-list > li[data-task-id="${filId}"] button.quest-check`);
   const ann = await L.waitFor(() => page.evaluate(() => document.querySelector('#announce [data-prime]')?.textContent || null), 3000, 50).catch(() => null);
   R.check('l’annonce dit « Prime de la semaine », à la place du quartier', sp(ann) === sp(UI['announce.prime'])
     && await page.locator('#announce [data-quartier]').count() === 0, String(ann));
@@ -139,6 +146,12 @@ L.runScenario('56 · au Bourg, les exemplaires en plus et la prime de la semaine
   R.check('au registre : la prime ×1,5 et le coup de pouce du Bourg ×1,25', !!e && e.prime === 1.5 && e.pouce === 1.25, JSON.stringify(e));
   R.check('le « Pourquoi ? » annonçait exactement ce qui est versé', !!e && pq.energie === e.energy && pq.materiaux === e.materials, JSON.stringify({ pq, e }));
   await shot(page, '56-annonce');
+
+  // la coche de la liste laisse le panneau ouvert : en compact, il couvre le bandeau et la carte, on le replie
+  if (await page.evaluate(() => document.getElementById('app').dataset.panel === 'open') && await page.locator('.panel-toggle').isVisible()) {
+    await page.click('.panel-toggle');
+    await page.waitForTimeout(450);
+  }
 
   // ───── la fiche du rang, en touchant sa case dans le bandeau ; plus de phrase du coup de pouce dans le bandeau
   R.check('le bandeau n’a plus de phrase du coup de pouce', await page.locator('.bandeau-rang-detail').count() === 0);

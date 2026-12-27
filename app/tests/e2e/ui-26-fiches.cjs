@@ -1,8 +1,9 @@
 // 26. Fiches des bâtiments : un vrai toucher sur la carte ouvre la fiche ; sous le nom, sa description (l'Orée simplifiée,
 // 26 décembre 2026 : plus de quartier ni de repli « Comment ça marche », plus de niveau du quartier au pied) ; à bâtir, ce
 // que ça fera, puis le prix en pastilles (lot L) ; un geste verrouillé reste visible, à plat, avec sa raison écrite et un cadenas, et l'activer
-// ne fait que redire la raison ; cibles de 44 px ; au clavier, « Carte en liste » mène à la même fiche et le geste se
-// fait avec Entrée ; la liste montre l'état de chaque emplacement. Titres fictifs.
+// ne fait que redire la raison ; cibles de 44 px ; au clavier, l'objet de la carte mène à la même fiche et le geste se
+// fait avec Entrée ; le nom de chaque objet de la carte dit l'état de son emplacement (la carte en liste est retirée
+// depuis l'Orée simplifiée). Titres fictifs.
 const L = require('./lib.cjs');
 
 const day = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
@@ -81,40 +82,21 @@ L.runScenario('26. fiches des bâtiments : ambiance, prix en pastilles, verrou, 
   await page.keyboard.press('Escape');
   R.check('Échap ferme la fiche', await L.waitFor(() => page.evaluate(() => !document.getElementById('dlg-batiment').open), 2000));
 
-  // ───── au clavier : Vue → Carte en liste (colonne de la carte) → chalet → Entrée → geste → Entrée
-  await page.focus('[data-ow="vue"]');
-  await page.keyboard.press('Enter');
-  await page.focus('[data-ow="plan"]');
-  await page.keyboard.press('Enter');
-  R.check('« Carte en liste » s’ouvre au clavier', await L.waitFor(() => page.evaluate(() => document.getElementById('dlg-plan').open), 2000));
-  const rows = await page.evaluate(() => [...document.querySelectorAll('#dlg-plan .ow-plan-bat')].map((li) => ({
-    nom: li.querySelector('.ow-plan-bat-name').textContent, etat: li.querySelector('.ow-plan-bat-etat').textContent.replace(/\u00a0/g, ' '),
-    h: Math.round(li.querySelector('[data-bat]').getBoundingClientRect().height), id: li.querySelector('[data-bat]').dataset.bat,
-  })));
-  R.check('la liste montre les 12 emplacements', rows.length === 12, JSON.stringify(rows.map((r) => r.id)));
-  const row = (id) => rows.find((r) => r.id === id) || {};
-  R.check('liste : même nom et même état que la fiche (grenier verrouillé, chalet à rebâtir, parcelle du départ)',
-    row('grenier-1').etat === 'Verrouillé : Hameau : encore 3 habitants.' && row('chalet-1').nom === 'Chalet vide' && row('chalet-1').etat === 'À rebâtir' && row('parcelle-1').etat === 'Rien de semé',
-    JSON.stringify([row('grenier-1'), row('chalet-1'), row('parcelle-1')]));
-  R.check('liste : la seconde serre est verrouillée au rang Hameau, la première ne l’est pas',
-    row('serre-2').etat === 'Verrouillé : Il faut d’abord le rang Hameau pour la 2e petite serre : encore 3 habitants.' && !!row('serre-1').etat && !/rang Hameau/.test(row('serre-1').etat),
-    JSON.stringify([row('serre-1'), row('serre-2')]));
-  R.check('liste : boutons « Ouvrir la fiche » de 44 px au moins', rows.every((r) => r.h >= 44), JSON.stringify(rows.map((r) => r.h)));
-  // le titre de la liste a le focus ; Tab mène au premier bouton, les flèches parcourent la liste
-  let inList = false;
-  for (let i = 0; i < 4 && !inList; i++) {
-    await page.keyboard.press('Tab');
-    inList = await page.evaluate(() => !!document.activeElement?.closest('#dlg-plan .ow-plan-show'));
-  }
-  let focused = '';
-  for (let i = 0; i < 24 && inList && focused !== 'chalet-1'; i++) {
-    await page.keyboard.press('ArrowDown');
-    focused = await page.evaluate(() => document.activeElement?.dataset?.bat || '');
-  }
-  R.check('les flèches mènent au bouton du premier chalet', focused === 'chalet-1', focused);
+  // ───── la carte dit l'état de chaque emplacement dans le nom de son objet (l'Orée simplifiée : plus de carte en liste)
+  const nomCarte = (id) => page.evaluate((id) => (document.querySelector(`.ow-ent[data-id="${id}"]`)?.getAttribute('aria-label') || '').replace(/\u00a0/g, ' '), id);
+  const noms = Object.fromEntries(await Promise.all(['grenier-1', 'chalet-1', 'parcelle-1', 'serre-1', 'serre-2'].map(async (id) => [id, await nomCarte(id)])));
+  R.check('carte : même nom et même état que la fiche (grenier verrouillé, chalet à rebâtir, parcelle du départ)',
+    noms['grenier-1'].startsWith('Emplacement du grenier, verrouillé : Hameau : encore 3 habitants.') && noms['chalet-1'].startsWith('Chalet vide, à rebâtir,') && noms['parcelle-1'].includes(', rien de semé,'),
+    JSON.stringify([noms['grenier-1'], noms['chalet-1'], noms['parcelle-1']]));
+  R.check('carte : la seconde serre est verrouillée au rang Hameau, la première ne l’est pas',
+    noms['serre-2'].includes('verrouillé : Il faut d’abord le rang Hameau pour la 2e petite serre : encore 3 habitants.') && !!noms['serre-1'] && !/rang Hameau/.test(noms['serre-1']),
+    JSON.stringify([noms['serre-1'], noms['serre-2']]));
+
+  // ───── au clavier : le chalet de la carte → Entrée → geste → Entrée
+  await page.focus('.ow-ent[data-id="chalet-1"]');
   await page.keyboard.press('Enter');
   const k = await L.waitFor(async () => { const x = await sheetInfo(page); return x.open && x.id === 'chalet-1' ? x : null; }, 3000);
-  R.check('Entrée ouvre la fiche du chalet, geste « Rebâtir » possible', k && k.geste?.label === 'Rebâtir' && !k.geste.off, JSON.stringify(k));
+  R.check('Entrée sur le chalet de la carte ouvre sa fiche, geste « Rebâtir » possible', k && k.geste?.label === 'Rebâtir' && !k.geste.off, JSON.stringify(k));
   let onGeste = false;
   for (let i = 0; i < 4 && !onGeste; i++) {
     await page.keyboard.press('Tab');
@@ -127,17 +109,17 @@ L.runScenario('26. fiches des bâtiments : ambiance, prix en pastilles, verrou, 
   R.check('la fiche passe au chalet debout et garde le focus sur son geste', after && after.geste?.label === 'Accueillir une famille' && await page.evaluate(() => document.activeElement?.dataset?.action === 'bat-geste'), JSON.stringify(after));
   await page.keyboard.press('Escape');
   await L.waitFor(() => page.evaluate(() => !document.getElementById('dlg-batiment').open), 2000);
-  R.check('Échap : retour à la liste, sur le bouton du chalet', await L.waitFor(() => page.evaluate(() => document.activeElement?.dataset?.bat === 'chalet-1'), 2000), await page.evaluate(() => document.activeElement?.outerHTML?.slice(0, 80)));
-  R.check('la liste suit : le chalet est « Prêt pour une famille »', await L.waitFor(() => page.evaluate(() => document.querySelector('#dlg-plan [data-bat="chalet-1"]').closest('li').querySelector('.ow-plan-bat-etat').textContent === 'Prêt pour une famille'), 3000));
+  R.check('Échap : retour à la carte, sur le chalet', await L.waitFor(() => page.evaluate(() => document.activeElement?.dataset?.id === 'chalet-1'), 2000), await page.evaluate(() => document.activeElement?.outerHTML?.slice(0, 80)));
+  R.check('la carte suit : le chalet est « Prêt pour une famille »', !!(await L.waitFor(async () => (await nomCarte('chalet-1')).startsWith('Chalet, prêt pour une famille'), 3000)), await nomCarte('chalet-1'));
   R.check('aucun défilement horizontal', await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
-  // la fiche du second emplacement de serre dit la même chose que la liste
-  await page.focus('#dlg-plan [data-bat="serre-2"]');
+  // la fiche du second emplacement de serre dit la même chose que la carte
+  await page.focus('.ow-ent[data-id="serre-2"]');
   await page.keyboard.press('Enter');
   const s2 = await L.waitFor(async () => { const x = await sheetInfo(page); return x.open && x.id === 'serre-2' ? x : null; }, 3000);
   R.check('fiche de serre-2 : geste verrouillé, raison « Il faut d’abord le rang Hameau… »', s2 && s2.raison === 'Il faut d’abord le rang Hameau pour la 2e petite serre : encore 3 habitants.' && s2.cadenas && s2.geste?.off, JSON.stringify(s2));
   await page.keyboard.press('Escape');
   await L.waitFor(() => page.evaluate(() => !document.getElementById('dlg-batiment').open), 2000);
-  await shot(page, '26-liste');
+  await shot(page, '26-clavier');
 }, {
   tasks: TASKS,
   game: (core) => ({ ...L.quietState(core), resources: { energy: 5, materials: 20, food: 0 } }),

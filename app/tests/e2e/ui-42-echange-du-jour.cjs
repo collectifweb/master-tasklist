@@ -89,9 +89,13 @@ async function choisirJour(page) {
   await page.click(TUILE);
   return L.waitFor(async () => { const c = await comptoir(page); return c.barre?.offre === JOUR ? c : null; }, 2000);
 }
-async function ouvrirParBandeau(page, compact) {
-  if (compact && await page.getAttribute('.bandeau-more', 'aria-expanded') !== 'true') { await page.click('.bandeau-more'); await page.waitForTimeout(300); }
-  await page.click('.bandeau-visiteur');
+// la fiche du quai, par la ligne de la commande dans la fiche du rang (l'Orée simplifiée : elle a quitté le bandeau)
+async function ouvrirParRang(page, compact) {
+  if (compact && await page.evaluate(() => document.getElementById('app').dataset.panel === 'open')) { await page.click('[data-action="toggle-panel"]'); await page.waitForTimeout(450); }
+  await page.click('[data-action="rang-go"]');
+  await page.waitForSelector('#dlg-rang[open] [data-action="visiteur-go"]');
+  await page.waitForTimeout(300);
+  await page.click('#dlg-rang [data-action="visiteur-go"]');
   const c = await L.waitFor(async () => { const x = await comptoir(page); return x.open && x.jour ? x : null; }, 4000);
   await page.waitForTimeout(700); // un toucher juste après l'ouverture serait le second de celui qui l'a ouverte
   await page.evaluate((sel) => document.querySelector(sel)?.scrollIntoView({ block: 'center' }), TUILE);
@@ -101,6 +105,9 @@ async function ouvrirParBandeau(page, compact) {
 async function fermer(page) {
   await page.evaluate(() => document.querySelector('#dlg-batiment [data-close]').click());
   await L.waitFor(() => page.evaluate(() => !document.getElementById('dlg-batiment').open), 2000);
+  await page.waitForTimeout(200);
+  await page.keyboard.press('Escape'); // la fiche du rang, restée dessous
+  await L.waitFor(() => page.evaluate(() => !document.querySelector('dialog[open]')), 2000);
 }
 const centre = (page, sel) => page.evaluate((sel) => { const r = document.querySelector(sel).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, sel);
 const res = (g) => JSON.stringify(g.resources);
@@ -121,7 +128,7 @@ const r1 = (x) => Math.round(x * 10) / 10;
     await L.ready(page);
     await L.closeWelcome(page, 1500);
     await page.waitForTimeout(800);
-    let c = await ouvrirParBandeau(page, compact);
+    let c = await ouvrirParRang(page, compact);
     R.check('fiche : l’étal du quai, avec la tuile du jour', !!c && c.id === 'quai-1', String(c && c.id));
     R.check('tuile du jour : large, après la grille des quatre offres de la semaine ; plus de repli (l’Orée simplifiée)',
       c.ordre && c.jour.large && c.semaine.length === 4 && !c.semaine.some(([id]) => id === JOUR) && c.replis === 0, JSON.stringify([c.ordre, c.jour.large, c.semaine, c.replis]));
@@ -140,7 +147,7 @@ const r1 = (x) => Math.round(x * 10) / 10;
     await L.ready(p2);
     await L.closeWelcome(p2, 1500);
     await p2.waitForTimeout(600);
-    const c2 = await ouvrirParBandeau(p2, compact);
+    const c2 = await ouvrirParRang(p2, compact);
     R.check('second appareil : la tuile du jour est ouverte, lui aussi', c2.jour.etat === 'libre', JSON.stringify(c2.jour));
     await choisirJour(p2);
 
@@ -188,7 +195,7 @@ const r1 = (x) => Math.round(x * 10) / 10;
     await page.clock.fastForward(APRES.getTime() - await page.evaluate(() => Date.now()));
     await L.closeWelcome(page, 2500);
     await page.waitForTimeout(800);
-    c = await ouvrirParBandeau(page, compact);
+    c = await ouvrirParRang(page, compact);
     R.check('4 h : la tuile du jour est de nouveau ouverte', c.jour.etat === 'libre', JSON.stringify(c.jour));
     const gC = srv.game();
     await L.said(page, true);
@@ -220,7 +227,7 @@ const r1 = (x) => Math.round(x * 10) / 10;
     await p3.waitForTimeout(800);
     const g6 = srv.game();
     R.check('169 Matériaux : la partie relue en a bien 169', g6.resources.materials === 169 && await L.resValue(p3, 'materiaux') === 169, res(g6));
-    c = await ouvrirParBandeau(p3, compact);
+    c = await ouvrirParRang(p3, compact);
     const raison = `Tu as 169 Matériaux, il en faut 170 : ${GARDE}`;
     R.check('169 Matériaux : la tuile dit ce qui manque (les 150 Matériaux gardés au village comptés)', c.jour.etat === 'verrou' && c.jour.raison === 'Il manque 1 Matériau.', JSON.stringify(c.jour));
     c = await choisirJour(p3);

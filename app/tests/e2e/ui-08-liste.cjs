@@ -1,4 +1,5 @@
-// 8. Étapes, tri, filtres, recherche, archiver/désarchiver, supprimer avec confirmation.
+// 8. Étapes, tri, filtres (Rapides, Faciles, Urgentes, Aujourd'hui ; les quartiers derrière leur icône), recherche,
+//    archiver/désarchiver, supprimer avec confirmation.
 const L = require('./lib.cjs');
 L.runScenario('8. étapes, tris, filtres, recherche, archivage, suppression', async ({ R, srv, newPage, core, shot }) => {
   const { page } = await newPage();
@@ -25,19 +26,31 @@ L.runScenario('8. étapes, tris, filtres, recherche, archivage, suppression', as
   // ───── filtres
   const chip = (sel) => page.locator(`.chip[${sel}]`);
   await chip('data-filter="quick"').click();
-  R.check('filtre « 15 min »', JSON.stringify(await titles()) === JSON.stringify(expected('cote', { quick: true })), (await titles()).join('|'));
+  R.check('filtre « Rapides »', JSON.stringify(await titles()) === JSON.stringify(expected('cote', { quick: true })), (await titles()).join('|'));
   R.check('la puce active est marquée aria-pressed', await chip('data-filter="quick"').getAttribute('aria-pressed') === 'true');
   await chip('data-filter="lowEnergy"').click();
-  R.check('filtres cumulés « 15 min » + « Peu d’énergie »', JSON.stringify(await titles()) === JSON.stringify(expected('cote', { quick: true, lowEnergy: true })), (await titles()).join('|'));
+  R.check('filtres cumulés « Rapides » + « Faciles »', JSON.stringify(await titles()) === JSON.stringify(expected('cote', { quick: true, lowEnergy: true })), (await titles()).join('|'));
   await chip('data-filter="quick"').click(); await chip('data-filter="lowEnergy"').click();
   await chip('data-filter="thisWeek"').click();
-  R.check('« Cette semaine » sans échéance : aucun résultat et message', (await titles()).length === 0 && await page.isVisible('#list-empty'), await page.textContent('#list-empty'));
+  R.check('« Urgentes » sans échéance : aucun résultat et message', (await titles()).length === 0 && await page.isVisible('#list-empty'), await page.textContent('#list-empty'));
   await shot(page, '08-vide');
   await page.click('#list-empty [data-action="clear-filters"]');
   R.check('« Retirer les filtres » rend toute la liste', (await titles()).length === 10 && await chip('data-filter="thisWeek"').getAttribute('aria-pressed') === 'false');
+  await chip('data-filter="today"').click();
+  R.check('« Aujourd’hui » (échéance aujourd’hui ou passée) : conforme au cœur, et message quand rien ne tombe',
+    JSON.stringify(await titles()) === JSON.stringify(expected('cote', { today: true }))
+      && ((await titles()).length > 0 || await page.isVisible('#list-empty')), (await titles()).join('|'));
+  await chip('data-filter="today"').click();
+  // les puces des quartiers sont cachées derrière l'icône de filtre (l'Orée simplifiée)
+  const qf = page.locator('[data-action="quartiers-filtre"]');
+  R.check('puces des quartiers cachées au départ, l’icône le dit fermé', !(await page.locator('#chips-quartiers').isVisible()) && await qf.getAttribute('aria-expanded') === 'false');
+  await qf.click();
+  R.check('l’icône de filtre montre les puces des quartiers', await page.locator('#chips-quartiers').isVisible() && await qf.getAttribute('aria-expanded') === 'true');
   await chip('data-quartier="champs"').click();
   R.check('filtre de quartier « Champs »', JSON.stringify(await titles()) === JSON.stringify(expected('cote', { quartier: 'champs' })), (await titles()).join('|'));
-  await chip('data-quartier="champs"').click();
+  await qf.click();
+  R.check('refermer les puces retire le filtre de quartier', !(await page.locator('#chips-quartiers').isVisible()) && (await titles()).length === 10
+    && await chip('data-quartier="champs"').getAttribute('aria-pressed') === 'false', (await titles()).join('|'));
 
   // ───── recherche
   await page.fill('#search', 'fen');

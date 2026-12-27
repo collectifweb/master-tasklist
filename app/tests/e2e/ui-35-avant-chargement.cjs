@@ -2,8 +2,10 @@
 //   - la lecture de la partie est retenue : le formulaire d'ajout s'ouvre sur 5, 2, 3 (valeurs fixes) ; quand la partie arrive
 //     (quête par défaut 8, 2, 3), il prend 8, 2, 3 tant qu'on n'a touché à aucun « + » ou « − » ; s'ils ont été touchés,
 //     rien ne bouge sous les doigts ;
-//   - les Réglages ouverts dans le même état gardent les trois valeurs fermées, avec la phrase « Disponible une fois la
-//     partie chargée » ; une fois la partie lue, ils s'ouvrent sur 8, 2, 3 et les boutons marchent ;
+//   - les Réglages (bouton au bas de la colonne de la carte depuis l'Orée simplifiée) n'existent pas avant la lecture : la
+//     colonne se pose avec la carte, une fois la partie lue ; ils s'ouvrent alors sur 8, 2, 3 et les boutons marchent
+//     (l'état « Réglages ouverts avant la lecture », trois valeurs fermées et « Disponible une fois la partie chargée »,
+//     n'est plus atteignable : il n'est plus vérifié) ;
 //   - stockage plein : l'enregistrement de la quête par défaut est refusé DANS la feuille (zone d'alerte de la feuille), la
 //     feuille reste ouverte et le prénom n'est pas enregistré. Données fictives seulement.
 const L = require('./lib.cjs');
@@ -58,21 +60,13 @@ L.runScenario('35. Réglages et ajout ouverts avant la lecture de la partie', as
   R.check('la partie arrive : les valeurs touchées ne sont pas remplacées', await steppers(b.page, '#dlg-add') === '5,3,3', await steppers(b.page, '#dlg-add'));
   await b.page.close();
 
-  // ───── Réglages ouverts avant la lecture : fermés ; après la lecture : 8, 2, 3
+  // ───── Réglages : pas de bouton avant la lecture ; après la lecture : 8, 2, 3
   const c = await pageRetenue(newPage, srv, opts);
-  // les textes arrivent par leur propre lecture : le joueur touche « Réglages » quand le bouton porte son nom
-  await c.page.waitForFunction(() => document.querySelector('[data-action="open-settings"] [data-t]').textContent.trim() !== '');
-  await clic(c.page, '[data-action="open-settings"]');
-  await c.page.waitForSelector('#dlg-settings[open]');
-  await settle(c.page);
-  const ferme = await c.page.evaluate(() => [...document.querySelectorAll('#dlg-settings .stepper button')].map((x) => x.disabled));
-  R.check('Réglages avant la lecture : les six boutons des pas à pas sont désactivés', ferme.length === 6 && ferme.every(Boolean), JSON.stringify(ferme));
-  R.check('Réglages avant la lecture : la phrase « Disponible une fois la partie chargée »', /Disponible une fois la partie chargée\./.test(await c.page.textContent('#set-quete-hint')), await c.page.textContent('#set-quete-hint'));
+  R.check('avant la lecture : pas encore de bouton « Réglages » (la colonne de la carte attend la partie)', await c.page.locator('[data-ow="reglages"]').count() === 0);
   c.liberer();
   await L.ready(c.page);
-  await c.page.evaluate(() => document.querySelector('#dlg-settings [data-close]').click());
-  await L.waitFor(async () => !(await isOpen(c.page, 'dlg-settings')), 3000);
-  await clic(c.page, '[data-action="open-settings"]');
+  await c.page.waitForSelector('[data-ow="reglages"]', { timeout: 8000 });
+  await clic(c.page, '[data-ow="reglages"]');
   await c.page.waitForSelector('#dlg-settings[open]');
   await settle(c.page);
   R.check('Réglages après la lecture : 8, 2, 3, boutons actifs', await steppers(c.page, '#dlg-settings') === '8,2,3'

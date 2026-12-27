@@ -67,7 +67,7 @@ L.runScenario('20. jour du recyclage', async ({ R, srv, newPage, shot }) => {
 
   // ───── une quête, puis le bilan rouvert à la main
   await L.openPanel(page); // le panneau part caché (lot G5)
-  await page.click('#fil-quest [data-action="complete"]');
+  await page.click('#quest-list > li:first-child button.quest-check');
   await L.waitFor(() => srv.ledger().some((e) => e.type === 'reward'), 5000);
   await page.waitForTimeout(800);
   await L.closeWelcome(page, 1200);
@@ -76,8 +76,8 @@ L.runScenario('20. jour du recyclage', async ({ R, srv, newPage, shot }) => {
   await page.waitForTimeout(1500);
   R.check('rechargement : le bilan ne se rouvre pas le même dimanche', !(await review(page)).open);
   await L.openPanel(page);
-  await page.click('[data-action="open-review"]');
-  R.check('le bouton « Bilan de la semaine » l’ouvre', await L.waitFor(async () => (await review(page)).open, 2000));
+  await page.click('.panel-head [data-action="open-review"]');
+  R.check('l’icône « Bilan de la semaine » de l’en-tête du panneau l’ouvre', await L.waitFor(async () => (await review(page)).open, 2000));
   r = await review(page);
   R.check('le bilan compte la quête : « 1 quête », heures, domaine', /Cette semaine.?: 1 quête, environ/.test(r.text) && /≈/.test(r.text), r.text.slice(0, 200));
   R.check('… et le jour travaillé', /1 jour travaillé sur 7/.test(r.text), r.text.slice(0, 200));

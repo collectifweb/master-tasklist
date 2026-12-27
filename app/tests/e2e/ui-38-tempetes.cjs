@@ -3,8 +3,8 @@
 //   Partie A (version d'essai, « Jour suivant » à travers l'annonce) :
 //   - quatre jours avant : l'île est sous la neige, ni alerte, ni front ;
 //   - l'annonce (J-3) : la rangée « Tempête dans 3 jours », « 0 sur 3 », « Rentrer du bois · 3 Matériaux » ; le front de
-//     givre paraît ; Fanal l'annonce une fois (et pas au rechargement), la phrase lue dit la barre et le prix ; la carte en
-//     liste le dit ;
+//     givre paraît ; Fanal l'annonce une fois (et pas au rechargement), la phrase lue dit la barre et le prix (la carte en
+//     liste, qui décrivait le front et la neige, est retirée depuis l'Orée simplifiée) ;
 //   - un double toucher sur « Rentrer du bois » ne paie qu'un cran ; seul un cran manqué s'achète : le cran du lendemain
 //     est verrouillé, un toucher ne dépense rien et la raison est dite ;
 //   - J-2 : le titre suit, le front s'approche, un second cran s'achète ; la veille : Fanal encourage (barre pas pleine),
@@ -14,7 +14,7 @@
 //     le disent.
 //   Partie B (le jour d'une tempête vue mais pas préparée) :
 //   - un bâtiment est sous la neige : registre, dégât, marque braise, nom sur la carte, rangée « … sous la neige » ; Fanal
-//     et la carte en liste le disent ;
+//     et le bandeau « Aujourd'hui » le disent ;
 //   - « Déneiger » de la rangée ouvre sa fiche : « Sous la neige », « Déneiger · 2 Énergie », la quête Terrain, la fonte ;
 //   - deux appareils : le second déneige au clavier (Fanal le salue), le premier, pas encore relu, aussi : payé une fois,
 //     le premier dit pourquoi ; sa rangée passe à « Bâtiment déneigé ».
@@ -112,22 +112,8 @@ const at = (day, h = 15) => new Date(`${day}T${String(h).padStart(2, '0')}:00:00
       } : null,
     };
   });
-  async function plan(page) {
-    await L.openPlan(page);
-    await page.waitForSelector('#dlg-plan[open]');
-    await page.waitForTimeout(400);
-    const p = await page.evaluate(() => {
-      const s = (x) => String(x || '').replace(/ /g, ' ').replace(/\s+/g, ' ').trim();
-      const ul = document.querySelector('#dlg-plan .ow-plan-summary');
-      return {
-        resume: ul.hidden ? [] : [...ul.querySelectorAll('li')].map((li) => s(li.textContent)),
-        bats: Object.fromEntries([...document.querySelectorAll('#dlg-plan [data-bat]')].map((b) => [b.dataset.bat, s(b.closest('.ow-plan-bat').querySelector('.ow-plan-bat-etat').textContent)])),
-      };
-    });
-    await page.keyboard.press('Escape');
-    await L.waitFor(() => page.evaluate(() => !document.querySelector('dialog[open]')), 3000);
-    return p;
-  }
+  /** Le bandeau « Aujourd'hui » (l'Orée simplifiée) : le premier fait du jour. */
+  const jour = (page) => page.evaluate(() => ({ kind: document.querySelector('.bandeau-today').dataset.kind, texte: document.getElementById('bandeau-today').textContent.replace(/ /g, ' ').replace(/\s+/g, ' ').trim() }));
   const jourSuivant = async (page, srv, k) => {
     await L.openPanel(page);
     await page.click('[data-action="jour-suivant"]');
@@ -136,7 +122,7 @@ const at = (day, h = 15) => new Date(`${day}T${String(h).padStart(2, '0')}:00:00
   };
   const fait = async (page, srv, day) => {
     await L.openPanel(page);
-    await page.click('#fil-quest [data-action="complete"]');
+    await page.click('#quest-list > li:first-child button.quest-check');
     return L.waitFor(() => srv.ledger().some((e) => e.type === 'reward' && e.day === day), 5000);
   };
   const dits = async (page) => (await L.said(page)).map((x) => sp(x.text));
@@ -170,8 +156,6 @@ const at = (day, h = 15) => new Date(`${day}T${String(h).padStart(2, '0')}:00:00
     R.check('annonce : Fanal la raconte (une variante de « tempete.annonce »)', !!motA, String(await bulle(page)));
     const dA = await dits(page);
     R.check('annonce : la phrase lue dit la barre et le prix', dA.some((x) => x.includes(`Fanal : ${motA}`) && x.includes('Tempête annoncée dans 3 jours. Chaque jour où tu termines une quête remplit un cran de la barre; il en faut 3. Un cran manqué s’achète : rentrer du bois coûte 3 Matériaux.')), JSON.stringify(dA));
-    const pA = await plan(page);
-    R.check('carte en liste : la tempête et la neige', pA.resume[0] === 'Tempête dans 3 jours : son front de glace approche du bord de l’Atelier.' && pA.resume[1] === 'L’île est sous la neige.', JSON.stringify(pA.resume));
     await shot(page, '38-annonce');
     await page.reload();
     await L.ready(page);
@@ -263,8 +247,8 @@ const at = (day, h = 15) => new Date(`${day}T${String(h).padStart(2, '0')}:00:00
       R.check('carte : la marque braise (pelle) sur le bâtiment, son nom le dit', await marque(pb, CIBLE) && /sous la neige, fond dans 3 jours/.test(sp(await nomCarte(pb, CIBLE))), await nomCarte(pb, CIBLE));
       const motN = await L.waitFor(async () => { const m = sp(await bulle(pb)); return variantes('tempete.neige').includes(m) ? m : null; }, 12000);
       R.check('tempête : Fanal la raconte (une variante de « tempete.neige »)', !!motN, String(await bulle(pb)));
-      const pB = await plan(pb);
-      R.check('carte en liste : la tempête, la neige, et l’état du bâtiment', pB.resume[0] === 'Tempête aujourd’hui : son front de glace touche le bord de l’Atelier.' && pB.resume[1] === 'L’île est sous la neige.' && /^sous la neige, fond dans 3 jours/i.test(pB.bats[CIBLE] || ''), JSON.stringify(pB));
+      const jB = await jour(pb);
+      R.check(`bandeau « Aujourd’hui » : « ${NOM} sous la neige »`, jB.kind === 'degat' && jB.texte === `${NOM} sous la neige`, JSON.stringify(jB));
       await shot(pb, '38-neige');
 
       // la rangée ouvre la fiche

@@ -16,7 +16,7 @@ const AUDIT = () => {
   // une boîte fermée (dialog non ouvert) est déjà display:none
   for (const el of document.querySelectorAll('button, a[href], summary, select, input:not([type=hidden]):not([type=radio]):not([type=checkbox]), textarea, label.seg-option, label.sector-option, label.check-row, .step label')) {
     if (!vis(el)) continue;
-    // objets de la carte (sprites cliquables du monde) : leur équivalent à cible de 44 px est la Carte en liste ; mesurés à part
+    // objets de la carte (sprites cliquables du monde) : mesurés à part (scénarios 50 et 58, « à portée »)
     if (el.closest('.ow-ent')) continue;
     const r = el.getBoundingClientRect();
     const name = (el.getAttribute('aria-label') || el.textContent || el.id || el.tagName).trim().replace(/\s+/g, ' ').slice(0, 40);
@@ -70,22 +70,17 @@ L.runScenario('9. qualité : défilement, cibles, mouvement réduit, clavier', a
   await shot(page, '09-ajout-reglages');
   await page.keyboard.press('Escape'); await page.waitForTimeout(500);
 
-  // écrans de jeu : carte en liste, bilan de la semaine, prénom
-  await L.openPlan(page);
-  await page.waitForSelector('#dlg-plan[open]'); await page.waitForTimeout(400);
-  await audit('carte en liste');
-  await shot(page, '09-carte-en-liste');
-  await page.keyboard.press('Escape'); await page.waitForTimeout(500);
-  await L.openPanel(page); // la carte en liste s'ouvre panneau caché (colonne de la carte) ; le bilan est dans le panneau
-  await page.click('[data-action="open-review"]');
+  // écrans de jeu : bilan de la semaine (icône de l'en-tête du panneau), prénom (Réglages, colonne de la carte)
+  await L.openPanel(page);
+  await page.click('.panel-head [data-action="open-review"]');
   await page.waitForSelector('#dlg-review[open]'); await page.waitForTimeout(500);
   await audit('bilan de la semaine');
   await page.keyboard.press('Escape'); await page.waitForTimeout(500);
-  await page.click('[data-action="open-settings"]');
-  await page.waitForSelector('#dlg-settings[open]'); await page.waitForTimeout(500);
+  await L.openSettings(page); await page.waitForTimeout(500);
   await audit('prénom (réglages)');
   await shot(page, '09-prenom');
   await page.keyboard.press('Escape'); await page.waitForTimeout(500);
+  await L.openPanel(page); // en compact, les Réglages ont replié le panneau
 
   // indicateur hors ligne et message
   await page.context().setOffline(true);

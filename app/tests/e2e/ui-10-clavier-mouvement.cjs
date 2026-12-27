@@ -1,4 +1,5 @@
-// 9 (suite). Navigation au clavier jusqu'à « Fait » (par « Quêtes », le panneau part caché) ; mouvement réduit respecté ; 40 quêtes dont 10 en retard, sans rouge.
+// 9 (suite). Navigation au clavier jusqu'à la coche « Fait » d'une quête (par « Quêtes », le panneau part caché) ; mouvement
+//    réduit respecté ; 40 quêtes dont 10 en retard, sans rouge.
 const L = require('./lib.cjs');
 const today = new Date().toISOString().slice(0, 10);
 const day = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
@@ -14,7 +15,8 @@ L.runScenario('9 (suite). clavier, mouvement réduit, 40 quêtes dont 10 en reta
   const { page } = await newPage();
   await page.goto(srv.url);
   await L.ready(page);
-  // le panneau part caché (lot G5) : Tab mène à « Quêtes » sur la carte ; Entrée ouvre le panneau, focus sur « Fait »
+  // le panneau part caché (lot G5) : Tab mène à « Quêtes » sur la carte ; Entrée ouvre le panneau, focus sur la première
+  // quête de la liste ; Maj+Tab passe à sa coche (l'Orée simplifiée : plus de « Fait » du Fil du jour)
   let n = 0, onQuetes = false;
   for (; n < 20 && !onQuetes; n++) {
     await page.keyboard.press('Tab');
@@ -23,32 +25,23 @@ L.runScenario('9 (suite). clavier, mouvement réduit, 40 quêtes dont 10 en reta
   R.check('Tab atteint « Quêtes » sur la carte', onQuetes, `${n} touches`);
   await page.keyboard.press('Enter');
   await page.waitForTimeout(500);
-  R.check('Entrée sur « Quêtes » ouvre le panneau, focus sur « Fait » du Fil du jour', await page.getAttribute('#app', 'data-panel') === 'open'
-    && await page.evaluate(() => document.activeElement.matches('#fil-quest [data-action="complete"]')), await page.evaluate(() => document.activeElement.outerHTML.slice(0, 80)));
+  R.check('Entrée sur « Quêtes » ouvre le panneau, focus sur la première quête de la liste', await page.getAttribute('#app', 'data-panel') === 'open'
+    && await page.evaluate(() => document.activeElement.matches('#quest-list > li:first-child .quest-main')), await page.evaluate(() => document.activeElement.outerHTML.slice(0, 80)));
+  await page.keyboard.press('Shift+Tab');
+  R.check('Maj+Tab passe à sa coche « Fait »', await page.evaluate(() => document.activeElement.matches('#quest-list > li:first-child button.quest-check')),
+    await page.evaluate(() => document.activeElement.outerHTML.slice(0, 80)));
   R.check('le focus est visible (anneau)', await page.evaluate(() => { const cs = getComputedStyle(document.activeElement); return cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) >= 2; }));
   const e0 = await L.resValue(page, 'energie');
-  const title = (await page.textContent('#fil-quest .fil-title')).trim();
+  const id0 = await page.getAttribute('#quest-list > li:first-child', 'data-task-id');
   await page.keyboard.press('Enter');
   await page.waitForTimeout(800);
-  R.check('Entrée sur « Fait » termine la quête', (await L.resValue(page, 'energie')) > e0 && (await page.textContent('#fil-quest .fil-title')).trim() !== title);
-  // en compact, le « Fait » du Fil cache le panneau (le fil de lumière se joue sur la carte), focus sur « Quêtes » ;
-  // Entrée le rouvre sur « Fait » de la quête suivante
-  if (!(size[0] >= 1000 || (size[0] >= 700 && size[0] > size[1]))) {
-    R.check('en compact, « Fait » cache le panneau et met le focus sur « Quêtes »', await page.getAttribute('#app', 'data-panel') === 'cache'
-      && await page.evaluate(() => document.activeElement.matches('[data-ow="quetes"]')), await page.evaluate(() => document.activeElement.outerHTML.slice(0, 80)));
-    await page.keyboard.press('Enter');
-    await page.waitForTimeout(500);
-    R.check('Entrée sur « Quêtes » rouvre le panneau, focus sur « Fait » de la quête suivante', await page.getAttribute('#app', 'data-panel') === 'open'
-      && await page.evaluate(() => document.activeElement.matches('#fil-quest [data-action="complete"]')), await page.evaluate(() => document.activeElement.outerHTML.slice(0, 80)));
-  }
-  // ouverture du panneau et de l'ajout au clavier
-  await page.keyboard.press('Shift+Tab');
-  await page.keyboard.press('Shift+Tab');
-  await page.keyboard.press('Shift+Tab');
+  R.check('Entrée sur la coche termine la quête', (await L.resValue(page, 'energie')) > e0 && await page.locator(`#quest-list > li[data-task-id="${id0}"]`).count() === 0);
+  R.check('la coche laisse le panneau ouvert, à toutes les largeurs', await page.getAttribute('#app', 'data-panel') === 'open');
+  // ouverture du panneau et de l'ajout au clavier : de la recherche, Maj+Tab remonte à l'en-tête du panneau
+  await page.focus('#search');
   await page.keyboard.press('Shift+Tab');
   const reach = await page.evaluate(() => document.activeElement.getAttribute('data-action') || document.activeElement.className);
-  // en large, le panneau n'a que « + » : Maj+Tab remonte jusqu'au haut de l'écran (bandeau d'objectifs, dont la case du rang, ressources)
-  R.check('Maj+Tab remonte vers les boutons de l’en-tête du panneau', /toggle-panel|add|panel-toggle|btn|res-help|bandeau-go|bandeau-toggle|rang-go/.test(reach), reach);
+  R.check('Maj+Tab remonte vers les boutons de l’en-tête du panneau', /toggle-panel|add|open-review/.test(reach), reach);
   if (size[0] < 700) {
     await page.focus('.panel-toggle');
     await page.keyboard.press('Enter');
@@ -75,7 +68,7 @@ L.runScenario('9 (suite). clavier, mouvement réduit, 40 quêtes dont 10 en reta
   const m = await pr.evaluate(() => { const cs = getComputedStyle(document.documentElement); return [cs.getPropertyValue('--motion').trim(), cs.getPropertyValue('--t-medium').trim(), cs.getPropertyValue('--ambient').trim()]; });
   R.check('mouvement réduit : --motion 0, durées de 150 ms, boucles à l’arrêt', m[0] === '0' && m[1] === '150ms' && m[2] === 'paused', m.join(' '));
   R.check('mouvement réduit : le panneau ne glisse plus (fondu seulement)', /opacity/.test(await pr.evaluate(() => getComputedStyle(document.querySelector('.panel')).transitionProperty)) && !/transform/.test(await pr.evaluate(() => getComputedStyle(document.querySelector('.panel')).transitionProperty)));
-  await pr.click('#fil-quest [data-action="complete"]');
+  await pr.click('#quest-list > li:first-child button.quest-check');
   await pr.waitForTimeout(250);
   const moving = await pr.evaluate(() => document.getAnimations().filter((a) => {
     if (a.playState !== 'running') return false; // les boucles du décor sont en pause en mouvement réduit
@@ -83,7 +76,6 @@ L.runScenario('9 (suite). clavier, mouvement réduit, 40 quêtes dont 10 en reta
     return k.some((f) => f.transform && f.transform !== 'none' && !/^(translate[XY]?\((calc\(0 ?\* ?-?[\d.]+px\)|-?0(px)?)\)|translate\(0(px)?, ?0(px)?\)|matrix\(1, 0, 0, 1, 0, 0\)|scale\(1\))$/.test(String(f.transform).trim()));
   }).map((a) => a.animationName || a.constructor.name));
   R.check('mouvement réduit : aucune animation de déplacement ou d’échelle après « Fait »', moving.length === 0, moving.join(','));
-  await L.openPanel(pr); // en compact, le « Fait » du Fil cache le panneau
   await pr.click('.panel-head [data-action="add"]').catch(() => {});
   await pr.waitForSelector('#dlg-add[open]');
   await pr.keyboard.press('Escape');
@@ -104,7 +96,7 @@ L.runScenario('9 (suite). clavier, mouvement réduit, 40 quêtes dont 10 en reta
   const red = await pm.evaluate(() => {
     // couleur « rouge » = canal rouge dominant et saturé, hors braise (réservée aux menaces et aux erreurs de casse)
     const out = [];
-    for (const el of document.querySelectorAll('#quest-list *, #fil-quest *, .alts *')) {
+    for (const el of document.querySelectorAll('#quest-list *')) {
       const cs = getComputedStyle(el);
       for (const prop of ['color', 'backgroundColor', 'borderTopColor']) {
         const m = (cs[prop] || '').match(/rgba?\((\d+), (\d+), (\d+)/);
@@ -115,7 +107,7 @@ L.runScenario('9 (suite). clavier, mouvement réduit, 40 quêtes dont 10 en reta
     }
     return out;
   });
-  R.check('aucun rouge dans la liste ni le Fil du jour', red.length === 0, red.slice(0, 3).join(' ; '));
+  R.check('aucun rouge dans la liste', red.length === 0, red.slice(0, 3).join(' ; '));
   const lateTxt = await pm.locator('#quest-list .meta-item--late').first().textContent();
   R.check('le retard se dit sans reproche (« Attend depuis… »)', /Attend depuis/.test(lateTxt), lateTxt);
   await shot(pm, '10-quarante');

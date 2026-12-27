@@ -50,5 +50,6 @@ L.runScenario('14. Tout est enregistré, à demain : fin de visite', async ({ R,
   await page.click('#dlg-veille footer [data-close]');
   R.check('fermée, elle laisse le monde allumer ses lanternes', await L.waitFor(() => page.evaluate(() => document.querySelector('.ow').dataset.veille === '1'), 8000));
   await page.screenshot({ path: `${L.SHOTS}/14-lanternes-${size[0]}.png` });
-  R.check('le Fil du jour affiche son état vide', await L.waitFor(() => page.evaluate(() => !document.getElementById('fil-empty').hidden), 3000));
+  R.check('la liste des quêtes affiche son état vide', await L.waitFor(() => page.evaluate(() => !document.getElementById('list-empty').hidden
+    && document.getElementById('quest-list').hidden), 3000));
 }, { tasks: TASKS });

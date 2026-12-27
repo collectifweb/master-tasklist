@@ -13,13 +13,13 @@ L.runScenario('5. tâche ajoutée par l’agent', async ({ R, srv, newPage, shot
   const dt = Date.now() - t0;
   R.check('apparaît dans la liste sans recharger', !!seen, dt + ' ms');
   R.check('en 30 s au plus (+1 s de marge de mesure)', dt <= 31000, dt + ' ms');
-  const title = (await page.textContent('#fil-quest .fil-title')).trim();
-  R.check('devient la quête n° 1 du Fil du jour (priorité 10, courte)', title === 'Appeler le plombier', title);
+  const title = (await page.textContent('#quest-list > li:first-child .quest-title')).trim();
+  R.check('devient la première quête de la liste (priorité 10, courte)', title === 'Appeler le plombier', title);
   await shot(page, '05-agent');
   // modifier la tâche côté fichier : la page suit aussi
   const t2 = srv.readTasks();
   t2.find((x) => x.id === 'agent-001').task = 'Appeler le plombier (rappel)';
   srv.writeTasks(t2);
-  const ok = await L.waitFor(async () => (await page.textContent('#fil-quest .fil-title')).includes('(rappel)'), 36000, 500);
+  const ok = await L.waitFor(async () => (await page.textContent('#quest-list > li[data-task-id="agent-001"] .quest-title')).includes('(rappel)'), 36000, 500);
   R.check('un changement de titre fait hors de l’app est repris aussi', !!ok);
 });

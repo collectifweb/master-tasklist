@@ -156,10 +156,10 @@ const jourSuivant = async (page, srv, k) => {
 
     // ───── la 5e quête de la semaine : la semaine tenue
     await L.openPanel(page);
-    const id = await page.getAttribute('#fil-quest', 'data-task-id');
+    const id = await page.getAttribute('#quest-list > li:first-child', 'data-task-id');
     const g0 = srv.game();
     await L.said(page, true);
-    await page.click('#fil-quest [data-action="complete"]');
+    await page.click('#quest-list > li:first-child button.quest-check');
     R.check('vendredi : la clé semaine:{lundi} arrive au registre, 12 Matériaux', await L.waitFor(() => srv.ledger().some((e) => e.key === `semaine:${LUNDI}` && e.materials === 12 && e.type === 'semaine'), 5000), JSON.stringify(srv.ledger().filter((e) => e.type === 'semaine')));
     const quete = await L.waitFor(() => srv.ledger().find((e) => e.key === `reward:${id}:1`), 3000);
     const gain = Math.round((quete.materials + 12) * 10) / 10;
@@ -201,8 +201,8 @@ const jourSuivant = async (page, srv, k) => {
     await page.waitForTimeout(1200);
     await L.openPanel(page);
     await L.said(page, true);
-    const id2 = await page.getAttribute('#fil-quest', 'data-task-id');
-    await page.click('#fil-quest [data-action="complete"]');
+    const id2 = await page.getAttribute('#quest-list > li:first-child', 'data-task-id');
+    await page.click('#quest-list > li:first-child button.quest-check');
     await L.waitFor(() => srv.ledger().some((e) => e.key === `reward:${id2}:1`), 5000);
     await page.waitForTimeout(900);
     const lane2 = await page.evaluate(() => document.getElementById('announce').textContent.replace(/ /g, ' '));
@@ -271,7 +271,7 @@ const jourSuivant = async (page, srv, k) => {
         await L.closeWelcome(pp, 1500);
         await L.waitFor(() => srvP.ledger().some((e) => e.bonus === 'ouverture' && e.day === ymdOf(FRIDAY)), 4000);
         await L.openPanel(pp);
-        await pp.click('#fil-quest [data-action="complete"]');
+        await pp.click('#quest-list > li:first-child button.quest-check');
         const arrive = await L.waitFor(() => srvP.ledger().some((e) => e.type === 'semaine') && (!avecPermis || srvP.ledger().some((e) => e.type === 'permis')), 5000);
         await pp.waitForTimeout(450);
         const m = await pp.evaluate(() => {
@@ -356,7 +356,7 @@ const jourSuivant = async (page, srv, k) => {
       for (let k = 1; k <= 5; k++) {
         await jourSuivant(pb, srvB, k);
         await L.openPanel(pb);
-        await pb.click('#fil-quest [data-action="complete"]');
+        await pb.click('#quest-list > li:first-child button.quest-check');
         const paid = await L.waitFor(() => srvB.ledger().some((e) => e.type === 'reward' && e.day === ymdJ(k)), 5000);
         if (!paid) { R.check(`jour ${k} : une quête payée`, false, JSON.stringify(srvB.ledger().map((e) => [e.type, e.day]))); break; }
         await pb.waitForTimeout(400);

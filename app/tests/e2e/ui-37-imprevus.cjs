@@ -1,7 +1,9 @@
 // 37. Les imprévus (lot I), à l'écran.
 //   Partie A (un mercredi de septembre, version d'essai, dégâts posés d'avance) :
 //   - carte : marque braise sur l'éolienne et deux parcelles, aucune sur la troisième ; caisse de poissons, pile de bois et
-//     orignal du jour visibles, pas d'aurore ; la carte en liste dit les trois et l'état de chaque bâtiment touché ;
+//     orignal du jour visibles, pas d'aurore ; le nom de chaque bâtiment touché le dit, sur la carte ; le bandeau
+//     « Aujourd'hui » dit la panne de l'éolienne, l'ours dessous, et mène à la fiche de l'éolienne (l'Orée simplifiée :
+//     plus de carte en liste) ;
 //   - éolienne sans Matériaux : « Réparer · 4 Matériaux » verrouillé, la raison écrite ; un toucher ne dépense rien et la
 //     raison est lue ; boutons de 44 px, rien ne déborde de la fiche ;
 //   - parcelle mûre et ours : un double toucher dont le second tombe sur « Récolter » (ouvert) ne fait que chasser l'ours ;
@@ -10,10 +12,11 @@
 //   - une quête Maison payée répare l'éolienne, gratuitement, et la phrase lue le dit ; l'éolienne tourne alors au passage
 //     du temps qui suit ; « Remballer » cette quête rouvre la panne (la phrase lue le dit, la marque revient) et reprend le
 //     gain de la quête, pas l'Énergie de l'éolienne (lot J : Remballer ne reprend rien aux bâtiments) ;
-//   - « Jour suivant » : le gel se règle seul, sans rien écrire ; marque, bloc de la fiche et objets du jour s'en vont.
+//   - « Jour suivant » : le gel se règle seul, sans rien écrire ; marque, bloc de la fiche et objets du jour s'en vont ;
+//     « Aujourd'hui » ne dit plus que la panne rouverte.
 //   Partie B (semaine tirée par le calendrier : une aurore, puis une panne ; version d'essai) :
 //   - la veille, rien ; « Jour suivant » : l'aurore paraît, payée une fois au registre, racontée par Fanal une fois par
-//     appareil (pas au rechargement), lue, dite par la carte en liste ; elle ondule, sauf en mouvement réduit ;
+//     appareil (pas au rechargement), lue, dite par le bandeau « Aujourd'hui » ; elle ondule, sauf en mouvement réduit ;
 //   - jusqu'au jour de la panne : marque sur l'éolienne, son nom le dit, Fanal et la phrase lue aussi (prix, jours) ;
 //   - deux appareils : le second répare au clavier (le focus reste sur la ligne cochée), le premier, pas encore relu,
 //     répare aussi : le serveur refuse, l'appareil se remet à jour et dit pourquoi ; payé une fois.
@@ -134,23 +137,21 @@ const at = (day, h = 14) => new Date(`${day}T${String(h).padStart(2, '0')}:00:00
       await page.waitForTimeout(450);
     }
   }
-  async function plan(page) {
-    await L.openPlan(page);
-    await page.waitForSelector('#dlg-plan[open]');
-    await page.waitForTimeout(400);
-    return page.evaluate(() => {
-      const s = (x) => String(x || '').replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim();
-      const ul = document.querySelector('#dlg-plan .ow-plan-summary');
-      return {
-        resume: ul.hidden ? [] : [...ul.querySelectorAll('li')].map((li) => s(li.textContent)),
-        bats: Object.fromEntries([...document.querySelectorAll('#dlg-plan [data-bat]')].map((b) => [b.dataset.bat, s(b.closest('.ow-plan-bat').querySelector('.ow-plan-bat-etat').textContent)])),
-      };
-    });
-  }
+  /** Le bandeau « Aujourd'hui » : ce qui se passe au village (l'Orée simplifiée), le premier fait et le deuxième dessous. */
+  const jour = (page) => page.evaluate(() => {
+    const s = (x) => String(x || '').replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim();
+    const r = document.querySelector('.bandeau-raison');
+    return { kind: document.querySelector('.bandeau-today').dataset.kind, texte: s(document.getElementById('bandeau-today').textContent), second: r.hidden ? null : s(r.textContent) };
+  });
+  /** Ouvre la fiche d'un bâtiment depuis la carte, au clavier (en vue d'ensemble, les objets ne prennent pas le toucher). */
   async function ouvrir(page, id) {
-    if (!await page.evaluate(() => document.getElementById('dlg-plan').open)) await plan(page);
-    await page.click(`#dlg-plan [data-bat="${id}"]`);
-    const f = await L.waitFor(async () => { const x = await fiche(page); return x.open && x.id === id ? x : null; }, 4000);
+    // pendant un moment de la carte (les lanternes de fin de visite…), Entrée le passe au lieu d'ouvrir : on recommence
+    let f = null;
+    for (let k = 0; k < 3 && !f; k++) {
+      await page.focus(`.ow-ent[data-id="${id}"]`);
+      await page.keyboard.press('Enter');
+      f = await L.waitFor(async () => { const x = await fiche(page); return x.open && x.id === id ? x : null; }, 1500);
+    }
     await page.waitForTimeout(700); // un toucher juste après l'ouverture serait le second de celui qui l'a ouverte
     return f;
   }
@@ -158,10 +159,6 @@ const at = (day, h = 14) => new Date(`${day}T${String(h).padStart(2, '0')}:00:00
     if (await page.evaluate(() => document.getElementById('dlg-batiment').open)) {
       await page.evaluate(() => document.querySelector('#dlg-batiment [data-close]').click());
       await L.waitFor(() => page.evaluate(() => !document.getElementById('dlg-batiment').open), 2000);
-    }
-    if (await page.evaluate(() => document.getElementById('dlg-plan').open)) {
-      await page.keyboard.press('Escape');
-      await L.waitFor(() => page.evaluate(() => !document.querySelector('dialog[open]')), 3000);
     }
   }
   const centre = (page, sel) => page.evaluate((sel) => { const r = document.querySelector(sel).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, sel);
@@ -196,15 +193,18 @@ const at = (day, h = 14) => new Date(`${day}T${String(h).padStart(2, '0')}:00:00
       const nomE = sp(await nomCarte(page, 'eolienne-1'));
       R.check('carte : le nom de l’éolienne dit « en panne, repart seule dans 2 jours »', /en panne, repart seule dans 2 jours/.test(nomE), nomE);
       await shot(page, '37-degats');
-      const p0 = await plan(page);
-      R.check('carte en liste : la caisse de poissons, la pile de bois et l’orignal, pas d’aurore',
-        JSON.stringify(p0.resume) === JSON.stringify(['Une caisse de poissons attend au bout de la route du quai.', 'Une pile de bois trouvée en forêt attend près du grenier.', 'Un orignal traverse la route des Champs.']), JSON.stringify(p0.resume));
-      R.check('carte en liste : l’état de chaque bâtiment touché, et rien sur la parcelle saine',
-        p0.bats['eolienne-1'] === 'En panne, repart seule dans 2 jours' && /^Un ours rôde, il repart dans 3 jours/.test(p0.bats['parcelle-1'])
-        && /^Gelée, dégèle demain/.test(p0.bats['parcelle-2']) && !/rôde|gelée|panne/i.test(p0.bats['parcelle-3']), JSON.stringify(p0.bats));
+      const noms = Object.fromEntries(await Promise.all(['parcelle-1', 'parcelle-2', 'parcelle-3'].map(async (id) => [id, sp(await nomCarte(page, id))])));
+      R.check('carte : le nom de chaque parcelle touchée le dit, et rien sur la parcelle saine',
+        /un ours rôde, il repart dans 3 jours/i.test(noms['parcelle-1']) && /gelée, dégèle demain/i.test(noms['parcelle-2']) && !/rôde|gelée|panne/i.test(noms['parcelle-3']), JSON.stringify(noms));
+      const j0 = await jour(page);
+      R.check('bandeau « Aujourd’hui » : « Éolienne en panne », « Un ours au potager » dessous', j0.kind === 'degat' && j0.texte === 'Éolienne en panne' && j0.second === 'Un ours au potager', JSON.stringify(j0));
 
-      // éolienne, sans Matériaux : verrouillé
-      let f = await ouvrir(page, 'eolienne-1');
+      // éolienne, sans Matériaux : verrouillé ; « Aujourd'hui » mène à sa fiche
+      await page.click('.bandeau-today');
+      let f = await L.waitFor(async () => { const x = await fiche(page); return x.open && x.id === 'eolienne-1' ? x : null; }, 4000);
+      R.check('« Aujourd’hui » ouvre la fiche de l’éolienne', !!f, JSON.stringify(await fiche(page)));
+      await page.waitForTimeout(700); // un toucher juste après l'ouverture serait le second de celui qui l'a ouverte
+      f = await fiche(page);
       R.check('éolienne : « Maintenant » dit l’arrêt, le bloc dit la panne et ses deux autres voies',
         f.now === 'À l’arrêt pour l’instant : une pale est cassée.' && f.degat?.vu && f.degat.titre === 'Panne d’éolienne'
         && JSON.stringify(f.degat.voies) === JSON.stringify(['Ou termine une quête Maison : elle règle ça, gratuitement.', 'Sinon, ça se règle tout seul dans 2 jours.']), JSON.stringify(f));
@@ -273,11 +273,17 @@ const at = (day, h = 14) => new Date(`${day}T${String(h).padStart(2, '0')}:00:00
       await L.openPanel(page);
       await L.said(page, true);
       const gQ = srvA.game();
-      await page.click('#fil-quest [data-action="complete"]');
+      await page.click('#quest-list > li[data-task-id="a1"] button.quest-check');
       const dQ = await L.waitFor(() => degat(srvA, `panne:${addDays(DA, -1)}`)?.fin ? degat(srvA, `panne:${addDays(DA, -1)}`) : null, 5000);
       R.check('quête Maison : l’éolienne est réparée par la quête, sans rien payer', dQ && dQ.par === 'quete' && srvA.game().resources.materials >= gQ.resources.materials, `${JSON.stringify(dQ)} ${res(gQ)} → ${res(srvA.game())}`);
       const dq = await L.waitFor(async () => { const d = await dits(page); return d.some((x) => /La quête répare aussi l’éolienne\./.test(x)) ? d : null; }, 3000) || await dits(page);
       R.check('quête Maison : la phrase lue le dit, sans « n’a pas tourné »', dq.some((x) => /La quête répare aussi l’éolienne\./.test(x)) && !dq.some((x) => /n’a pas tourné/.test(x)), JSON.stringify(dq));
+      // c'était la dernière quête à faire : la fin de visite (« Rien ne presse ») s'ouvre 600 ms après le moment de la
+      // carte (le fil de lumière, la réparation) ; on l'attend, puis on la ferme
+      if (await L.waitFor(() => page.evaluate(() => document.getElementById('dlg-veille').open), 10000)) {
+        await page.click('#dlg-veille footer [data-close]');
+        await L.waitFor(() => page.evaluate(() => !document.querySelector('dialog[open]')), 2000);
+      }
       await carte(page);
       f = await ouvrir(page, 'eolienne-1');
       R.check('éolienne : « Réglé aujourd’hui par une quête Maison. »', f.degat?.etat === 'fait' && f.degat.fait === 'Réglé aujourd’hui par une quête Maison.', JSON.stringify(f.degat));
@@ -314,9 +320,9 @@ const at = (day, h = 14) => new Date(`${day}T${String(h).padStart(2, '0')}:00:00
       f = await ouvrir(page, 'parcelle-2');
       R.check('lendemain : la fiche de la parcelle-2 n’a plus de bloc de dégât', f.open && !f.degat, JSON.stringify(f));
       await fermer(page);
-      const p1 = await plan(page);
-      R.check('lendemain : la carte en liste ne dit plus rien d’imprévu', p1.resume.length === 0 && !/gel/i.test(p1.bats['parcelle-2']), JSON.stringify(p1));
-      await fermer(page);
+      const j1 = await jour(page);
+      const nomP2 = sp(await nomCarte(page, 'parcelle-2'));
+      R.check('lendemain : « Aujourd’hui » ne dit plus que la panne, et le nom de la parcelle-2 ne parle plus de gel', j1.kind === 'degat' && j1.texte === 'Éolienne en panne' && !j1.second && !/gel/i.test(nomP2), JSON.stringify({ j1, nomP2 }));
       await page.close();
     } finally {
       srvA.stop();
@@ -345,9 +351,8 @@ const at = (day, h = 14) => new Date(`${day}T${String(h).padStart(2, '0')}:00:00
     await carte(page);
     R.check('aurore : en vue sur la carte', (await vus(page, ['.ow-aurore'], tag < 700))['.ow-aurore']);
     await shot(page, '37-aurore');
-    const pA = await plan(page);
-    R.check('carte en liste : « Une aurore boréale passe au-dessus de l’île aujourd’hui. »', JSON.stringify(pA.resume) === JSON.stringify(['Une aurore boréale passe au-dessus de l’île aujourd’hui.']), JSON.stringify(pA.resume));
-    await fermer(page);
+    const jA = await jour(page);
+    R.check('bandeau « Aujourd’hui » : « Une aurore boréale »', jA.kind === 'imprevu' && jA.texte === 'Une aurore boréale', JSON.stringify(jA));
     await page.reload();
     await L.ready(page);
     await L.closeWelcome(page, 1500);

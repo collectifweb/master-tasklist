@@ -55,10 +55,9 @@ L.runScenario('28. jour suivant', async ({ R, srv, newPage, shot, core }) => {
   await shot(page, '28-essai');
 
   // une quête le samedi ; l'historique est encore vide
-  await page.click('#fil-quest [data-action="complete"]');
+  await page.click('#quest-list > li:first-child button.quest-check');
   R.check('samedi : la quête est payée au registre', await L.waitFor(() => srv.ledger().some((e) => e.type === 'reward' && e.day === ymd(0)), 5000));
-  await L.openPanel(page); // en compact, le « Fait » du Fil cache le panneau
-  await page.click('[data-action="open-review"]');
+  await page.click('.panel-head [data-action="open-review"]');
   R.check('le bilan s’ouvre', await L.waitFor(() => reviewOpen(page), 3000));
   R.check('historique vide : la phrase qui l’explique', /Semaines passées/.test(await page.textContent('#dlg-review')) && /Chaque semaine finie/.test(await page.textContent('#dlg-review')));
   await page.click('#dlg-review .sheet-foot [data-close]');
@@ -84,7 +83,7 @@ L.runScenario('28. jour suivant', async ({ R, srv, newPage, shot, core }) => {
   R.check('fin de semaine franchie : le bilan est figé dans la partie', await L.waitFor(() => (srv.game()?.bilans || []).some((b) => b.semaine.start === start && b.quetes === 1), 5000), JSON.stringify((srv.game()?.bilans || []).map((b) => [b.semaine.start, b.quetes])));
   await L.closeWelcome(page, 3500);
   await L.openPanel(page);
-  await page.click('[data-action="open-review"]');
+  await page.click('.panel-head [data-action="open-review"]');
   R.check('le bilan se rouvre', await L.waitFor(() => reviewOpen(page), 3000));
   const rows = await page.evaluate(() => [...document.querySelectorAll('#dlg-review .review-weeks .why-line')].map((r) => r.textContent.replace(/\s+/g, ' ').trim()));
   const debut = await page.evaluate((d) => new Intl.DateTimeFormat('fr-CA', { day: 'numeric', month: 'short', timeZone: 'America/Montreal' }).format(new Date(d + 'T12:00:00Z')), start);

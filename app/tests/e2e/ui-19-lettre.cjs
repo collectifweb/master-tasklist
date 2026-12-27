@@ -1,4 +1,4 @@
-// 19. Lettre du matin : une par jour à la première ouverture, quête n° 1 nommée, prénom facultatif (réglage gardé
+// 19. Lettre du matin : une par jour à la première ouverture, quête n° 1 (en tête de la liste) nommée, prénom facultatif (réglage gardé
 // sur l'appareil), lettre correcte sans prénom, nouvelle lettre le lendemain. Le P.-S. de Fanal (lot J) : absent sans
 // bâtiment qui produit ; avec l'éolienne, la scierie et le poulailler, il dit ce que la visite du jour a produit, sous la
 // signature, lu par les lecteurs d'écran.
@@ -17,7 +17,7 @@ L.runScenario('19. lettre du matin', async ({ R, srv, newPage, core, shot }) => 
   await L.ready(page);
   R.check('la lettre s’ouvre à la première ouverture du jour', await L.waitFor(async () => (await letter(page)).open, 6000));
   let l = await letter(page);
-  const quest = (await page.textContent('#fil-quest .fil-title')).trim();
+  const quest = (await page.textContent('#quest-list > li:first-child .quest-title')).trim();
   R.check('« Une lettre de Fanal », signée Fanal', l.title === 'Une lettre de Fanal' && /Fanal$/.test(l.text), l.title);
   R.check('la lettre nomme la quête n° 1', l.text.includes(quest), `${quest} / ${l.text.slice(0, 160)}`);
   R.check('aucun bâtiment qui produit : pas de P.-S.', !l.ps, l.text.slice(-160));

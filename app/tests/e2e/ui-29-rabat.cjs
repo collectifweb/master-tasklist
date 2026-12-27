@@ -123,8 +123,8 @@ L.runScenario('29. Rabat : anti-rechargement, doigt, trois états, messages', as
   R.check('panneau caché : la colonne descend au bas de l’écran (12 px)', hidden.colBottom >= 10 && hidden.colBottom <= 14, JSON.stringify(hidden));
   const fanal3 = await center(page, '.ow-ent[data-id="fanal"]');
   R.check('panneau caché : la carte se recentre sur l’espace gagné', Math.hypot(fanal3[0] - fanal2[0], fanal3[1] - fanal2[1]) > 20, JSON.stringify([fanal2, fanal3]));
-  const reach = await page.evaluate(() => { const b = document.querySelector('#fil-quest [data-action="complete"]'); b.focus(); return document.activeElement === b; });
-  R.check('panneau caché : « Fait » n’est plus atteignable (inert)', !reach);
+  const reach = await page.evaluate(() => { const b = document.querySelector('#quest-list > li:first-child button.quest-check'); b.focus(); return document.activeElement === b; });
+  R.check('panneau caché : la coche « Fait » de la liste n’est plus atteignable (inert)', !reach);
   await shot(page, '29-cache');
   await tap('[data-ow="quetes"]');
   s = await state(page);

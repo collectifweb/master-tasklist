@@ -6,8 +6,9 @@
 //   œufs ramassés ; une quête faite puis remballée ne fait rien produire et ne reprend rien aux bâtiments.
 //   Partie B (l'hiver, tour bâtie, TOUR_ANNONCE jours avant une tempête) : la rangée d'alerte paraît 6 jours d'avance ; la
 //   fiche de la tour dit la tempête annoncée.
-//   Partie C (16 mars, cabane bâtie) : la cabane fume, la carte en liste dit le temps des sucres, sa fiche dit qu'elle a
-//   bouilli à l'ouverture.
+//   Partie C (16 mars, cabane bâtie) : la cabane fume, son nom sur la carte dit le temps des sucres, sa fiche dit qu'elle a
+//   bouilli à l'ouverture. Les fiches s'ouvrent au clavier depuis la carte (la carte en liste est retirée depuis l'Orée
+//   simplifiée).
 // Données fictives seulement.
 const path = require('node:path');
 const L = require('./lib.cjs');
@@ -33,7 +34,7 @@ const fiche = (page) => page.evaluate(() => {
   };
 });
 const ouvrir = async (page) => L.waitFor(async () => { const f = await fiche(page); return f.open ? f : null; }, 3000);
-// Échap jusqu'à ce que plus rien ne soit ouvert (la fiche ouverte depuis la carte en liste laisse la liste dessous)
+// Échap jusqu'à ce que plus rien ne soit ouvert
 const fermer = async (page) => {
   for (let k = 0; k < 3 && await page.evaluate(() => !!document.querySelector('dialog[open]')); k++) {
     await page.keyboard.press('Escape');
@@ -72,15 +73,10 @@ const couvert = (page) => page.evaluate(() => {
     return [e.dataset.id, Math.round((100 * Math.max(0, ...pl.map((p) => inter(p, r)))) / (r.width * r.height))];
   }));
 });
-async function plan(page) {
-  await L.openPlan(page);
-  await page.waitForSelector('#dlg-plan[open]');
-  await page.waitForTimeout(400);
-  const bats = await page.evaluate(() => {
-    const s = (x) => String(x || '').replace(/ /g, ' ').replace(/\s+/g, ' ').trim();
-    return Object.fromEntries([...document.querySelectorAll('#dlg-plan [data-bat]')].map((b) => [b.dataset.bat, s(b.closest('.ow-plan-bat').querySelector('.ow-plan-bat-etat').textContent)]));
-  });
-  return bats;
+// ouvre la fiche d'un objet de la carte au clavier : focus sur l'objet, Entrée
+async function clavier(page, id) {
+  await page.focus(`.ow-ent[data-id="${id}"]`);
+  await page.keyboard.press('Enter');
 }
 
 (async () => {
@@ -137,12 +133,11 @@ async function plan(page) {
     R.check('aucune plaque ne couvre plus du quart d’un bâtiment du Village', Object.values(cv).every((x) => x <= 25), JSON.stringify(cv));
     R.check('aucun défilement horizontal', !(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)));
 
-    // vue d'ensemble « loin » (téléphone) : les objets ne prennent pas le toucher (css/world.css), la carte en liste y mène
+    // vue d'ensemble « loin » (téléphone) : les objets ne prennent pas le toucher (css/world.css) ; la carte en liste qui y
+    // menait est retirée : on passe par le clavier
     const loin = await page.evaluate(() => document.querySelector('.ow').dataset.lod === 'loin');
     if (loin) {
-      await L.openPlan(page);
-      await page.waitForSelector('#dlg-plan[open]');
-      await page.click('#dlg-plan [data-bat="scierie-1"]');
+      await clavier(page, 'scierie-1');
     } else {
       const p = await hitPoint(page, 'scierie-1');
       R.check('les piquets de la scierie se touchent', !!p);
@@ -150,7 +145,7 @@ async function plan(page) {
       await page.mouse.click(p[0], p[1]);
     }
     const f0 = await ouvrir(page);
-    R.check(`${loin ? 'la carte en liste (vue d’ensemble)' : 'le toucher'} ouvre la fiche de la scierie`, f0 && f0.id === 'scierie-1' && f0.nom === 'Emplacement de la scierie', JSON.stringify(f0));
+    R.check(`${loin ? 'le clavier (vue d’ensemble)' : 'le toucher'} ouvre la fiche de la scierie`, f0 && f0.id === 'scierie-1' && f0.nom === 'Emplacement de la scierie', JSON.stringify(f0));
     if (!f0) return;
     R.check('en tête, ce que ça fera : 3 Matériaux chaque jour où tu passes au village', f0.values[1] === `${PRODUCTION.scierie.materials} Matériaux de plus chaque jour où tu passes au village.`, f0.values[1]);
     R.check('la phrase lue : le prix ; « Bâtir » actif, 44 px', f0.values[2] === 'Coûte 6 Énergie et 35 Matériaux.' && f0.geste && f0.geste.label === 'Bâtir' && !f0.geste.off && f0.geste.h >= 44, JSON.stringify([f0.values[2], f0.geste]));
@@ -166,9 +161,7 @@ async function plan(page) {
     await page.waitForTimeout(600);
     if (!(await fiche(page)).open) {
       await fermer(page);
-      await L.openPlan(page);
-      await page.waitForSelector('#dlg-plan[open]');
-      await page.click('#dlg-plan [data-bat="scierie-1"]');
+      await clavier(page, 'scierie-1');
     }
     const f1 = await ouvrir(page);
     R.check('la fiche de la scierie dit ce qu’elle a donné', f1 && f1.nom === 'Scierie' && f1.values[2] === `Elle a scié aujourd’hui : ${PRODUCTION.scierie.materials} Matériaux de plus.`, JSON.stringify(f1));
@@ -179,9 +172,9 @@ async function plan(page) {
     const prods = () => srv.ledger().filter((e) => e.type === 'prod').map((e) => e.key).sort().join(' ');
     const avant = prods();
     await L.openPanel(page); // le panneau part caché (lot G5)
-    const id = await page.getAttribute('#fil-quest', 'data-task-id');
+    const id = await page.getAttribute('#quest-list > li:first-child', 'data-task-id');
     await L.said(page, true);
-    await page.click('#fil-quest [data-action="complete"]');
+    await page.click('#quest-list > li:first-child button.quest-check');
     const paye = await L.waitFor(() => srv.ledger().some((e) => e.type === 'reward' && e.taskId === id), 5000);
     await page.waitForTimeout(800);
     const live1 = sp(await page.textContent('#live'));
@@ -198,9 +191,7 @@ async function plan(page) {
     R.check('Remballer : la quête est reprise, rien des bâtiments (registre, phrase lue)', !!remballe && prods() === avant && !srv.ledger().some((e) => e.key.startsWith('reprise:'))
       && /Gains repris/.test(live2) && !/Nourriture/.test(live2), JSON.stringify([prods(), live2]));
     await fermer(page);
-    await L.openPlan(page);
-    await page.waitForSelector('#dlg-plan[open]');
-    await page.click('#dlg-plan [data-bat="poulailler-1"]');
+    await clavier(page, 'poulailler-1');
     const f3 = await ouvrir(page);
     R.check('la fiche du poulailler dit toujours les œufs ramassés', f3 && f3.values[2] === `Les œufs du jour sont ramassés : ${PRODUCTION.poulailler.food} Nourriture de plus.`, JSON.stringify(f3 && f3.values));
     await fermer(page);
@@ -220,9 +211,7 @@ async function plan(page) {
         return { vu: !box.hidden && box.checkVisibility(), titre: s(box.querySelector('.bandeau-alerte-titre')?.textContent), crans: box.querySelectorAll('.bandeau-crans i').length };
       });
       R.check(`avec la tour : l’alerte paraît ${A} jours avant la tempête, avec ses 3 crans`, al.vu && new RegExp(`${A} jours`).test(al.titre) && al.crans === 3, JSON.stringify(al));
-      await L.openPlan(pb);
-      await pb.waitForSelector('#dlg-plan[open]');
-      await pb.click('#dlg-plan [data-bat="tour-1"]');
+      await clavier(pb, 'tour-1');
       const ft = await ouvrir(pb);
       R.check('la fiche de la tour dit la tempête annoncée', ft && ft.nom === 'Tour de guet' && ft.values[2] === `Tempête de neige annoncée dans ${A} jours.`, JSON.stringify(ft && ft.values));
       await shot(pb, '44-tour');
@@ -241,9 +230,9 @@ async function plan(page) {
       await L.closeWelcome(pc, 1500);
       await pc.waitForTimeout(800);
       R.check('la cabane fume au temps des sucres', await pc.evaluate(() => !!document.querySelector('.ow-ent[data-id="cabane-1"] .ow-vapeur')));
-      const bats = await plan(pc);
-      R.check('la carte en liste dit le temps des sucres', bats['cabane-1'] === 'Temps des sucres', JSON.stringify(bats));
-      await pc.click('#dlg-plan [data-bat="cabane-1"]');
+      const nomC = sp(await pc.evaluate(() => document.querySelector('.ow-ent[data-id="cabane-1"]')?.getAttribute('aria-label') || ''));
+      R.check('son nom sur la carte dit le temps des sucres', /temps des sucres/i.test(nomC), nomC);
+      await clavier(pc, 'cabane-1');
       const fc = await ouvrir(pc);
       R.check('la fiche de la cabane dit qu’elle a bouilli à l’ouverture', fc && fc.nom === 'Cabane à sucre' && fc.values[2] === `Elle a bouilli aujourd’hui : ${PRODUCTION.cabane.food} Nourriture de plus.`, JSON.stringify(fc && fc.values));
       await shot(pc, '44-cabane');

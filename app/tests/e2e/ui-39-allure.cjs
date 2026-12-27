@@ -1,7 +1,8 @@
 // 39. L'allure du village (lot A), à l'écran. Trois parties de l'automne prochain, chacune avec son registre préparé.
 //   Partie A (au ralenti depuis des semaines, une quête tous les quatre jours ; le jour où le calendrier régulier ferait
 //   tomber un mauvais imprévu, qui frapperait à ce rythme-là) :
-//   - la lettre du matin et la ligne « Aujourd'hui » du bandeau proposent la quête la plus courte, pas la n° 1 ;
+//   - la lettre du matin propose la quête la plus courte, pas la n° 1 (depuis l'Orée simplifiée, la case « Aujourd'hui »
+//     du bandeau dit ce qui se passe au village, plus une quête) ;
 //   - les deux imprévus de la semaine sont bons, aucun dégât ; Fanal ne dit rien de l'allure (elle n'a pas changé) ;
 //   - bilan : « Allure : au ralenti (N quêtes en 14 jours) », un cran sur trois, ce que ça change ; les deux semaines
 //     figées ensuite portent la leur, celle figée avant le lot (sans le champ) n'en montre aucune ;
@@ -160,10 +161,9 @@ const at = (day, h = 14) => new Date(`${day}T${String(h).padStart(2, '0')}:00:00
   const effetAllure = (niveau, game, ledger, day) => sp(UI[`review.allure.effet.${niveau}${niveau === 'ralenti' && core.objectifSaison(game, ledger, at(day)).aVenir ? '.sans' : ''}`]);
   const imprevusSemaine = (srv, w) => srv.ledger().filter((e) => e.type === 'imprevu' && e.key >= `imprevu:${w}` && e.key <= `imprevu:${addDays(w, 6)}`);
   async function ouvrir(page, id) {
-    await L.openPlan(page);
-    await page.waitForSelector('#dlg-plan[open]');
-    await page.waitForTimeout(400);
-    await page.click(`#dlg-plan [data-bat="${id}"]`);
+    // depuis la carte, au clavier (la carte en liste est retirée depuis l'Orée simplifiée)
+    await page.focus(`.ow-ent[data-id="${id}"]`);
+    await page.keyboard.press('Enter');
     await L.waitFor(() => page.evaluate((id) => { const d = document.getElementById('dlg-batiment'); return d.open && d.dataset.batId === id; }, id), 4000);
     await page.waitForTimeout(700);
     return page.evaluate(() => {
@@ -191,7 +191,6 @@ const at = (day, h = 14) => new Date(`${day}T${String(h).padStart(2, '0')}:00:00
       R.check('au ralenti : la lettre du matin propose la quête la plus courte, pas la n° 1',
         sp(lettre).includes('Arroser les plantes') && !sp(lettre).includes('Repeindre la clôture'), sp(lettre));
       await L.closeWelcome(page, 1500);
-      R.check('au ralenti : la ligne « Aujourd’hui » du bandeau propose la même', sp(await page.textContent('#bandeau-today')) === 'Arroser les plantes', await page.textContent('#bandeau-today'));
       const iA = imprevusSemaine(srvA, A.w);
       R.check('au ralenti : les deux imprévus de la semaine sont bons, celui qui aurait frappé compris ; aucun dégât',
         iA.length === 2 && iA.every((e) => BONS.includes(e.imprevu)) && iA.some((e) => e.key === `imprevu:${A.day}`) && !(srvA.game().degats || []).length, JSON.stringify({ iA, degats: srvA.game().degats }));

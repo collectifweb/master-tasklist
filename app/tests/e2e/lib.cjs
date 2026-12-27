@@ -251,6 +251,20 @@ async function openPanel(page) {
   await page.waitForTimeout(450);
 }
 
+/**
+ * Ouvre les Réglages par leur bouton de la colonne de la carte (l'Orée simplifiée : ils ne sont plus dans le panneau). En
+ * compact, le panneau ouvert couvre la colonne : il se replie d'abord (« Fermer » le cache).
+ */
+async function openSettings(page) {
+  await page.waitForSelector('[data-ow="reglages"]', { timeout: 8000 });
+  if (await page.evaluate(() => document.getElementById('app').dataset.panel === 'open') && await page.locator('.panel-toggle').isVisible()) {
+    await page.click('.panel-toggle');
+    await page.waitForTimeout(450);
+  }
+  await page.click('[data-ow="reglages"]');
+  await page.waitForSelector('#dlg-settings[open]');
+}
+
 /** Le bilan du dimanche est déjà passé sur cet appareil aujourd'hui (scénarios « calmes »). */
 const QUIET_REVIEW = (day) => { try { if (!localStorage.getItem('oree.recycle.v1')) localStorage.setItem('oree.recycle.v1', JSON.stringify({ shown: day })); } catch {} };
 
@@ -352,4 +366,4 @@ const rect = (page, sel) => page.evaluate((s) => {
   return { x: r.x, y: r.y, w: r.width, h: r.height, r: r.right, b: r.bottom };
 }, sel);
 
-module.exports = { FIL_CHECK, runScenario, resValue, rect, SIZES: sizes, SHOTS, REPO, startServer, launch, newPage, reporter, waitFor, ready, openPanel, chromium, quietState, closeWelcome, VOICES, said, voice };
+module.exports = { FIL_CHECK, runScenario, resValue, rect, SIZES: sizes, SHOTS, REPO, startServer, launch, newPage, reporter, waitFor, ready, openPanel, openSettings, chromium, quietState, closeWelcome, VOICES, said, voice };

@@ -3,8 +3,9 @@
 // chargement, l'adresse du serveur vise un port fermé, et la recherche de ville (faite par le navigateur) est interceptée.
 //   - au chargement, la tempête est notée dans la partie du serveur (source « meteo ») ; la rangée « Tempête dans 3 jours »
 //     dit d'où elle vient (« Neige prévue à Village-Test. ») avec le lien de crédit d'Open-Meteo (nouvel onglet, 44 px) ;
-//     Fanal l'annonce avec le nom de la ville (« tempete.meteo ») ; la carte en liste le dit aussi. Pendant la trêve des
-//     Fêtes, rien n'est noté ni annoncé, et c'est ce qui est vérifié ;
+//     Fanal l'annonce avec le nom de la ville (« tempete.meteo ») (la carte en liste, qui le disait aussi, est retirée
+//     depuis l'Orée simplifiée). Pendant la trêve des Fêtes, rien n'est noté ni annoncé, et c'est ce qui est vérifié ;
+//   - les Réglages s'ouvrent par leur bouton, en bas de la colonne de la carte ;
 //   - Réglages, « Météo du village » : la ville réglée (nom, région, pays, « Retirer ») ; le crédit et la phrase sur ce qui
 //     part vers Open-Meteo ; champ vide, hors ligne, service en panne, aucun résultat : un message chacun, rien d'enregistré ;
 //   - Entrée dans le champ cherche (sans enregistrer la feuille) : trois choix avec région et pays, de 44 px ; la requête ne
@@ -94,22 +95,12 @@ L.runScenario('47 · la vraie météo : tempête annoncée par la prévision, vi
       await page.waitForTimeout(400);
     }
 
-    await L.openPlan(page);
-    await page.waitForSelector('#dlg-plan[open]');
-    await page.waitForTimeout(400);
-    const lignes = await page.evaluate(() => [...document.querySelectorAll('#dlg-plan .ow-plan-summary li')].map((li) => li.textContent));
-    R.check('carte en liste : « Neige prévue à Village-Test, selon Open-Meteo.com. »', lignes.map(sp).includes(tx('monde.plan.tempete.meteo', { ville: VILLE.nom })), JSON.stringify(lignes));
-    await page.keyboard.press('Escape');
-    await L.waitFor(() => page.evaluate(() => !document.getElementById('dlg-plan').open), 2000);
-    await page.waitForTimeout(300);
   } else {
     R.check(`trêve des Fêtes : la neige du ${J} n’est ni notée ni annoncée`, !notee && await page.evaluate(() => !document.getElementById('bandeau').dataset.alerte), JSON.stringify(srv.game()?.tempetes));
   }
 
   // ───── Réglages : la ville réglée
-  await L.openPanel(page);
-  await page.click('[data-action="open-settings"]');
-  await page.waitForSelector('#dlg-settings[open]');
+  await L.openSettings(page);
   await page.waitForTimeout(600);
   const section = () => page.evaluate(() => {
     const s = (x) => String(x || '').replace(/\s+/g, ' ').trim();
@@ -202,9 +193,7 @@ L.runScenario('47 · la vraie météo : tempête annoncée par la prévision, vi
 
   await page.reload();
   await L.ready(page);
-  await L.openPanel(page);
-  await page.click('[data-action="open-settings"]');
-  await page.waitForSelector('#dlg-settings[open]');
+  await L.openSettings(page);
   await page.waitForTimeout(500);
   m = await section();
   R.check('au rechargement : toujours sans ville', m.ville === null && !srv.game()?.reglages?.ville, JSON.stringify(srv.game()?.reglages));

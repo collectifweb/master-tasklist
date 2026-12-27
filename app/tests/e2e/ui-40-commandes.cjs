@@ -2,12 +2,13 @@
 //   Partie A (un samedi, quai bâti, version d'essai) :
 //   - arrivée : Fanal annonce le visiteur de la semaine une fois sur l'appareil (une variante de « commande.arrive.<id> »),
 //     pas au rechargement ; son bateau est amarré dans le dessin du quai, et le toucher ouvre la fiche du quai ;
-//   - « Cette semaine » : « Commande au quai, encore 2 jours », qui ouvre la fiche ; la commande au-dessus de l'étal :
+//   - fiche du rang, « Cette semaine » (l'Orée simplifiée : la ligne a quitté le bandeau) : « Commande au quai, encore
+//     2 jours », qui ouvre la fiche du quai par-dessus ; la commande au-dessus de l'étal :
 //     qui, ce qu'il demande (en pastilles, la réserve suffit : une coche, jauge pleine), ce qu'il laisse, « Livrer »
 //     (principal, 44 px au moins), rien ne déborde ;
 //   - double toucher : une seule livraison (une entrée commande:{lundi} au registre, la demande payée une fois, aucune offre
 //     de l’étal prise par le second toucher), la phrase lue et le merci de Fanal ; « Commande livrée » à sa place ;
-//   - le bandeau, le nom du quai et la carte en liste disent la commande livrée ;
+//   - la fiche du rang (une ligne cochée, sans geste) et le nom du quai sur la carte disent la commande livrée ;
 //   - « Jour suivant » : dimanche, toujours livrée ; lundi, le visiteur suivant, sa commande ouverte, Fanal l'annonce.
 //   Partie B (allure au ralenti, réserves trop basses) : petite commande et sa phrase, la récompense inchangée ; ce qui
 //   manque se lit sur la pastille (« 2/6 », jauge partielle) ; « Livrer » verrouillé avec la raison du cœur sur le bouton ;
@@ -67,12 +68,35 @@ function village(core, { reserves = { energy: 64, materials: 60, food: 30 }, sta
 
 // ───── lectures de l'écran
 const bulle = (page) => page.evaluate(() => { const e = document.getElementById('speech'); return e.hidden ? null : e.querySelector('.speech-text')?.textContent || null; });
-const bandeau = (page) => page.evaluate(() => {
-  const b = document.querySelector('.bandeau-visiteur');
-  const s = (x) => String(x || '').replace(/ /g, ' ').replace(/\s+/g, ' ').trim();
-  const t = document.getElementById('bandeau-visiteur');
-  return { shown: !b.hidden, text: s(b.textContent), livree: b.dataset.livree === 'true', icone: b.querySelector('use')?.getAttribute('href') || '', coupe: t.scrollHeight > t.clientHeight + 1 };
-});
+/** Ferme les feuilles ouvertes, une à une (Échap), jusqu'à ce qu'il n'en reste aucune. */
+async function fermerTout(page) {
+  for (let i = 0; i < 4 && await page.evaluate(() => !!document.querySelector('dialog[open]')); i++) {
+    await page.keyboard.press('Escape');
+    await L.waitFor(() => page.evaluate(() => !document.querySelector('dialog.is-closing')), 1500);
+    await page.waitForTimeout(150);
+  }
+}
+/** Ouvre la fiche du rang (« Prochain rang », au bandeau) ; en compact, replie d'abord le panneau qui couvre le bandeau. */
+async function ouvrirRang(page) {
+  if (await page.evaluate(() => document.getElementById('dlg-rang').open)) return;
+  await L.waitFor(() => page.evaluate(() => !document.querySelector('dialog[open]')), 2000);
+  if (page.viewportSize().width < 700 && await page.evaluate(() => document.getElementById('app').dataset.panel === 'open')) { await page.click('[data-action="toggle-panel"]'); await page.waitForTimeout(450); }
+  await page.click('[data-action="rang-go"]');
+  await L.waitFor(() => page.evaluate(() => { const d = document.getElementById('dlg-rang'); return d.open && !d.classList.contains('is-closing'); }), 2000);
+  await page.waitForTimeout(300);
+}
+/** La ligne de la commande dans la fiche du rang, section « Cette semaine » (l'Orée simplifiée) ; les fiches se referment. */
+async function bandeau(page) {
+  await ouvrirRang(page);
+  const l = await page.evaluate(() => {
+    const s = (x) => String(x || '').replace(/ /g, ' ').replace(/\s+/g, ' ').trim();
+    const sec = [...document.querySelectorAll('#dlg-rang .rang-objs')].find((x) => s(x.querySelector('.rang-objs-t')?.textContent) === 'Cette semaine');
+    const b = [...(sec?.querySelectorAll('.rang-obj') || [])].find((x) => /#i-(barque|check)$/.test(x.querySelector('.rang-obj-picto use')?.getAttribute('href') || '') && /^Commande/.test(s(x.querySelector('.rang-obj-texte')?.textContent)));
+    return { shown: !!b, text: s(b?.querySelector('.rang-obj-texte')?.textContent), livree: !!b?.hasAttribute('data-fait'), geste: b?.tagName === 'BUTTON', icone: b?.querySelector('.rang-obj-picto use')?.getAttribute('href') || '' };
+  });
+  await fermerTout(page);
+  return l;
+}
 const fiche = (page) => page.evaluate(() => {
   const d = document.getElementById('dlg-batiment');
   const s = (x) => String(x || '').replace(/ /g, ' ').replace(/\s+/g, ' ').trim();
@@ -98,10 +122,10 @@ const fiche = (page) => page.evaluate(() => {
     debord: [...d.querySelectorAll('.commande *')].filter((e) => { const b = e.getBoundingClientRect(); return b.width && (b.left < r.left - 1 || b.right > r.right + 1); }).map((e) => e.className.baseVal ?? e.className),
   };
 });
-async function ouvrirParBandeau(page, compact) {
-  if (compact && await page.evaluate(() => document.getElementById('app').dataset.panel === 'open')) { await page.click('[data-action="toggle-panel"]'); await page.waitForTimeout(450); }
-  if (compact && await page.getAttribute('.bandeau-more', 'aria-expanded') !== 'true') { await page.click('.bandeau-more'); await page.waitForTimeout(300); }
-  await page.click('.bandeau-visiteur');
+/** Fiche du rang → ligne de la commande → fiche du quai, posée par-dessus. */
+async function ouvrirParRang(page) {
+  await ouvrirRang(page);
+  await page.click('#dlg-rang [data-action="visiteur-go"]');
   const f = await L.waitFor(async () => { const x = await fiche(page); return x.open && x.commande ? x : null; }, 4000);
   await page.waitForTimeout(700); // un toucher juste après l'ouverture serait le second de celui qui l'a ouverte
   return f;
@@ -109,6 +133,7 @@ async function ouvrirParBandeau(page, compact) {
 async function fermer(page) {
   await page.evaluate(() => document.querySelector('#dlg-batiment [data-close]').click());
   await L.waitFor(() => page.evaluate(() => !document.getElementById('dlg-batiment').open), 2000);
+  await fermerTout(page); // la fiche du rang, restée dessous
 }
 const centre = (page, sel) => page.evaluate((sel) => { const r = document.querySelector(sel).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, sel);
 const GO = '#dlg-batiment .commande-go';
@@ -174,11 +199,10 @@ async function ouvrir(newPage, srv, opts = {}, ctx = {}, time = SAMEDI) {
     R.check('bateau : le toucher ouvre la fiche du quai et sa commande', !!fb && fb.id === 'quai-1' && fb.visiteur === v0, JSON.stringify(fb && [fb.id, fb.visiteur]));
     await fermer(page);
 
-    // ───── « Cette semaine » et la fiche
-    if (compact) { await page.click('.bandeau-more'); await page.waitForTimeout(300); }
+    // ───── fiche du rang, « Cette semaine », et la fiche du quai
     const b1 = await bandeau(page);
-    R.check('« Cette semaine » : « Commande au quai, encore 2 jours », la barque, rien de coupé', b1.shown && b1.text === 'Commande au quai, encore 2 jours' && /i-barque$/.test(b1.icone) && !b1.coupe, JSON.stringify(b1));
-    let f = await ouvrirParBandeau(page, compact);
+    R.check('fiche du rang, « Cette semaine » : « Commande au quai, encore 2 jours », la barque, un geste', b1.shown && b1.text === 'Commande au quai, encore 2 jours' && /i-barque$/.test(b1.icone) && b1.geste, JSON.stringify(b1));
+    let f = await ouvrirParRang(page);
     const demande0 = demandeText(cmd0.demande);
     R.check('fiche : la commande du visiteur, au-dessus de l’étal', f.id === 'quai-1' && f.visiteur === v0 && f.nom === BAT.commande[`${v0}.nom`] && f.avantComptoir, JSON.stringify([f.id, f.visiteur, f.nom, f.avantComptoir]));
     R.check('fiche : les jours dits une seule fois (« encore 2 jours », dans l’état du quai) et sa demande, à la taille régulière', !f.jours && /encore 2 jours\.$/.test(f.quai) && f.demande === demande0 && !f.taille, JSON.stringify([f.jours, f.quai, f.demande, demande0, f.taille]));
@@ -217,17 +241,9 @@ async function ouvrir(newPage, srv, opts = {}, ctx = {}, time = SAMEDI) {
     await shot(page, '40-livree');
     await fermer(page);
     const b2 = await bandeau(page);
-    R.check(`bandeau : « Commande livrée ${au(v0)} », cochée`, b2.text === sp(UI[`bandeau.commande.livree.${v0}`]) && b2.livree && /i-check$/.test(b2.icone) && !b2.coupe, JSON.stringify(b2));
+    R.check(`fiche du rang : « Commande livrée ${au(v0)} », cochée, sans geste`, b2.text === sp(UI[`bandeau.commande.livree.${v0}`]) && b2.livree && /i-check$/.test(b2.icone) && !b2.geste, JSON.stringify(b2));
     const label2 = await page.evaluate(() => document.querySelector('.ow-ent[data-id="quai-1"]').getAttribute('aria-label'));
     R.check('carte : le nom du quai dit la commande livrée', sp(label2).includes(sp(BAT.etat[`quai.livree.${v0}`])), label2);
-
-    // ───── carte en liste
-    await L.openPlan(page);
-    await page.waitForSelector('#dlg-plan[open]');
-    const ligne = await page.evaluate(() => document.querySelector('#dlg-plan [data-bat="quai-1"]').closest('.ow-plan-bat').querySelector('.ow-plan-bat-etat').textContent);
-    R.check('carte en liste : le quai dit le marchand et la commande livrée', sp(ligne) === `Le marchand est au quai, encore 2 jours · ${sp(BAT.etat[`quai.livree.${v0}`])}`, ligne);
-    await page.keyboard.press('Escape');
-    await L.waitFor(() => page.evaluate(() => !document.querySelector('dialog[open]')), 3000);
 
     // ───── dimanche : toujours livrée ; lundi : le visiteur suivant
     await jourSuivant(page, srv, 1);
@@ -239,7 +255,7 @@ async function ouvrir(newPage, srv, opts = {}, ctx = {}, time = SAMEDI) {
     R.check('lundi : la semaine notée sur l’appareil est la nouvelle', await page.evaluate(() => localStorage.getItem('oree.visite.v1')) === LUNDI_SUIVANT);
     const b4 = await bandeau(page);
     R.check('lundi : « Commande au quai, encore 7 jours »', b4.text === 'Commande au quai, encore 7 jours' && !b4.livree, JSON.stringify(b4));
-    f = await ouvrirParBandeau(page, compact);
+    f = await ouvrirParRang(page);
     R.check('lundi : la commande du nouveau visiteur, pas livrée ; l’état du quai dit « encore 7 jours »', f.visiteur === v1 && f.etat !== 'fait' && !f.jours && /encore 7 jours\.$/.test(f.quai), JSON.stringify([f.visiteur, f.etat, f.jours, f.quai]));
     await fermer(page);
     const label3 = await page.evaluate(() => document.querySelector('.ow-ent[data-id="quai-1"]').getAttribute('aria-label'));
@@ -259,7 +275,7 @@ async function ouvrir(newPage, srv, opts = {}, ctx = {}, time = SAMEDI) {
       const pB = await ouvrir(newPage, sB, {}, { hasTouch: true, isMobile: compact });
       await pB.waitForTimeout(600);
       await L.closeWelcome(pB, 800);
-      const fR = await ouvrirParBandeau(pB, compact);
+      const fR = await ouvrirParRang(pB);
       const raison = sp(core.refusLivrer(sB.game(), sB.ledger(), {}, iso));
       R.check('ralenti : petite commande, et la fiche le dit', cR.taille === 'ralenti' && fR.taille === sp(BAT.commande['taille.ralenti']), JSON.stringify([cR.taille, fR.taille]));
       R.check('ralenti : la demande est la moitié (arrondie au-dessus), la récompense ne change pas',
@@ -293,7 +309,7 @@ async function ouvrir(newPage, srv, opts = {}, ctx = {}, time = SAMEDI) {
       const pC = await ouvrir(newPage, sC);
       await pC.waitForTimeout(600);
       await L.closeWelcome(pC, 800);
-      const fC = await ouvrirParBandeau(pC, compact);
+      const fC = await ouvrirParRang(pC);
       const cC = core.commandeDeLaSemaine(sC.game(), sC.ledger(), iso);
       R.check('retour d’absence : commande allégée, dite sans reproche', cC.allegee && cC.taille === 'ralenti' && fC.taille === sp(BAT.commande['taille.allegee']), JSON.stringify([cC.allegee, cC.taille, fC.taille]));
       R.check('retour d’absence : « Livrer » reste ouvert avec la petite demande', fC.go && !fC.go.off && fC.go.label === `Livrer ${demandeText(cC.demande)} ${au(cC.id)}`, JSON.stringify(fC.go));
@@ -308,7 +324,7 @@ async function ouvrir(newPage, srv, opts = {}, ctx = {}, time = SAMEDI) {
       const p1 = await ouvrir(newPage, sD);
       await p1.waitForTimeout(600);
       await L.closeWelcome(p1, 800);
-      await ouvrirParBandeau(p1, compact);
+      await ouvrirParRang(p1);
       const p2 = await ouvrir(newPage, sD, {}, { reducedMotion: 'reduce' });
       await p2.waitForTimeout(600);
       await L.closeWelcome(p2, 800);
@@ -316,7 +332,7 @@ async function ouvrir(newPage, srv, opts = {}, ctx = {}, time = SAMEDI) {
       const balance = (pg) => pg.evaluate(() => { document.querySelector('.ow').dataset.ambient = 'on'; const b = document.querySelector('.ow-ent[data-id="quai-1"] .ow-bateau'); return b ? getComputedStyle(b).animationPlayState : null; });
       const [complet, reduit] = [await balance(p1), await balance(p2)];
       R.check('mouvement : le bateau se balance quand l’île est réveillée, pas en mouvement réduit', complet === 'running' && reduit === 'paused', `${complet} / ${reduit}`);
-      await ouvrirParBandeau(p2, compact);
+      await ouvrirParRang(p2);
       await p2.focus(GO);
       await p2.keyboard.press('Enter');
       R.check('second appareil : livré au clavier', !!await L.waitFor(() => commandes(sD).length === 1, 5000), JSON.stringify(commandes(sD)));
@@ -354,7 +370,7 @@ async function ouvrir(newPage, srv, opts = {}, ctx = {}, time = SAMEDI) {
         const pE = await ouvrir(newPage, sE, {}, {}, jour);
         await pE.waitForTimeout(600);
         await L.closeWelcome(pE, 800);
-        const fE = await ouvrirParBandeau(pE, compact);
+        const fE = await ouvrirParRang(pE);
         const dE = demandeText(cE.demande);
         R.check(`${id} : sa commande, à la taille régulière, « Livrer » ouvert`, fE.visiteur === id && cE.taille === 'regulier' && !!fE.go && !fE.go.off && fE.go.label === `Livrer ${dE} ${au(id)}`, JSON.stringify([fE.visiteur, cE.taille, fE.go]));
         await L.said(pE, true);
@@ -375,9 +391,10 @@ async function ouvrir(newPage, srv, opts = {}, ctx = {}, time = SAMEDI) {
         }
         if (pAp !== pAv) R.check(`${id} : le compteur « Permis » de la barre suit`, !!await L.waitFor(async () => (await L.resValue(pE, 'permis')) === pAp, 3000), String(await L.resValue(pE, 'permis')));
         if (famille) {
-          // le rang Village gagne sa bande du côté des Champs (l'île qui grandit) : la fiche se range, la bande monte
-          const vu = await L.waitFor(() => pE.evaluate(() => !document.getElementById('dlg-batiment').open && !!document.querySelector('[data-bande="village"]')), 4000);
-          R.check('famille : la fiche se range, la bande du Village monte sur la carte', !!vu);
+          // le rang Village gagne sa bande du côté des Champs (l'île qui grandit) : les fiches se rangent (celle du quai et
+          // celle du rang dessous, d'où elle s'est ouverte), la bande monte
+          const vu = await L.waitFor(() => pE.evaluate(() => !document.querySelector('dialog[open]') && !!document.querySelector('[data-bande="village"]')), 4000);
+          R.check('famille : les fiches du quai et du rang se rangent, la bande du Village monte sur la carte', !!vu, JSON.stringify(await pE.evaluate(() => [...document.querySelectorAll('dialog[open]')].map((d) => d.id))));
           await pE.waitForTimeout(2500);
         } else {
           const fF = await L.waitFor(async () => { const x = await fiche(pE); return x.etat === 'fait' ? x : null; }, 3000) || await fiche(pE);
@@ -391,7 +408,7 @@ async function ouvrir(newPage, srv, opts = {}, ctx = {}, time = SAMEDI) {
         await shot(pE, `40-${id}`);
         if (!famille) await fermer(pE);
         const bE = await bandeau(pE);
-        R.check(`${id} : bandeau « ${sp(UI[`bandeau.commande.livree.${id}`])} »`, bE.text === sp(UI[`bandeau.commande.livree.${id}`]) && bE.livree && !bE.coupe, JSON.stringify(bE));
+        R.check(`${id} : fiche du rang « ${sp(UI[`bandeau.commande.livree.${id}`])} »`, bE.text === sp(UI[`bandeau.commande.livree.${id}`]) && bE.livree && !bE.geste, JSON.stringify(bE));
         await pE.close();
       } finally {
         sE.stop();

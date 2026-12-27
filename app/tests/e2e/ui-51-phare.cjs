@@ -213,7 +213,7 @@ L.runScenario('51 · le phare, premier des Grands travaux', async ({ R, srv, tag
     R.check(`la tour en chantier sur l'île (${tag})`, (await variante(page)) === '1+chantier', await variante(page));
     await L.openPanel(page);
     await L.said(page, true);
-    await page.focus('#fil-quest [data-action="complete"]');
+    await page.focus('#quest-list > li:first-child button.quest-check'); // la coche de la première quête de la liste (l'Orée simplifiée : plus de Fil du jour)
     await page.keyboard.press('Enter');
     R.check(`la quête finit la tour (${tag})`, await L.waitFor(() => srv2.game()?.travaux?.phare?.finies === 2, 6000), JSON.stringify(srv2.game()?.travaux));
     await L.waitFor(async () => (await variante(page)) === '2', 5000);
@@ -283,7 +283,7 @@ L.runScenario('51 · le phare, premier des Grands travaux', async ({ R, srv, tag
     R.check(`la lanterne en chantier sur l'île, éteinte (${tag})`, (await variante(page)) === '3+chantier' && !(await ile(page)).allume, JSON.stringify({ v: await variante(page), i: await ile(page) }));
     await L.openPanel(page);
     await L.said(page, true);
-    await page.click('#fil-quest [data-action="complete"]');
+    await page.click('#quest-list > li:first-child button.quest-check');
     R.check(`la quête finit la lanterne (${tag})`, await L.waitFor(() => srv3.game()?.travaux?.phare?.finies === 4, 6000), JSON.stringify(srv3.game()?.travaux));
     // Fanal parle dès la quête faite (sa bulle s'efface après 7 s), le phare se joue après les autres moments
     const t0 = Date.now();

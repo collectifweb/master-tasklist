@@ -1,8 +1,8 @@
 // 54. Le repas en vue (lot W), le 17 juin : village sans quai, chalets pleins, réserve pleine (un grenier) ; le repas de la
-//   semaine peut être servi. Une bulle sur la lanterne du milieu de la Place (picto du bol, nom lu) ; la case « Cette
-//   semaine » du bandeau dit « Repas de la semaine à servir », se touche en entier et garde le compte des quêtes dessous ;
-//   la ligne et la bulle ouvrent la fiche de la Place, le repas en tête ; servi, la bulle part et la case redevient le
-//   compte de la semaine. Données fictives seulement.
+//   semaine peut être servi. Une bulle sur la lanterne du milieu de la Place (picto du bol, nom lu) ; la fiche du rang
+//   (l'Orée simplifiée : la ligne a quitté le bandeau, qui garde le compte des quêtes) dit, sous « Cette semaine »,
+//   « Repas de la semaine à servir », une ligne qui se touche en entier ; la ligne et la bulle ouvrent la fiche de la
+//   Place, le repas en tête ; servi, la bulle part et la ligne quitte la fiche du rang. Données fictives seulement.
 const path = require('node:path');
 const L = require('./lib.cjs');
 
@@ -19,20 +19,32 @@ const fermer = async (page) => {
   }
   await L.waitFor(() => page.evaluate(() => !document.querySelector('dialog[open]')), 3000);
 };
-// la case « Cette semaine » : la ligne du repas, le texte ordinaire, le compte dessous, la cible
-const semaine = (page) => page.evaluate(() => {
-  const s = (x) => String(x || '').replace(/ /g, ' ').replace(/\s+/g, ' ').trim();
-  const b = document.querySelector('.bandeau-repas');
-  const r = b.closest('.bandeau-item').getBoundingClientRect();
-  const touche = b.checkVisibility() && [[r.left + 6, r.top + 6], [r.left + r.width / 2, r.top + 8], [r.right - 6, r.bottom - 6]]
-    .every(([x, y]) => document.elementFromPoint(x, y)?.closest('.bandeau-repas') === b);
-  const d = document.querySelector('.bandeau-semaine-detail');
-  return {
-    repas: !b.hidden, vu: b.checkVisibility(), texte: s(b.textContent), label: b.getAttribute('aria-label'), picto: b.querySelector('use')?.getAttribute('href'),
-    h: Math.round(r.height), touche, ordinaire: !document.getElementById('bandeau-semaine').hidden, detail: d.hidden ? null : s(d.textContent),
-    commande: !document.querySelector('.bandeau-visiteur').hidden,
-  };
-});
+// la fiche du rang (« Prochain rang », au bandeau), ouverte si besoin : les lignes de « Cette semaine », la ligne du repas
+// et sa cible ; et le compte des quêtes, au bandeau
+async function semaine(page) {
+  if (!await page.evaluate(() => document.getElementById('dlg-rang').open)) {
+    await page.click('[data-action="rang-go"]');
+    await L.waitFor(() => page.evaluate(() => { const d = document.getElementById('dlg-rang'); return d.open && !d.classList.contains('is-closing'); }), 2000);
+    await page.waitForTimeout(300);
+  }
+  return page.evaluate(() => {
+    const s = (x) => String(x || '').replace(/ /g, ' ').replace(/\s+/g, ' ').trim();
+    const sec = [...document.querySelectorAll('#dlg-rang .rang-objs')].find((x) => s(x.querySelector('.rang-objs-t')?.textContent) === 'Cette semaine');
+    const lignes = [...(sec?.querySelectorAll('.rang-obj') || [])].map((o) => s(o.querySelector('.rang-obj-texte')?.textContent));
+    const b = document.querySelector('#dlg-rang [data-action="repas-go"]');
+    let r = null, touche = false;
+    if (b) {
+      b.scrollIntoView({ block: 'nearest' });
+      r = b.getBoundingClientRect();
+      touche = b.checkVisibility() && [[r.left + 6, r.top + 6], [r.left + r.width / 2, r.top + r.height / 2], [r.right - 6, r.bottom - 6]]
+        .every(([x, y]) => document.elementFromPoint(x, y)?.closest('[data-action="repas-go"]') === b);
+    }
+    return {
+      lignes, repas: !!b, texte: s(b?.querySelector('.rang-obj-texte')?.textContent), picto: b?.querySelector('.rang-obj-picto use')?.getAttribute('href') || null,
+      h: r ? Math.round(r.height) : 0, touche, compte: s(document.getElementById('bandeau-semaine').textContent),
+    };
+  });
+}
 // la bulle du repas : où elle est posée, son genre, son nom lu
 const bulle = (page) => page.evaluate(() => {
   const b = document.querySelector('.ow-bulle[data-bulle="repas"]');
@@ -104,18 +116,17 @@ const fiche = (page) => L.waitFor(() => page.evaluate(() => {
     R.check('une bulle « repas » sur la lanterne du milieu de la Place, avec son picto', b0 && b0.de === 'lanterne-p2' && b0.picto, JSON.stringify(b0));
     R.check('son nom lu : « Place du village : le repas de la semaine est à servir »', b0 && sp(b0.label) === 'Place du village : le repas de la semaine est à servir', b0 && b0.label);
 
-    // ───── la case « Cette semaine »
-    if (tag < 700) await page.click('.bandeau-more'); // téléphone : le bandeau compact cache « Cette semaine »
-    await page.waitForTimeout(350);
+    // ───── la fiche du rang, « Cette semaine »
     const s0 = await semaine(page);
-    R.check('« Cette semaine » : « Repas de la semaine à servir », avec le bol, à la place du compte', s0.repas && s0.vu && s0.texte === 'Repas de la semaine à servir' && /#i-repas$/.test(s0.picto) && !s0.ordinaire && !s0.commande, JSON.stringify(s0));
-    R.check('le compte des quêtes passe dessous', s0.detail === 'Aucune quête faite encore', s0.detail);
-    R.check('son nom lu mène à la fiche de la Place', sp(s0.label) === 'Cette semaine : repas de la semaine à servir. Ouvrir la fiche de la Place.', s0.label);
-    R.check('toute la case (au moins 44 px) se touche', s0.h >= 44 && s0.touche, JSON.stringify(s0));
-    await shot(page, '54-bandeau');
-    await page.click('.bandeau-repas');
+    R.check('fiche du rang, « Cette semaine » : la seule ligne « Repas de la semaine à servir », avec le bol (pas de quai, pas de commande)',
+      s0.repas && s0.lignes.length === 1 && s0.texte === 'Repas de la semaine à servir' && /#i-repas$/.test(s0.picto), JSON.stringify(s0));
+    R.check('le bandeau garde le compte des quêtes : « 0 faite »', s0.compte === '0 faite', s0.compte);
+    R.check('toute la ligne (au moins 44 px) se touche', s0.h >= 44 && s0.touche, JSON.stringify(s0));
+    await shot(page, '54-rang');
+    await page.click('#dlg-rang [data-action="repas-go"]');
     const f0 = await fiche(page);
-    R.check('toucher la ligne ouvre la fiche de la Place, le repas en tête', f0 && f0.quartier === 'place' && f0.ordre[0] === 'repas' && f0.servir, JSON.stringify(f0));
+    R.check('toucher la ligne ouvre la fiche de la Place, le repas en tête, par-dessus la fiche du rang', f0 && f0.quartier === 'place' && f0.ordre[0] === 'repas' && f0.servir
+      && await page.evaluate(() => document.getElementById('dlg-rang').open), JSON.stringify(f0));
     await shot(page, '54-place');
     await fermer(page);
 
@@ -130,16 +141,16 @@ const fiche = (page) => L.waitFor(() => page.evaluate(() => {
     R.check('toucher la bulle ouvre la fiche de la Place, sans servir', f1 && f1.quartier === 'place' && f1.servir && srv.game().resources.food === food0, JSON.stringify([f1, food0, srv.game().resources.food]));
     if (!f1) return;
 
-    // ───── servi : la bulle part, la case redevient le compte de la semaine
+    // ───── servi : la bulle part, la ligne quitte la fiche du rang
     await page.click('#dlg-quartier [data-geste="servirRepas"]');
     const servi = await L.waitFor(() => srv.ledger().some((e) => e.key === `repas:${weekStart(C)}`), 5000);
     R.check('le repas est servi (registre)', !!servi);
     await fermer(page);
     await page.waitForTimeout(600);
     R.check('servi : la bulle part', !(await bulle(page)));
-    if (tag < 700) { await page.click('.bandeau-more'); await page.waitForTimeout(350); }
     const s1 = await semaine(page);
-    R.check('servi : la case redit le compte de la semaine, sans la ligne du repas', !s1.repas && s1.ordinaire && s1.detail === null, JSON.stringify(s1));
+    R.check('servi : la fiche du rang n’a plus la ligne du repas', !s1.repas && !s1.lignes.some((x) => /Repas/.test(x)), JSON.stringify(s1));
+    await fermer(page);
     R.check('aucun défilement horizontal', !(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)));
     await shot(page, '54-apres');
   }, { tasks: TASKS(C), game: () => village(), ledger: calme() });

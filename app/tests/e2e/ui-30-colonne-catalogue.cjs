@@ -1,8 +1,9 @@
 // 30. Colonne de la carte et catalogue « Construire ».
-//   - colonne Construire, Quêtes, Vue : cibles de 44 px, posée au-dessus du vrai haut du panneau, jamais sous
+//   - colonne Construire, Quêtes, Vue, Réglages : cibles de 44 px, posée au-dessus du vrai haut du panneau, jamais sous
 //     « Passer l'animation » ni sous une plaque (rangée « Vue » dépliée comprise) ;
 //   - « Vue » au clavier : Entrée déplie, Échap replie et rend le focus à « Vue » sans toucher au panneau ; aux limites
-//     du zoom, aria-disabled (le bouton garde le focus) ; « Carte en liste » s'ouvre de la rangée et rend le focus à « Vue » ;
+//     du zoom, aria-disabled (le bouton garde le focus) ; la rangée n'a plus que trois boutons (l'Orée simplifiée : plus de
+//     carte en liste) ; « Réglages », au bas de la colonne, ouvre les réglages et leur fermeture lui rend le focus ;
 //   - catalogue (lot L) : trois onglets depuis le lot K (Décors), ouvert sur « Bâtiments » ; une rangée touchable par type, l'effet en une ligne à
 //     picto (« +2 places »), le prix en pastilles, ou le cadenas et la raison du cœur sans prix ; un geste verrouillé redit la raison et
 //     ne bâtit rien ; un double toucher bâtit une seule fois, le catalogue se ferme et la carte montre le bâtiment ;
@@ -34,15 +35,16 @@ L.runScenario('30. Colonne de la carte et catalogue « Construire »', async ({ 
   await page.waitForSelector('[data-ow="vue"]', { timeout: 8000 });
   await page.waitForTimeout(500);
 
-  // ───── colonne : trois boutons, dans l'ordre, nommés, 44 px, au-dessus du panneau
+  // ───── colonne : quatre boutons, dans l'ordre, nommés, 44 px, au-dessus du panneau
   const col = await page.evaluate(() => [...document.querySelectorAll('.ow-zoom > .ow-zbtn')].map((b) => ({
     k: b.dataset.ow, label: b.getAttribute('aria-label'), exp: b.getAttribute('aria-expanded'), ctl: b.getAttribute('aria-controls'), pop: b.getAttribute('aria-haspopup'),
   })));
-  R.check('colonne : Construire, Quêtes, Vue (dans cet ordre, nommés)', col.map((c) => `${c.k}:${c.label}`).join('|') === 'build:Construire|quetes:Quêtes|vue:Vue', JSON.stringify(col));
+  R.check('colonne : Construire, Quêtes, Vue, Réglages (dans cet ordre, nommés)', col.map((c) => `${c.k}:${c.label}`).join('|') === 'build:Construire|quetes:Quêtes|vue:Vue|reglages:Réglages', JSON.stringify(col));
+  R.check('« Réglages » annonce une feuille (aria-haspopup=dialog)', col[3]?.pop === 'dialog', JSON.stringify(col[3]));
   R.check('« Quêtes » commande le panneau, caché au lancement (aria-controls, aria-expanded=false)', col[1].ctl === 'panel' && col[1].exp === 'false', JSON.stringify(col[1]));
   R.check('« Vue » : aria-expanded=false et aria-controls vers sa rangée', col[2].exp === 'false' && !!col[2].ctl && await page.evaluate((id) => { const r = document.getElementById(id); return !!r && r.hidden; }, col[2].ctl), JSON.stringify(col[2]));
   let lay = await layout(page);
-  R.check('colonne : cibles de 44 px', lay.btns.length === 3 && lay.btns.every((b) => b.w >= 43.99 && b.h >= 43.99), JSON.stringify(lay.btns.map((b) => [b.k, b.w, b.h])));
+  R.check('colonne : cibles de 44 px', lay.btns.length === 4 && lay.btns.every((b) => b.w >= 43.99 && b.h >= 43.99), JSON.stringify(lay.btns.map((b) => [b.k, b.w, b.h])));
   const floor = compact ? lay.panelTop : lay.vh;
   R.check('colonne : posée au-dessus du haut réel du panneau (8 px au moins)', lay.col.b <= floor - 8 && lay.col.b >= floor - 20, JSON.stringify({ bas: lay.col.b, plancher: floor }));
   if (!compact) R.check('colonne large : à gauche de la colonne des quêtes', lay.col.r <= lay.panelLeft - 8, JSON.stringify({ col: lay.col.r, panel: lay.panelLeft }));
@@ -55,7 +57,7 @@ L.runScenario('30. Colonne de la carte et catalogue « Construire »', async ({ 
   await page.waitForTimeout(200);
   let vue = await page.evaluate(() => ({ exp: document.querySelector('[data-ow="vue"]').getAttribute('aria-expanded'), row: !document.querySelector('.ow-zrow').hidden, order: [...document.querySelectorAll('.ow-zrow .ow-zbtn')].map((b) => b.getAttribute('aria-label')) }));
   R.check('clavier : Entrée sur « Vue » déplie la rangée (aria-expanded=true)', vue.exp === 'true' && vue.row, JSON.stringify(vue));
-  R.check('rangée : Rapprocher, Éloigner, Toute l’île, Carte en liste', vue.order.join('|') === 'Rapprocher|Éloigner|Toute l’île|Carte en liste', JSON.stringify(vue.order));
+  R.check('rangée : Rapprocher, Éloigner, Toute l’île (plus de carte en liste)', vue.order.join('|') === 'Rapprocher|Éloigner|Toute l’île', JSON.stringify(vue.order));
   await page.keyboard.press('Tab');
   R.check('Tab entre dans la rangée (Rapprocher)', await page.evaluate(() => document.activeElement?.dataset?.zoom === 'in'));
   await page.keyboard.press('Escape');
@@ -95,13 +97,13 @@ L.runScenario('30. Colonne de la carte et catalogue « Construire »', async ({ 
   const stacked = pairs(lay.plaques).filter((x) => !pairs(closed.plaques).includes(x));
   R.check('rangée dépliée : aucune plaque ne change de côté ni ne s’empile sur une autre', !moved.length && !stacked.length, JSON.stringify({ moved, stacked }));
 
-  // ───── « Carte en liste » depuis la rangée ; en se fermant, elle rend le focus à « Vue »
-  await page.click('[data-ow="plan"]');
-  R.check('« Carte en liste » s’ouvre depuis la rangée', await L.waitFor(() => page.evaluate(() => document.getElementById('dlg-plan').open), 2000));
-  R.check('… et la rangée se replie', await page.evaluate(() => document.querySelector('.ow-zrow').hidden && document.querySelector('[data-ow="vue"]').getAttribute('aria-expanded') === 'false'));
+  // ───── « Réglages », au bas de la colonne ; en se fermant, ils lui rendent le focus
+  await page.click('[data-ow="reglages"]');
+  R.check('« Réglages » ouvre les réglages', await L.waitFor(() => page.evaluate(() => document.getElementById('dlg-settings').open), 2000));
   await page.keyboard.press('Escape');
-  await L.waitFor(() => page.evaluate(() => !document.getElementById('dlg-plan').open), 2000);
-  R.check('fermer la carte en liste rend le focus à « Vue »', await L.waitFor(() => page.evaluate(() => document.activeElement?.dataset?.ow === 'vue'), 1500), await page.evaluate(() => document.activeElement?.outerHTML?.slice(0, 80)));
+  await L.waitFor(() => page.evaluate(() => !document.getElementById('dlg-settings').open), 2000);
+  R.check('fermer les réglages rend le focus à « Réglages »', await L.waitFor(() => page.evaluate(() => document.activeElement?.dataset?.ow === 'reglages'), 1500), await page.evaluate(() => document.activeElement?.outerHTML?.slice(0, 80)));
+  if (await page.getAttribute('[data-ow="vue"]', 'aria-expanded') === 'true') await page.click('[data-ow="vue"]'); // la rangée reste dépliée : on la replie
 
   // ───── catalogue « Construire »
   await page.click('[data-ow="build"]');

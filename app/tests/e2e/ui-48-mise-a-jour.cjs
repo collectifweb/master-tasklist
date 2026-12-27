@@ -57,9 +57,7 @@ function archive() {
     await L.closeWelcome(page, 1500);
 
     const ouvrir = async () => {
-      await L.openPanel(page);
-      await page.click('[data-action="open-settings"]');
-      await page.waitForSelector('#dlg-settings[open]');
+      await L.openSettings(page); // le bouton Réglages, en bas de la colonne de la carte (l'Orée simplifiée)
       await page.waitForTimeout(700);
     };
     const fermer = async () => {

@@ -1,7 +1,8 @@
 // 17. Les cinq premiers pas (bible §11), suivis par le bandeau « Aujourd'hui » : chaque toucher mène au bon endroit
-// (fiche du chalet, ajout d'une tâche, « Fait » du Fil du jour, fiche de la parcelle, accueil d'une famille). Chaque pas
+// (fiche du chalet, ajout d'une tâche, fiche de la quête à terminer, fiche de la parcelle, accueil d'une famille). Chaque pas
 // est payé une seule fois au registre (clé pas:{id}), annoncé, et jamais écrit dans tasks.json, qui ne garde que la
-// tâche ajoutée. Liste de départ vide, date fixe en juin (potager ouvert). Titres fictifs.
+// tâche ajoutée. Liste de départ vide, date fixe en juin (potager ouvert). Titres fictifs. Après les cinq (l'Orée
+// simplifiée), « Aujourd'hui » dit ce qui se passe au village et « Cette semaine » compte les quêtes faites et ouvertes.
 const L = require('./lib.cjs');
 
 function juneMonday() {
@@ -23,7 +24,7 @@ const norm = (s) => String(s || '').replace(/\u00a0/g, ' ').replace(/\s+/g, ' ')
 const bandeau = (page) => page.evaluate(() => {
   const tx = (sel) => (document.querySelector(sel)?.textContent || '').replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim();
   const e = document.getElementById('bandeau-today');
-  return { today: tx('#bandeau-today'), semaine: tx('#bandeau-semaine'), rang: tx('#bandeau-rang'), coupe: e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1 };
+  return { today: tx('#bandeau-today'), kind: document.querySelector('.bandeau-today').dataset.kind, semaine: tx('#bandeau-semaine'), ouvertes: tx('#bandeau-ouvertes'), rang: tx('#bandeau-rang'), coupe: e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1 };
 });
 const pasKeys = (srv) => srv.ledger().filter((e) => String(e.key).startsWith('pas:')).map((e) => e.key);
 const sheetOpen = (page, id) => page.evaluate((id) => { const d = document.getElementById(id); return d.open && !d.classList.contains('is-closing'); }, id);
@@ -77,16 +78,17 @@ L.runScenario('17. premiers pas : cinq gestes depuis « Aujourd’hui », payés
   R.check('2. le bandeau suit : « Termine une vraie tâche » (en entier), 2 sur 5', b && b.today === 'Termine une vraie tâche' && !b.coupe, JSON.stringify(b || await bandeau(page)));
   await page.waitForTimeout(300);
 
-  // ───── 3. terminer : « Aujourd'hui » éclaire le Fil du jour et met le focus sur « Fait »
+  // ───── 3. terminer : « Aujourd'hui » ouvre la fiche de la quête (l'Orée simplifiée : plus de Fil du jour) ; elle se fait
+  // par sa coche, dans la liste
   await today(page);
-  const pointe = await page.evaluate(() => ({
-    focus: !!document.activeElement?.matches('#fil-quest [data-action="complete"]'),
-    eclaire: document.getElementById('fil-quest').classList.contains('is-pointed'),
-    titre: document.querySelector('#fil-quest .fil-title')?.textContent.trim(),
-    feuille: !!document.querySelector('dialog[open]'),
-  }));
-  R.check('3. « Aujourd’hui » : focus sur « Fait » de la quête au Fil du jour, carte éclairée, aucune feuille', pointe.focus && pointe.eclaire && pointe.titre === TITRE && !pointe.feuille, JSON.stringify(pointe));
-  await page.keyboard.press('Enter');
+  R.check('3. « Aujourd’hui » ouvre la fiche de la quête à terminer', await L.waitFor(() => page.evaluate((titre) => {
+    const d = document.getElementById('dlg-fiche');
+    return d.open && document.getElementById('fiche-title')?.value === titre;
+  }, TITRE), 2000));
+  await page.keyboard.press('Escape');
+  await L.waitFor(() => page.evaluate(() => !document.getElementById('dlg-fiche').open), 2000);
+  await L.openPanel(page);
+  await page.locator('#quest-list > li:first-child button.quest-check').click();
   R.check('3. pas « terminer » payé une fois : 5 Matériaux, avec la récompense de la quête', !!(await L.waitFor(() => paye(srv, 'terminer', { materials: 5 }) && srv.ledger().some((e) => e.type === 'reward'), 5000)), JSON.stringify(pasKeys(srv)));
   b = await L.waitFor(async () => { const x = await bandeau(page); return x.semaine === 'Premiers pas : 3 sur 5' ? x : null; }, 3000);
   R.check('3. le bandeau suit : « Sème le vieux potager » (en entier), 3 sur 5', b && b.today === 'Sème le vieux potager' && !b.coupe, JSON.stringify(b || await bandeau(page)));
@@ -107,9 +109,9 @@ L.runScenario('17. premiers pas : cinq gestes depuis « Aujourd’hui », payés
   R.check('5. pas « famille » payé une fois : 3 Énergie ; 1 habitant', !!(await L.waitFor(() => paye(srv, 'famille', { energy: 3 }) && srv.game()?.habitants === 1, 5000)), JSON.stringify(pasKeys(srv)));
   R.check('5. annoncé : « Les cinq premiers pas sont faits. »', !!(await L.waitFor(async () => (await L.said(page)).some((x) => norm(x.text).includes('Les cinq premiers pas sont faits.')), 3000)));
   await closeBat(page);
-  b = await L.waitFor(async () => { const x = await bandeau(page); return /quête faite/.test(x.semaine) ? x : null; }, 3000);
-  R.check('après les cinq : la semaine compte les vraies quêtes, rang « encore 2 habitants »', b && b.semaine === '1 quête faite sur 1 jour' && b.rang === 'encore 2 habitants', JSON.stringify(b || await bandeau(page)));
-  R.check('après les cinq : rien d’ouvert, « Aujourd’hui » propose d’ajouter une vraie tâche, sans texte coupé', b && b.today === 'Ajoute une vraie tâche' && !b.coupe, JSON.stringify(b));
+  b = await L.waitFor(async () => { const x = await bandeau(page); return /faite/.test(x.semaine) ? x : null; }, 3000);
+  R.check('après les cinq : la semaine compte les vraies quêtes faites et ouvertes, rang « encore 2 habitants »', b && b.semaine === '1 faite' && b.ouvertes === '0 ouverte' && b.rang === 'encore 2 habitants', JSON.stringify(b || await bandeau(page)));
+  R.check('après les cinq : rien de prévu au village, « Aujourd’hui » le dit, sans texte coupé', b && b.today === 'Rien de prévu' && b.kind === 'rien' && !b.coupe, JSON.stringify(b));
   await shot(page, '17-premiers-pas');
   // le compteur rattrape le serveur quand l'animation de la famille est passée
   const hud = async () => Promise.all(['energie', 'materiaux', 'nourriture', 'habitants'].map((n) => L.resValue(page, n)));

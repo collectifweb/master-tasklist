@@ -66,11 +66,10 @@ L.runScenario('32. Double toucher : un geste qui dépense ne se fait qu’une fo
   R.check('… et aucun niveau n’est acheté', spentSince(g0, srv.game()), JSON.stringify({ avant: g0.niveaux, apres: srv.game().niveaux }));
   await closeAll(page);
 
-  // ───── « Accueillir une famille » touché deux fois (fiche du chalet par la carte en liste)
-  await L.openPlan(page);
-  await L.waitFor(() => isOpen(page, 'dlg-plan'), 2000);
-  await page.waitForTimeout(450);
-  await page.click('#dlg-plan [data-bat="chalet-1"]');
+  // ───── « Accueillir une famille » touché deux fois (fiche du chalet ouverte au clavier depuis la carte : en vue
+  // d'ensemble, l'objet ne prend pas le toucher, et la carte en liste est retirée depuis l'Orée simplifiée)
+  await page.focus('.ow-ent[data-id="chalet-1"]');
+  await page.keyboard.press('Enter');
   await L.waitFor(() => page.evaluate(() => document.getElementById('dlg-batiment').open && document.getElementById('dlg-batiment').dataset.batId === 'chalet-1'), 2000);
   await page.waitForTimeout(800);
   const label = await page.evaluate(() => document.querySelector('#dlg-batiment [data-action="bat-geste"]').textContent.trim());

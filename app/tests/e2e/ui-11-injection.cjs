@@ -17,8 +17,8 @@ L.runScenario('11. injection : aucune donnée hostile ne s’exécute', async ({
   const hit = () => page.evaluate(() => !!window.__hit);
   const injected = () => page.evaluate(() => document.querySelectorAll('img[src="x"], #app script, dialog script').length);
   await page.waitForTimeout(500);
-  R.check('Fil du jour : rien exécuté, aucune balise injectée', !(await hit()) && (await injected()) === 0);
-  R.check('Fil du jour : le titre est affiché en texte', (await page.textContent('#fil-quest .fil-title')).includes('<img'));
+  R.check('premier rendu (panneau caché) : rien exécuté, aucune balise injectée', !(await hit()) && (await injected()) === 0);
+  R.check('liste : le titre est affiché en texte', (await page.textContent('#quest-list > li:first-child .quest-title')).includes('<img'));
   await L.openPanel(page);
   await page.waitForTimeout(300);
   R.check('liste : rien exécuté', !(await hit()) && (await injected()) === 0);
@@ -32,7 +32,7 @@ L.runScenario('11. injection : aucune donnée hostile ne s’exécute', async ({
   R.check('« Pourquoi ? » : rien exécuté', !(await hit()) && (await injected()) === 0);
   await page.keyboard.press('Escape'); await page.waitForTimeout(400);
   await page.keyboard.press('Escape'); await page.waitForTimeout(400);
-  await page.locator('#fil-quest [data-action="complete"]').click().catch(() => {});
+  await page.locator('#quest-list > li:first-child button.quest-check').click().catch(() => {});
   await page.waitForTimeout(900);
   R.check('annonce de gain : rien exécuté', !(await hit()) && (await injected()) === 0);
   await page.reload(); await L.ready(page); await page.waitForTimeout(400);

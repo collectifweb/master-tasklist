@@ -9,7 +9,8 @@
 //     niveau 3, trop cher, reste visible avec le cadenas et la raison du cœur, redite au toucher, sans rien acheter ;
 //   - même chemin au clavier par « Construire » → onglet Quartiers, atteint par la flèche droite (lot L : « 6 → 7 par
 //     récolte », le prix en pastilles, en pointillés quand il en manque ; la fiche s'empile sur le catalogue, Échap la referme
-//     seule) et par « Vue » → Carte en liste ; « Voir les quêtes » ferme toutes les feuilles et filtre la liste ;
+//     seule) et par la plaque du quartier sur la carte (l'Orée simplifiée : plus de carte en liste) ; « Voir les quêtes »
+//     ferme toutes les feuilles, montre les puces des quartiers et filtre la liste ;
 //   - cibles de 44 px, aucun défilement horizontal. Données fictives seulement.
 const L = require('./lib.cjs');
 const day = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
@@ -96,7 +97,7 @@ const hit = (page, s) => page.evaluate((s) => {
 }, s);
 const closed = (page, id) => L.waitFor(() => page.evaluate((id) => !document.getElementById(id).open, id), 2000);
 
-L.runScenario('31. Niveaux de quartier : fiche, achat par permis, catalogue et carte en liste', async ({ R, srv, newPage, tag, shot }) => {
+L.runScenario('31. Niveaux de quartier : fiche, achat par permis, catalogue et plaques au clavier', async ({ R, srv, newPage, tag, shot }) => {
   const compact = tag < 1000;
   const { page, context } = await newPage({}, { hasTouch: true, isMobile: compact });
   await context.addInitScript(L.VOICES);
@@ -210,7 +211,7 @@ L.runScenario('31. Niveaux de quartier : fiche, achat par permis, catalogue et c
   await page.keyboard.press('Escape');
   R.check('Échap ferme la fiche', await closed(page, 'dlg-quartier'));
 
-  // ───── filtres déjà posés dans la liste (« Faites », une recherche, « 15 min ») : « Voir les quêtes » les retire plus bas
+  // ───── filtres déjà posés dans la liste (« Faites », une recherche, « Rapides ») : « Voir les quêtes » les retire plus bas
   await page.waitForTimeout(400);
   await L.openPanel(page);
   await page.click('.seg-option:has(input[value="done"])');
@@ -287,10 +288,11 @@ L.runScenario('31. Niveaux de quartier : fiche, achat par permis, catalogue et c
   await page.keyboard.press('Enter');
   R.check('« Voir les quêtes Maison (1) » ferme la fiche et le catalogue, ouvre le panneau filtré', await L.waitFor(() => page.evaluate(() => !document.getElementById('dlg-quartier').open && !document.getElementById('dlg-construire').open
     && document.getElementById('app').dataset.panel === 'open'
+    && !document.getElementById('chips-quartiers').hidden
     && document.querySelector('.chip[data-quartier="atelier"]').getAttribute('aria-pressed') === 'true'
     && [...document.querySelectorAll('#quest-list .quest-title')].map((e) => e.textContent.trim()).join('|') === 'Changer une ampoule'), 2500), f.quetes);
   const filtres = await page.evaluate(() => ({ statut: document.querySelector('input[name="statut"]:checked')?.value, search: document.getElementById('search').value, quick: document.querySelector('.chip[data-filter="quick"]').getAttribute('aria-pressed'), liste: [...document.querySelectorAll('#quest-list:not([hidden]) .quest-title')].map((e) => e.textContent.trim()) }));
-  R.check('« Voir les quêtes » remet « À faire », vide la recherche et retire « 15 min » : la liste montre la quête comptée', filtres.statut === 'todo' && filtres.search === '' && filtres.quick === 'false' && filtres.liste.join('|') === 'Changer une ampoule', JSON.stringify(filtres));
+  R.check('« Voir les quêtes » remet « À faire », vide la recherche et retire « Rapides » : la liste montre la quête comptée', filtres.statut === 'todo' && filtres.search === '' && filtres.quick === 'false' && filtres.liste.join('|') === 'Changer une ampoule', JSON.stringify(filtres));
   const foc = await L.waitFor(() => page.evaluate(() => {
     const a = document.activeElement;
     if (!a || !a.matches('#quest-list .quest-main')) return null;
@@ -301,25 +303,21 @@ L.runScenario('31. Niveaux de quartier : fiche, achat par permis, catalogue et c
   R.check('au clavier, le focus arrive sur la quête de la liste filtrée, visible', foc && foc.titre === 'Changer une ampoule' && foc.vu, JSON.stringify(foc || await page.evaluate(() => document.activeElement?.outerHTML?.slice(0, 80))));
   await page.locator('.chip[data-quartier="atelier"]').click(); // retire le filtre
 
-  // ───── clavier : « Vue » → Carte en liste → « Ouvrir la fiche »
-  await L.openPlan(page);
-  await page.waitForSelector('#dlg-plan[open]');
-  await page.waitForTimeout(450);
-  const open = await page.evaluate(() => { const b = document.querySelector('#dlg-plan .ow-plan-open[data-quartier="mairie"]'); const r = b.getBoundingClientRect(); return { label: b.getAttribute('aria-label'), text: b.textContent.trim(), w: r.width, h: r.height }; });
-  R.check('Carte en liste : « Ouvrir la fiche », nommé par le quartier, 44 px', open.text === 'Ouvrir la fiche' && open.label === 'Ouvrir la fiche de la Mairie' && open.w >= 43.99 && open.h >= 43.99, JSON.stringify(open));
-  await page.focus('#dlg-plan .ow-plan-open[data-quartier="mairie"]');
+  // ───── clavier : la plaque de la Mairie sur la carte → Entrée (en compact, le panneau ouvert couvre la carte : « Fermer »)
+  if (compact) { await page.click('.panel-toggle'); await page.waitForTimeout(450); }
+  const pm = await page.evaluate(() => { const b = document.querySelector('.ow-plaque[data-sector="mairie"]'); const r = b.getBoundingClientRect(); return { label: b.getAttribute('aria-label'), w: r.width, h: r.height }; });
+  R.check('plaque de la Mairie : nommée par le quartier, 44 px', /^Mairie/.test(pm.label || '') && pm.w >= 43.99 && pm.h >= 43.99, JSON.stringify(pm));
+  await page.focus('.ow-plaque[data-sector="mairie"]');
   await page.keyboard.press('Enter');
   await L.waitFor(() => page.evaluate(() => document.getElementById('dlg-quartier').open), 2000);
   await page.waitForTimeout(450);
   f = await fiche(page);
-  R.check('Entrée : fiche de la Mairie posée sur la carte en liste, 18 → 15, « niveau 1 · moins cher »', f.open && f.quartier === 'mairie' && f.pile.join() === 'dlg-plan,dlg-quartier' && f.compare.avant === '18' && f.compare.apres === '15' && f.compare.ecart === null && f.compare.legendes === 'maintenant | niveau 1 · moins cher', JSON.stringify({ q: f.quartier, pile: f.pile, compare: f.compare }));
-  await shot(page, '31-plan-fiche');
+  R.check('Entrée : fiche de la Mairie, 18 → 15, « niveau 1 · moins cher »', f.open && f.quartier === 'mairie' && f.pile.join() === 'dlg-quartier' && f.compare.avant === '18' && f.compare.apres === '15' && f.compare.ecart === null && f.compare.legendes === 'maintenant | niveau 1 · moins cher', JSON.stringify({ q: f.quartier, pile: f.pile, compare: f.compare }));
+  await shot(page, '31-plaque-fiche');
   await page.keyboard.press('Escape');
   await closed(page, 'dlg-quartier');
   await page.waitForTimeout(200);
-  R.check('Échap ne ferme que la fiche ; la carte en liste reste, le focus sur « Ouvrir la fiche »', await page.evaluate(() => document.getElementById('dlg-plan').open && document.activeElement?.dataset?.quartier === 'mairie'));
-  await page.keyboard.press('Escape');
-  await closed(page, 'dlg-plan');
+  R.check('Échap ferme la fiche et rend le focus à la plaque de la Mairie', await page.evaluate(() => document.activeElement?.dataset?.sector === 'mairie'), await page.evaluate(() => document.activeElement?.outerHTML?.slice(0, 80)));
   R.check('aucun défilement horizontal', await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
 
   // ───── plafond des permis (lot M) : à 4 en main, la fiche du quartier n'en parle plus (lot L : la fiche Permis le dit) ;
