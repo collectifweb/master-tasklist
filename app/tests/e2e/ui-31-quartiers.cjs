@@ -2,7 +2,7 @@
 //   - compteur « Permis » de la barre des ressources (et plus de pastille sur « Construire ») ; plaques « Champs · niv. 0 », sans barre,
 //     avec la pastille « on peut monter » (lot L) tant qu'un niveau est payable ;
 //   - toucher une plaque ouvre la fiche du quartier (lot L) : l'avant et l'après (« 4 → 5 », « +1 »), le prix en pastilles
-//     (en pointillés avec « il manque N » quand il en manque), la règle dans un repli fermé ; plus les permis en main ;
+//     (en pointillés avec « il manque N » quand il en manque), sans repli (l'Orée simplifiée) ; plus les permis en main ;
 //   - achat : un double toucher n'achète qu'un niveau ; la fiche se range, puis la carte de récompense (lot L) : « Niveau 1 »,
 //     « Champs », 4 → 5, la réplique de Fanal (au niveau 1 seulement, pas dans sa bulle), nommée et décrite pour le lecteur
 //     d'écran, le focus sur « Continuer » ; plaque et compteur à jour ; la fiche rouverte montre le niveau suivant ; le
@@ -49,7 +49,7 @@ const fiche = (page) => page.evaluate(() => {
     }).join(', '),
     prix: sp(d.querySelector('#qrt-prix')?.textContent),
     permis: !!d.querySelector('#qrt-permis') || /Tu as|Tu n’as aucun permis|Le prochain/.test(d.querySelector('.qrt-body').textContent),
-    regle: (() => { const r = d.querySelector('.repli'); return r ? { open: r.open, resume: sp(r.querySelector('summary').textContent), texte: sp(r.querySelector('p').textContent), h: r.querySelector('summary').getBoundingClientRect().height } : null; })(),
+    replis: d.querySelectorAll('details').length,
     monter: b ? { text: sp(b.textContent), niveau: b.dataset.niveau, off: b.getAttribute('aria-disabled') === 'true', primaire: b.classList.contains('btn--primary'), desc: b.getAttribute('aria-describedby'), lock: !!b.querySelector('use[href$="#i-lock"]') } : null,
     raison: raison ? { text: sp(raison.textContent), cache: raison.classList.contains('sr-only') } : null,
     max: sp(d.querySelector('.qrt-max')?.textContent),
@@ -129,7 +129,7 @@ L.runScenario('31. Niveaux de quartier : fiche, achat par permis, catalogue et c
   R.check('… dessin muet, phrase lue « Maintenant : 4 Nourriture par récolte du potager. Niveau 1 : 5 … »', f.compare.muet && f.compare.sr === 'Maintenant : 4 Nourriture par récolte du potager. Niveau 1 : 5 Nourriture par récolte du potager.', f.compare.sr);
   R.check('prix en pastilles : permis 1, Énergie 80, Matériaux 60, aucune en pointillés ; phrase lue « Prix : 1 permis, 80 Énergie et 60 Matériaux. »', f.pastilles === 'permis 1 plein, energie 80 plein, materiaux 60 plein' && f.prix === 'Prix : 1 permis, 80 Énergie et 60 Matériaux.', JSON.stringify({ p: f.pastilles, prix: f.prix }));
   R.check('plus de permis en main dans la fiche (la tuile « Permis » les dit)', !f.permis);
-  R.check('repli « Comment ça marche » fermé, 44 px, avec la règle des niveaux', f.regle && !f.regle.open && f.regle.resume === 'Comment ça marche' && f.regle.h >= 43.99 && f.regle.texte === 'Au départ : 4 Nourriture par récolte du potager. Aux niveaux 1, 2 et 3 : 5, 6 et 7. Chaque niveau coûte des permis : touche « Permis » en haut pour savoir comment en gagner.', JSON.stringify(f.regle));
+  R.check('plus de repli « Comment ça marche » (l’Orée simplifiée : l’avant et l’après le disent)', f.replis === 0, String(f.replis));
   R.check('« Monter au niveau 1 » : bouton principal actif, décrit par le prix', f.monter && f.monter.text === 'Monter au niveau 1' && !f.monter.off && f.monter.primaire && f.monter.desc === 'qrt-prix', JSON.stringify(f.monter));
   R.check('« Voir les quêtes Terrain (1) »', f.quetes === 'Voir les quêtes Terrain (1)', f.quetes);
   R.check('fiche : cibles de 44 px, aucun défilement horizontal', !f.small.length && !f.wide && !f.scroll, JSON.stringify({ small: f.small, wide: f.wide, scroll: f.scroll }));

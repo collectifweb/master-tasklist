@@ -1,7 +1,7 @@
 // 51. Le phare, premier des Grands travaux (lot O), aux trois largeurs. Un village fictif au rang Bourg (12 habitants).
 //   - au départ : le vieux phare éteint sur l'île, touchable et nommé ;
 //   - le toucher ouvre sa fiche : « Le phare », « 4 étapes à bâtir », l'avant et l'après en dessins, les quatre étapes, le
-//     prix en pastilles, la règle dans un repli fermé, « Bâtir la fondation » ; cibles de 44 px, aucun débordement ;
+//     prix en pastilles, sans repli (l'Orée simplifiée), « Bâtir la fondation » ; cibles de 44 px, aucun débordement ;
 //   - payer : un double toucher ne paie qu'une étape ; la fiche se range, l'échafaudage monte du rocher (de bas en haut), la
 //     phrase lue, la réplique de Fanal, le clavier sur le phare ; rouverte, la fiche montre le chantier et ses jours
 //     travaillés, « Bâtir la tour » à plat, et son toucher redit l'état du chantier sans rien payer ;
@@ -81,12 +81,11 @@ const PISTE = () => {
 };
 const anims = (page) => page.evaluate(() => [...(window.__animsPhare || [])].sort());
 
-/** Fiche ouverte : identité, dessins, étapes, prix, bouton, repli, cibles et débordement. */
+/** Fiche ouverte : identité, dessins, étapes, prix, bouton, replis (aucun), cibles et débordement. */
 const fiche = (page) => page.evaluate(() => {
   const sp = (s) => String(s || '').replace(/\s+/g, ' ').trim();
   const d = document.getElementById('dlg-travaux');
   const b = d.querySelector('[data-action="trv-batir"]');
-  const r = d.querySelector('.repli');
   const small = [...d.querySelectorAll('button, summary')].map((x) => [x, x.getBoundingClientRect()])
     .filter(([, q]) => q.width && (q.width < 43.99 || q.height < 43.99)).map(([x, q]) => `${x.dataset.action || x.tagName} ${q.width.toFixed(0)}×${q.height.toFixed(0)}`);
   const wide = [...d.querySelectorAll('*')].some((e) => { const q = e.getBoundingClientRect(); return q.width && (q.left < -1 || q.right > innerWidth + 1); });
@@ -105,7 +104,7 @@ const fiche = (page) => page.evaluate(() => {
     max: sp(d.querySelector('.qrt-max')?.textContent),
     lanterne: sp(d.querySelector('.esc-lanterne')?.textContent),
     allumer: (() => { const a = d.querySelector('[data-action="esc-allumer"]'); return a ? { text: sp(a.textContent), off: a.getAttribute('aria-disabled') === 'true' } : null; })(),
-    repli: r ? { open: r.open, resume: sp(r.querySelector('summary').textContent) } : null,
+    replis: d.querySelectorAll('details').length,
     focus: d.contains(document.activeElement),
     small, wide,
   };
@@ -156,7 +155,7 @@ L.runScenario('51 · le phare, premier des Grands travaux', async ({ R, srv, tag
     R.check(`fiche : les quatre étapes, aucune finie (${tag})`, f.etapes === 'Fondation, Tour, Galerie, Lanterne', f.etapes);
     R.check(`fiche : le prix en pastilles (250 Énergie, 500 Matériaux), lu (${tag})`, f.pastilles === 'energie 250, materiaux 500' && f.prix === 'Prix de la fondation : 250 Énergie et 500 Matériaux.', JSON.stringify({ p: f.pastilles, prix: f.prix }));
     R.check(`fiche : « Bâtir la fondation », bouton principal décrit par le prix (${tag})`, f.batir && f.batir.text === 'Bâtir la fondation' && !f.batir.off && f.batir.primaire && f.batir.desc === 'trv-prix', JSON.stringify(f.batir));
-    R.check(`fiche : la règle dans un repli fermé (${tag})`, f.repli && !f.repli.open && f.repli.resume === 'Comment ça marche', JSON.stringify(f.repli));
+    R.check(`fiche : plus de repli « Comment ça marche » (${tag})`, f.replis === 0, String(f.replis));
     R.check(`fiche : cibles de 44 px, aucun débordement (${tag})`, !f.small.length && !f.wide && !(await scroll(page)), JSON.stringify({ small: f.small, wide: f.wide }));
     await shot(page, '51-fiche');
 

@@ -3,9 +3,12 @@
 //     part dans la partie du serveur (game.reglages.queteDefaut), jamais dans le registre ni dans les tâches ;
 //   - le formulaire d'ajout du même appareil, puis celui d'un SECOND appareil (autre contexte : autre stockage local), montrent
 //     8, 3, 2 ; la quête créée sur le second appareil les porte ; le prénom, lui, reste sur l'appareil ;
-//   - le compteur « Permis » de la barre des ressources vaut game.permis.dispo ; sa fiche montre les permis en main (cases sur
-//     4), les crans du prochain, le coût des niveaux 1 à 3 et, repliées, les autres sources ; « Construire » ne porte plus ni
+//   - le compteur « Permis » de la barre des ressources vaut game.permis.dispo ; sa fiche dit à quoi ils servent et montre
+//     les permis en main (cases sur 4), rien de plus (l'Orée simplifiée, 26 décembre 2026) ; « Construire » ne porte plus ni
 //     chiffre ni pastille ;
+//   - les fiches Énergie, Matériaux, Nourriture et Habitants : le chiffre en tête (« En réserve », la Nourriture sur sa
+//     réserve, les Habitants sur les places des chalets), puis la seule ligne « D'où ça vient » ;
+//   - « Nouvelle quête » a un champ d'échéance, sans phrase d'aide sous le titre ; la date choisie est gardée dans la quête ;
 //   - la barre de cinq puces tient à 360, 390, 834 et 1280 px : aucun chiffre ni mot coupé, aucune puce hors de la barre, cibles
 //     de 44 px, aucun défilement horizontal ;
 //   - fiche de quartier : l'achat range les feuilles (lot L) ; un second toucher au même endroit, une fois la fiche partie,
@@ -46,7 +49,7 @@ const barre = (page) => page.evaluate(() => {
   return out;
 });
 
-L.runScenario('33. Réglages (quête par défaut sur tous les appareils) et compteur Permis', async ({ R, srv, newPage, tag, shot }) => {
+L.runScenario('33. Réglages (quête par défaut sur tous les appareils) et compteur Permis', async ({ R, srv, newPage, tag, shot, core }) => {
   const compact = tag < 1000;
 
   // ───── appareil 1 : Réglages, « Quête par défaut »
@@ -116,31 +119,50 @@ L.runScenario('33. Réglages (quête par défaut sur tous les appareils) et comp
   const aide = await page.evaluate(() => {
     const sp = (x) => String(x || '').replace(/\s+/g, ' ').trim();
     const d = document.getElementById('dlg-help');
-    const rep = d.querySelector('details.repli');
     return { titre: sp(d.querySelector('.help-title')?.textContent), picto: !!d.querySelector('.help-title use[href$="#i-permis"]'),
-      sous: sp(d.querySelector('.permis-sous')?.textContent), lignesAnciennes: d.querySelectorAll('.help-line').length,
-      enMain: sp(d.querySelector('#permis-main-t')?.textContent), val: sp(d.querySelector('#permis-main-t')?.closest('.permis-bloc').querySelector('.permis-val')?.textContent),
+      sous: sp(d.querySelector('.permis-sous')?.textContent), lignes: d.querySelectorAll('.help-line').length,
+      enMain: sp(d.querySelector('.help-t')?.textContent), val: sp(d.querySelector('.help-val')?.textContent),
       cases: d.querySelectorAll('.permis-case').length, pleines: d.querySelectorAll('.permis-case[data-plein]').length,
-      prochain: sp(d.querySelector('#permis-prochain-t')?.closest('.permis-bloc').querySelector('.permis-val')?.textContent),
-      crans: d.querySelectorAll('.crans[data-res="permis"] > span').length, cransPleins: d.querySelectorAll('.crans[data-res="permis"] > span[data-plein]').length,
-      cransMuets: d.querySelector('.crans')?.getAttribute('aria-hidden') === 'true',
-      note: sp(d.querySelector('.permis-note')?.textContent),
-      niveaux: [...d.querySelectorAll('.permis-niv')].map((li) => [sp(li.querySelector('.permis-niv-t').textContent), sp(li.querySelector('.pastille b').textContent), sp(li.querySelector('.pastille .sr-only').textContent)]),
-      repli: rep ? { ouvert: rep.open, resume: sp(rep.querySelector('summary').textContent), texte: sp(rep.querySelector('p').textContent) } : null,
+      blocs: d.querySelectorAll('.permis-bloc').length, reste: d.querySelectorAll('.crans, details, .permis-niv, .permis-note').length,
       wide: [...d.querySelectorAll('*')].some((e) => { const r = e.getBoundingClientRect(); return r.width && (r.left < -1 || r.right > innerWidth + 1); }) };
   });
-  const attendu = aide.cransPleins >= 4 ? 'avec ta prochaine quête payée' : aide.cransPleins === 3 ? 'dans 1 jour' : `dans ${4 - aide.cransPleins} jours`;
   R.check('aide « Permis » : titre et pictogramme du permis', aide.titre === 'Permis' && aide.picto, JSON.stringify({ t: aide.titre, p: aide.picto }));
-  R.check('aide « Permis » : une fiche imagée, plus les trois lignes de texte', aide.sous === 'Pour monter les quartiers' && aide.lignesAnciennes === 0, JSON.stringify({ sous: aide.sous, l: aide.lignesAnciennes }));
-  R.check('aide « Permis » : en main, « 3 sur 4 au plus » et 3 cases pleines sur 4', aide.enMain === 'En main' && aide.val === '3 sur 4 au plus' && aide.cases === 4 && aide.pleines === 3, JSON.stringify({ v: aide.val, c: aide.cases, p: aide.pleines }));
-  R.check('aide « Permis » : le prochain, 4 crans muets et le délai qui leur correspond', aide.crans === 4 && aide.cransMuets && aide.prochain === attendu && aide.note === 'Un cran par jour où tu termines au moins une quête.', JSON.stringify({ crans: aide.crans, pleins: aide.cransPleins, vu: aide.prochain, attendu, note: aide.note }));
-  R.check('aide « Permis » : ce que coûte un quartier, 1, 2 puis 3 permis aux niveaux 1 à 3', JSON.stringify(aide.niveaux) === JSON.stringify([['niveau 1', '1', 'Permis'], ['niveau 2', '2', 'Permis'], ['niveau 3', '3', 'Permis']]), JSON.stringify(aide.niveaux));
-  R.check('aide « Permis » : les autres sources repliées (rang, saison, scientifique)', aide.repli && !aide.repli.ouvert && aide.repli.resume === 'D’autres façons d’en gagner' && /rang/.test(aide.repli.texte) && /saison/.test(aide.repli.texte) && /scientifique/.test(aide.repli.texte), JSON.stringify(aide.repli));
+  R.check('aide « Permis » : « Pour monter le niveau d’un quartier », sans ligne de texte', aide.sous === 'Pour monter le niveau d’un quartier' && aide.lignes === 0, JSON.stringify({ sous: aide.sous, l: aide.lignes }));
+  R.check('aide « Permis » : en main, « 3 sur 4 au plus » et 3 cases pleines sur 4', aide.enMain === 'En main' && aide.val === '3 sur 4 au plus' && aide.cases === 4 && aide.pleines === 3, JSON.stringify(aide));
+  R.check('aide « Permis » : rien après les cases (ni le prochain, ni le coût d’un quartier, ni repli)', aide.blocs === 1 && aide.reste === 0, JSON.stringify({ b: aide.blocs, r: aide.reste }));
   R.check('aide « Permis » : aucun débordement horizontal', !aide.wide);
   await shot(page, '33-aide');
   await page.keyboard.press('Escape');
   await L.waitFor(async () => !(await isOpen(page, 'dlg-help')), 2000);
   await page.waitForTimeout(300);
+
+  // fiches des quatre ressources : le chiffre en tête, puis « D'où ça vient » seul
+  const gR = srv.game();
+  const fmt = (n) => String(Math.floor(Math.round(n * 10) / 10));
+  const attendus = {
+    energie: ['En réserve', fmt(gR.resources.energy), 'Chaque tâche terminée et certains bâtiments.'],
+    materiaux: ['En réserve', fmt(gR.resources.materials), 'Chaque tâche terminée et certains bâtiments.'],
+    nourriture: ['En réserve', `${fmt(gR.resources.food)} sur ${core.stockage(gR)}`, 'Les récoltes et certains bâtiments.'],
+    habitants: ['Au village', `${gR.habitants} sur ${core.logements(gR).places} places`, 'Les familles accueillies dans les chalets, contre de la Nourriture.'],
+  };
+  for (const [res, [label, val, source]] of Object.entries(attendus)) {
+    await page.click(`.res[data-res="${res}"]`);
+    await L.waitFor(() => isOpen(page, 'dlg-help'), 2000);
+    await page.waitForTimeout(450);
+    const f = await page.evaluate(() => {
+      const sp = (x) => String(x || '').replace(/\s+/g, ' ').trim();
+      const d = document.getElementById('dlg-help');
+      return { t: sp(d.querySelector('.help-t')?.textContent), v: sp(d.querySelector('.help-val')?.textContent),
+        lignes: [...d.querySelectorAll('.help-line')].map((l) => [sp(l.querySelector('dt').textContent), sp(l.querySelector('dd').textContent)]),
+        wide: [...d.querySelectorAll('*')].some((e) => { const r = e.getBoundingClientRect(); return r.width && (r.left < -1 || r.right > innerWidth + 1); }) };
+    });
+    R.check(`fiche ${res} : « ${label} · ${val} », puis « D’où ça vient » seul, sans débordement`, f.t === label && f.v === val
+      && JSON.stringify(f.lignes) === JSON.stringify([['D’où ça vient', source]]) && !f.wide, JSON.stringify(f));
+    if (res === 'nourriture') await shot(page, '33-nourriture');
+    await page.keyboard.press('Escape');
+    await L.waitFor(async () => !(await isOpen(page, 'dlg-help')), 2000);
+    await page.waitForTimeout(300);
+  }
 
   // Réglages
   await L.openPanel(page);
@@ -187,10 +209,15 @@ L.runScenario('33. Réglages (quête par défaut sur tous les appareils) et comp
   await p2.waitForSelector('#dlg-add[open]');
   await settle(p2);
   R.check('appareil 2 : le formulaire d’ajout montre les mêmes valeurs, 8, 3, 2', await steppers(p2, '#dlg-add') === '8,3,2', await steppers(p2, '#dlg-add'));
+  R.check('« Nouvelle quête » : un champ d’échéance, plus de phrase d’aide sous le titre', await p2.evaluate(() => {
+    const d = document.getElementById('dlg-add');
+    return d.querySelector('#add-deadline')?.type === 'date' && d.querySelector('label[for="add-deadline"]')?.textContent.trim() === 'Échéance' && !d.querySelector('#add-title-hint');
+  }));
   await shot(p2, '33-appareil2');
   await p2.fill('#add-title', 'Vider la remise');
+  await p2.fill('#add-deadline', day(3));
   await p2.click('#dlg-add [data-action="add-submit"]');
-  R.check('la quête créée sur l’appareil 2 porte priorité 8, durée 3, effort 2', await L.waitFor(() => { const q = srv.readTasks().find((x) => x.task === 'Vider la remise'); return q && q.priority === 8 && q.length === 3 && q.difficulty === 2; }, 8000), JSON.stringify(srv.readTasks().find((x) => x.task === 'Vider la remise')));
+  R.check('la quête créée sur l’appareil 2 porte priorité 8, durée 3, effort 2, et l’échéance choisie', await L.waitFor(() => { const q = srv.readTasks().find((x) => x.task === 'Vider la remise'); return q && q.priority === 8 && q.length === 3 && q.difficulty === 2 && q.deadline === day(3); }, 8000), JSON.stringify(srv.readTasks().find((x) => x.task === 'Vider la remise')));
   await second.context.close();
 
   // ───── deux appareils en même temps : un enregistrement du prénom seul n'écrase pas la quête réglée entre-temps ailleurs

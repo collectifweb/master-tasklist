@@ -97,8 +97,8 @@ test('fiches : au Garage, la comparaison montre la tournée (0 → 1) et non « 
   assert.equal(nb(effetText('garage', 3)), 'Tournée d’hiver : 1 Nourriture à chaque visite du jour, de novembre à avril');
   const ctx = (n, day) => ({ game: village(day, n).game, ledger: [], tasks: [], now: new Date(at(day)) });
   for (const [n, jour] of [[2, JUILLET], [2, JANVIER], [3, JUILLET], [1, JUILLET]]) assert.equal(quartierModel(ctx(n, jour), 'garage').maintenant, '', `niveau ${n}, ${jour}`);
-  assert.match(nb(quartierModel(ctx(2, JANVIER), 'garage').regle), /Aux niveaux 1, 2 et 3 : 4, 3 et 3\. Au niveau 3, en plus, la tournée d’hiver : 1 Nourriture à chaque visite du jour/);
-  assert.doesNotMatch(nb(quartierModel(ctx(2, JANVIER), 'champs').regle), /tournée/);
+  // la règle du repli « Comment ça marche » n'existe plus (l'Orée simplifiée, 26 décembre 2026) : la comparaison la montre
+  assert.equal(quartierModel(ctx(2, JANVIER), 'garage').regle, undefined);
   const rm = recompenseModel({ quartier: 'garage', niveau: 3 });
   assert.deepEqual([rm.picto, rm.avant, rm.apres], ['nourriture', '0', '1']);
   const r2 = recompenseModel({ quartier: 'garage', niveau: 2 });

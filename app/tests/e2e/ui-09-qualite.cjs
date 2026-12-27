@@ -41,11 +41,11 @@ L.runScenario('9. qualité : défilement, cibles, mouvement réduit, clavier', a
     R.check(`${label} : toutes les cibles ≥ 44 px`, a.small.length === 0, a.small.slice(0, 6).join(' ; '));
   };
   await audit('carte au lancement (panneau caché)');
-  // aide d'une ressource (trois lignes : ce que c'est, d'où ça vient, à quoi ça sert)
+  // fiche d'une ressource (l'Orée simplifiée : le chiffre en tête, puis « D'où ça vient » seul)
   await page.click('.res[data-res="nourriture"]');
   await page.waitForSelector('#dlg-help[open]'); await page.waitForTimeout(400);
   await audit('aide de la Nourriture');
-  R.check('aide de la Nourriture : trois lignes', await page.locator('#dlg-help .help-line').count() === 3);
+  R.check('aide de la Nourriture : le chiffre en tête, puis une seule ligne', await page.locator('#dlg-help .help-tete').count() === 1 && await page.locator('#dlg-help .help-line').count() === 1);
   await shot(page, '09-aide-ressource');
   await page.keyboard.press('Escape'); await page.waitForTimeout(500);
   await L.openPanel(page);

@@ -100,7 +100,7 @@ const fiche = (page) => page.evaluate(() => {
     prix: sp(d.querySelector('#esc-allumer-prix')?.textContent),
     raisonAllumer: sp(d.querySelector('#esc-allumer-raison')?.textContent),
     raisonVue: !!d.querySelector('#esc-allumer-raison:not(.sr-only)'),
-    regle: sp(d.querySelector('.repli p')?.textContent),
+    replis: d.querySelectorAll('details').length,
     focus: d.contains(document.activeElement),
     small, wide,
   };
@@ -164,7 +164,7 @@ L.runScenario('53 · le phare allumé et ses escales', async ({ R, srv, tag, cor
       && f.lanterne.text === 'Éteint. Allumé pour la semaine, il attire un voilier de plaisanciers.' && !f.scene.allume && f.scene.legende === 'Debout' && !f.escale && !f.route, JSON.stringify(f));
     R.check(`fiche : « Allumer le phare », principal, décrit par son prix (100 Énergie en pastille) (${tag})`, f.allumer && f.allumer.text === 'Allumer le phare' && !f.allumer.off && f.allumer.primaire && f.allumer.desc === 'esc-allumer-prix'
       && f.pastilles === 'energie 100' && f.prix === 'Prix pour l’allumer cette semaine : 100 Énergie.' && !f.raisonAllumer, JSON.stringify({ a: f.allumer, p: f.pastilles, prix: f.prix }));
-    R.check(`fiche : la règle des escales dans le repli (${tag})`, /^Allumé, le phare brille jusqu’au dimanche, pour 100 Énergie\. .+ coûte 20 Nourriture/.test(f.regle), f.regle);
+    R.check(`fiche : plus de repli de la règle des escales (${tag})`, f.replis === 0, String(f.replis));
     R.check(`fiche : cibles de 44 px, aucun débordement (${tag})`, !f.small.length && !f.wide && !(await scroll(page)), JSON.stringify({ small: f.small, wide: f.wide }));
     await shot(page, '53-eteint');
 

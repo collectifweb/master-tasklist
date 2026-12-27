@@ -1,6 +1,6 @@
 // Fiche d'un quartier (docs/conception-niveaux-quartiers.md, §7 ; lot L) : l'avant et l'après du niveau suivant
 // (« 4 → 5 », « +1 »), son prix en pastilles (permis, Énergie, Matériaux ; en pointillés avec « il manque N » quand il en
-// manque), la règle dans un repli « Comment ça marche », puis « Monter au niveau n ». Un achat impossible reste visible,
+// manque), puis « Monter au niveau n » (plus de repli « Comment ça marche » depuis l'Orée simplifiée, 26 décembre 2026). Un achat impossible reste visible,
 // à plat, avec un cadenas ; la raison écrite par le cœur (refusMonter) n'est plus qu'une phrase lue, les pastilles la
 // montrent. Les permis en main et le prochain ne s'y lisent plus : la tuile « Permis » de la barre les dit. Même gabarit
 // que la fiche d'un bâtiment (batiment.js), avec ses propres identifiants : elle s'ouvre aussi par-dessus le catalogue
@@ -14,8 +14,6 @@
 // de la fiche), puis le repas de la semaine, au dessin d'une offre du comptoir (le troc, « Servir le repas »). Chacun :
 // le cadenas et la raison du cœur, ou sa ligne cochée à la même place. Les gestes passent par data-action="bat-geste",
 // comme ceux d'un bâtiment.
-// La fiche d'un bâtiment porte, tout en bas, le niveau du quartier où il est posé (lot W, bandeHtml) : une seule fiche
-// pour un coin de la carte. Cycle d'import avec batiment.js : tout est lu à l'appel.
 import {
   QUARTIERS, EFFETS_QUARTIERS, niveauDe, niveauMax, valeur, coutNiveau, refusMonter, TOURNEE,
   quartierOfTask, potagerOuvert, compte, gameDay, PLACE_ID, repasDeLaSemaine, refusServirRepas, objectifSaison,
@@ -49,8 +47,7 @@ export function prixText(cout) {
   return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} et ${parts.at(-1)}` : parts.join('');
 }
 
-/** Quêtes à faire du quartier : celles que « Voir les quêtes » montre dans la liste. Sans liste (la bande d'une fiche de
- *  bâtiment lue hors de l'app, dans les tests de logique : lot W), aucune. */
+/** Quêtes à faire du quartier : celles que « Voir les quêtes » montre dans la liste. Sans liste (tests de logique), aucune. */
 const quetesDe = (tasks, quartier) => (tasks || []).filter((x) => x.status === 'todo' && quartierOfTask(x) === quartier).length;
 
 /** Le repas de la semaine (Place) : { donne, recoit (ressources), servi, raison, label }. */
@@ -89,7 +86,6 @@ const PICTO = {
   stockagePlace: 'nourriture', tournee: 'nourriture',
 };
 const SENS = { prixFamille: 'quartier.compare.moinsCher', joursPousse: 'quartier.compare.plusVite' };
-const liste = (xs) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} et ${xs.at(-1)}` : xs.join(''));
 
 /**
  * L'avant et l'après : { reglage, picto, label, avant, apres (null au plus haut), niveau (« niveau 2 »),
@@ -112,7 +108,7 @@ export function compareModel(game, quartier, niveau, max) {
 
 /**
  * Modèle de la fiche : { id, nom, ligne, niveau, max, compare, maintenant, suivant: { n } | null, pastilles, prixSr,
- * regle, raison, quetes, repas, sucres } (repas et sucres : la Place seulement, voir repasModel et sucresModel).
+ * raison, quetes, repas, sucres } (repas et sucres : la Place seulement, voir repasModel et sucresModel).
  */
 export function quartierModel(c, quartier) {
   if (!Object.hasOwn(EFFETS_QUARTIERS, quartier)) return null;
@@ -120,7 +116,6 @@ export function quartierModel(c, quartier) {
   const niveau = niveauDe(game, quartier);
   const max = niveauMax(quartier);
   const domaine = QUARTIERS[quartier].domain;
-  const { niveaux } = EFFETS_QUARTIERS[quartier];
   let maintenant = '';
   if (quartier === 'champs' && !potagerOuvert(gameDay(now))) maintenant = t('quartier.fiche.dort');
   else if (quartier === 'atelier' && !compte(game, 'serre')) maintenant = t('quartier.fiche.sansSerre');
@@ -137,10 +132,6 @@ export function quartierModel(c, quartier) {
     suivant: cout ? { n: niveau + 1 } : null,
     pastilles: cout ? pastillesDe(game, cout) : [],
     prixSr: cout ? t('quartier.fiche.prix.sr', { cout: prixText(cout) }) : '',
-    regle: t('quartier.fiche.regle', {
-      depart: effetText(quartier, 0), niveaux: liste(niveaux.map((_, i) => String(i + 1))), valeurs: liste(niveaux.map(num)),
-      plus: quartier === TOURNEE.quartier ? t('quartier.fiche.regle.tournee', { n: TOURNEE.niveau, food: num(TOURNEE.food) }) : '',
-    }),
     raison: cout ? refusMonter(game, ledger, { quartier }) : null,
     quetes: domaine ? t('quartier.fiche.quetes', { domaine, n }) : t('quartier.fiche.quetes.place', { n }),
     repas: quartier === PLACE_ID ? repasModel(c) : null,
@@ -188,9 +179,8 @@ function repasHtml(r) {
 
 // « 4 → 5 » : la valeur d'aujourd'hui en encre douce, celle du niveau suivant en sauge et en gros (son sens en toutes
 // lettres sous elle quand plus bas est meilleur : « niveau 1 · moins cher ») ; au plus haut, la valeur seule. Plus de
-// pastille d'écart depuis le lot W : « +1 » redisait « 4 → 5 ». Dessin muet, phrase lue à côté. Sans titre (titre
-// false) dans la bande d'une fiche de bâtiment : son résumé le dit déjà.
-function compareHtml(c, titre = true) {
+// pastille d'écart depuis le lot W : « +1 » redisait « 4 → 5 ». Dessin muet, phrase lue à côté.
+function compareHtml(c) {
   const val = (v, apres) => `<span class="qrt-val${apres ? ' qrt-val--apres' : ''}">${icon(c.picto)}<b>${esc(v)}</b></span>`;
   const legende = (s, sorte) => `<span class="qrt-legende${sorte ? ` qrt-legende--${sorte}` : ''}">${esc(s)}</span>`;
   const haut = [val(c.avant)], bas = [legende(t('quartier.compare.maintenant'))];
@@ -198,7 +188,7 @@ function compareHtml(c, titre = true) {
     haut.push(icon('fleche', 'qrt-fleche'), val(c.apres, true));
     bas.push('<span></span>', legende(c.sens ? `${c.niveau} · ${c.sens}` : c.niveau, 'apres'));
   }
-  return `<div class="qrt-compare">${titre ? `<p class="qrt-compare-t">${esc(c.label)}</p>` : ''}
+  return `<div class="qrt-compare"><p class="qrt-compare-t">${esc(c.label)}</p>
     <div class="qrt-compare-row" aria-hidden="true">${haut.join('')}${bas.join('')}</div><p class="sr-only">${esc(c.sr)}</p></div>`;
 }
 
@@ -211,28 +201,7 @@ function prixHtml(m) {
 
 function bodyHtml(m) {
   const note = m.maintenant ? `<p class="qrt-note">${esc(m.maintenant)}</p>` : '';
-  const repli = `<details class="repli"><summary>${esc(t('quartier.fiche.repli'))}${icon('chevron-down')}</summary><p>${esc(m.regle)}</p></details>`;
-  return `${m.sucres ? sucresHtml(m.sucres) : ''}${m.repas ? repasHtml(m.repas) : ''}${compareHtml(m.compare)}${note}${m.suivant ? prixHtml(m) : ''}${repli}`;
-}
-
-/**
- * Le niveau du quartier au pied de la fiche d'un bâtiment (lot W) : un repli, fermé par défaut. Son résumé : le picto du
- * quartier dans son rond, avec la marque des plaques à son coin quand on a de quoi monter (lue en toutes lettres),
- * « Niveau 2 du quartier » et ce que fait ce niveau. Déplié : l'avant et l'après sans son titre (le résumé le dit), la
- * note, le prix en pastilles et « Monter au niveau 2 », secondaire (le geste du
- * bâtiment reste le seul principal), ou à plat avec le cadenas. Au plus haut niveau, rien : l'en-tête dit le niveau.
- * m : quartierModel. Identifiants propres (bande-*) : la fiche du quartier peut être ouverte en même temps.
- */
-export function bandeHtml(m) {
-  if (!m.suivant) return '';
-  const n = m.suivant.n, off = !!m.raison;
-  return `<details class="qrt-bande" data-quartier="${esc(m.id)}">
-    <summary><span class="qrt-bande-picto" aria-hidden="true">${icon(m.id)}${off ? '' : `<span class="qrt-bande-pret">${icon('chevron-up')}</span>`}</span><span class="qrt-bande-texte"><span class="qrt-bande-t">${esc(t('quartier.bande.titre', { n }))}</span>
-      <span class="qrt-bande-effet">${esc(effetText(m.id, n))}</span>${off ? '' : `<span class="sr-only">. ${esc(t('quartier.bande.pret'))}</span>`}</span>${icon('chevron-down', 'qrt-bande-chevron')}</summary>
-    <div class="qrt-bande-corps">${compareHtml(m.compare, false)}${m.maintenant ? `<p class="qrt-note">${esc(m.maintenant)}</p>` : ''}${prixRangHtml(m.pastilles)}
-      <p class="sr-only" id="bande-prix">${esc(m.prixSr)}</p>${off ? `<p class="sr-only" id="bande-raison">${esc(m.raison)}</p>` : ''}
-      <button class="btn btn--block bande-go" type="button" data-action="qrt-monter" data-quartier="${esc(m.id)}" data-niveau="${n}"${
-        off ? ' aria-disabled="true" aria-describedby="bande-raison"' : ' aria-describedby="bande-prix"'}>${icon(off ? 'lock' : 'chevron-up')}<span>${esc(t('quartier.fiche.monter', { n }))}</span></button></div></details>`;
+  return `${m.sucres ? sucresHtml(m.sucres) : ''}${m.repas ? repasHtml(m.repas) : ''}${compareHtml(m.compare)}${note}${m.suivant ? prixHtml(m) : ''}`;
 }
 
 function footHtml(m) {
@@ -269,15 +238,7 @@ function fill(dlg, m) {
   const body = $('.qrt-body', dlg);
   const fete = body.contains(document.activeElement) ? document.activeElement.closest('.fete') : null;
   const sorte = fete ? (fete.classList.contains('fete--sucres') ? 'sucres' : 'repas') : null;
-  // le repli « Comment ça marche » reste ouvert, et le focus sur lui, d'une mise à jour à l'autre
-  const repli = $('.repli', body);
-  const ouvert = !!repli?.open, surRepli = !!repli?.contains(document.activeElement);
   setHtml(body, bodyHtml(m));
-  if (ouvert || surRepli) {
-    const r = $('.repli', body);
-    r.open = ouvert;
-    if (surRepli) $('summary', r).focus();
-  }
   if (sorte && !body.contains(document.activeElement)) {
     const bloc = $(`.fete--${sorte}`, body);
     if (bloc) ($('[data-action="bat-geste"]', bloc) || $(`#${sorte}-etat`, bloc))?.focus();

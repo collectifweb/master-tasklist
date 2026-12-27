@@ -2477,12 +2477,12 @@ Les commentaires ont été lus sur la page de partage de la revue (sans compte, 
 Décisions d’Alex (19 h 13) : confirmation d’achat par un deuxième toucher sur le même bouton, sans fenêtre de plus ; les objectifs de la semaine et de la saison vont dans la fiche du Rang ; le filtre « Aujourd’hui » montre les quêtes dont l’échéance tombe aujourd’hui ou est passée ; aucune optimisation de vitesse à faire. À considérer pour la suite (pas décidé) : un maximum pour l’Énergie et les Matériaux, et des entrepôts pour les deux, comme la réserve de Nourriture ; en attendant, leurs fiches n’affichent que le chiffre actuel.
 
 Envoi 1 — moins de texte dans les fiches.
-- [ ] Ressources (n° 1 à 10) : le chiffre actuel en tête (avec le maximum pour la Nourriture, sa réserve, et les Habitants, les places des chalets) ; « D’où ça vient » sur le modèle « Chaque tâche terminée et certains bâtiments » ; « À quoi ça sert » retiré partout.
-- [ ] Permis (n° 11, 12) : « Pour monter le niveau d’un quartier » ; « Le prochain » et tout ce qui suit retirés.
-- [ ] Bâtiments (n° 20 à 22, réponse au 21) : la description sous le titre ; plus de « Comment ça marche » ni de niveau du quartier au pied, sur toutes les fiches de bâtiment.
-- [ ] Quartiers (n° 23) : plus de « Comment ça marche ».
-- [ ] Nouvelle quête (n° 25, 26) : un champ de date (l’échéance) ; la phrase « Le quartier se devine… » retirée.
-- [ ] Liste (n° 33) : « 21 ouvertes » retiré du titre.
+- [x] Ressources (n° 1 à 10) : le chiffre actuel en tête (avec le maximum pour la Nourriture, sa réserve, et les Habitants, les places des chalets) ; « D’où ça vient » sur le modèle « Chaque tâche terminée et certains bâtiments » ; « À quoi ça sert » retiré partout.
+- [x] Permis (n° 11, 12) : « Pour monter le niveau d’un quartier » ; « Le prochain » et tout ce qui suit retirés.
+- [x] Bâtiments (n° 20 à 22, réponse au 21) : la description sous le titre ; plus de « Comment ça marche » ni de niveau du quartier au pied, sur toutes les fiches de bâtiment.
+- [x] Quartiers (n° 23) : plus de « Comment ça marche ».
+- [x] Nouvelle quête (n° 25, 26) : un champ de date (l’échéance) ; la phrase « Le quartier se devine… » retirée.
+- [x] Liste (n° 33) : « 21 ouvertes » retiré du titre.
 - [ ] Essais, doc, envoi sur l’accord d’Alex.
 
 Envoi 2 — le panneau des quêtes, le bandeau, la carte.

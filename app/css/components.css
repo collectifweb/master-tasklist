@@ -169,12 +169,6 @@
   margin-bottom: var(--sp-3);
   font-size: var(--text-18);
 }
-.panel-section-title small {
-  font-size: var(--text-14);
-  font-weight: var(--w-medium);
-  color: var(--text-soft);
-  letter-spacing: 0;
-}
 
 /* Tablette en portrait : HUD, voie d'annonce et feuille alignés sur une colonne centrée */
 @media (min-width: 700px) {
@@ -484,11 +478,11 @@
   transition: transform var(--t-press) var(--ease-out), background-color var(--t-micro);
 }
 /* la feuille d'aide, les pastilles de prix (lot L), l'étal et la commande du quai (lot G) reprennent la matière de la tuile */
-.res[data-res="energie"], .help-title[data-res="energie"], .pastille[data-res="energie"], .etal-res[data-res="energie"], .commande-res[data-res="energie"] { --res: var(--res-energie); --res-wash: var(--res-energie-wash); }
-.res[data-res="materiaux"], .help-title[data-res="materiaux"], .pastille[data-res="materiaux"], .etal-res[data-res="materiaux"], .commande-res[data-res="materiaux"] { --res: var(--res-materiaux); --res-wash: var(--res-materiaux-wash); }
-.res[data-res="nourriture"], .help-title[data-res="nourriture"], .pastille[data-res="nourriture"], .etal-res[data-res="nourriture"], .commande-res[data-res="nourriture"] { --res: var(--res-nourriture); --res-wash: var(--res-nourriture-wash); }
-.res[data-res="habitants"], .help-title[data-res="habitants"], .pastille[data-res="habitants"], .etal-res[data-res="habitants"], .commande-res[data-res="habitants"] { --res: var(--res-habitants); --res-wash: var(--res-habitants-wash); }
-.res[data-res="permis"], .help-title[data-res="permis"], .pastille[data-res="permis"], .etal-res[data-res="permis"], .commande-res[data-res="permis"] { --res: var(--res-permis); --res-wash: var(--res-permis-wash); }
+.res[data-res="energie"], .help-title[data-res="energie"], .help-val[data-res="energie"], .pastille[data-res="energie"], .etal-res[data-res="energie"], .commande-res[data-res="energie"] { --res: var(--res-energie); --res-wash: var(--res-energie-wash); }
+.res[data-res="materiaux"], .help-title[data-res="materiaux"], .help-val[data-res="materiaux"], .pastille[data-res="materiaux"], .etal-res[data-res="materiaux"], .commande-res[data-res="materiaux"] { --res: var(--res-materiaux); --res-wash: var(--res-materiaux-wash); }
+.res[data-res="nourriture"], .help-title[data-res="nourriture"], .help-val[data-res="nourriture"], .pastille[data-res="nourriture"], .etal-res[data-res="nourriture"], .commande-res[data-res="nourriture"] { --res: var(--res-nourriture); --res-wash: var(--res-nourriture-wash); }
+.res[data-res="habitants"], .help-title[data-res="habitants"], .help-val[data-res="habitants"], .pastille[data-res="habitants"], .etal-res[data-res="habitants"], .commande-res[data-res="habitants"] { --res: var(--res-habitants); --res-wash: var(--res-habitants-wash); }
+.res[data-res="permis"], .help-title[data-res="permis"], .help-val[data-res="permis"], .pastille[data-res="permis"], .etal-res[data-res="permis"], .commande-res[data-res="permis"] { --res: var(--res-permis); --res-wash: var(--res-permis-wash); }
 
 .res-tile {
   display: grid;
@@ -1936,40 +1930,6 @@ button.quest-check:active .quest-check-ring {
   border-radius: 0 0 var(--r-md) var(--r-md);
 }
 
-/* Repli « Comment ça marche » (lot L) : la règle d'une fiche derrière un lien discret, fermé par défaut */
-.repli > summary {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: var(--target);
-  margin-left: calc(-1 * var(--sp-2));
-  padding: 0 var(--sp-2);
-  border-radius: var(--r-md);
-  list-style: none;
-  font-size: var(--text-15);
-  font-weight: var(--w-bold);
-  color: var(--c-sage-deep);
-  cursor: pointer;
-}
-.repli > summary::-webkit-details-marker { display: none; }
-.repli > summary .icon {
-  flex: none;
-  width: 18px;
-  height: 18px;
-  transition: transform var(--t-short) var(--ease-out);
-}
-.repli[open] > summary .icon { transform: rotate(180deg); }
-.repli > summary:focus { outline: none; }
-.repli > summary:focus-visible { outline: 3px solid var(--c-focus); outline-offset: 2px; }
-@media (hover: hover) {
-  .repli > summary:hover { text-decoration: underline; text-underline-offset: 3px; }
-}
-.repli > p {
-  margin: var(--sp-1) 0 0;
-  font-size: var(--text-15);
-  color: var(--text-soft);
-}
-
 /* Pastille de prix (lot L) : picto et nombre sur le lavis de la ressource ; en pointillés quand il en manque, avec
    « il manque N » dessous (le motif double la couleur) */
 .pastille-prix {
@@ -2018,7 +1978,6 @@ button.quest-check:active .quest-check-ring {
   display: flex;
   gap: 6px;
 }
-.crans[data-res="permis"] { --cran: var(--res-permis); }
 .crans > span {
   flex: 1;
   height: 14px;

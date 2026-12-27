@@ -1,7 +1,7 @@
 // Fiche d'un ouvrage des Grands travaux (lot O) : le phare. Même gabarit que la fiche d'un quartier (quartier.js) : en
 // tête, le picto, le nom et « 1 étape sur 4 » ; ce que c'est (rien sur ce qu'il rapporte : il est là pour rester,
 // décision d'Alex) ; en dessins, l'avant et l'après de la prochaine étape, ou l'étape que les ouvriers bâtissent et ses jours travaillés en
-// crans ; les quatre étapes nommées, cochées une fois finies ; le prix en pastilles ; la règle dans le repli ; puis
+// crans ; les quatre étapes nommées, cochées une fois finies ; le prix en pastilles ; puis
 // « Bâtir la tour ». Un geste impossible reste visible, à plat, avec un cadenas et la raison écrite par le cœur
 // (refusTravaux) ; quand elle ne dit que ce qui manque, les pastilles la montrent et elle n'est plus que lue.
 // Rien n'est calculé ici qui ne vienne de core/travaux.js ; le geste passe par data-action="trv-batir" (main.js).
@@ -34,7 +34,6 @@ function escalesModel(game, ledger, now) {
     manqueAllumer: !!raisonAllumer && raisonAllumer === manque(game, s.cout.allumer),
     pastilles: pastillesDe(game, s.cout.allumer),
     prixSr: t('escales.allumer.prix.sr', { cout: prixText(s.cout.allumer) }),
-    regle: t('escales.regle', { allumer: prixText(s.cout.allumer), accueillir: `${prix} ${t('resource.food')}` }),
   };
 }
 
@@ -63,7 +62,6 @@ export function travauxModel({ game, ledger, now }, id) {
     prixSr: cout ? t('travaux.fiche.prix.sr', { etape: nomEtape(e.prochaine.etape), cout: prixText(cout) }) : '',
     raison,
     manque: !!raison && !!cout && raison === manque(game, cout),
-    regle: t('travaux.fiche.regle', { cout: prixText(def.etapes[0].cout), n: JOURS_PAR_ETAPE }),
     escales: e.fini && id === 'phare' ? escalesModel(game, ledger, now) : null,
   };
 }
@@ -121,7 +119,7 @@ function escaleHtml(x, thumbDecor) {
       off ? `<span class="commande-raison" id="esc-raison">${esc(x.raisonAccueil)}</span>` : ''}</button></section>`;
 }
 
-// Le phare debout : la lanterne, les plaisanciers, le prix pour l'allumer et la règle dans le repli
+// Le phare debout : la lanterne, les plaisanciers, le prix pour l'allumer
 function deboutHtml(m, dessin, thumbDecor) {
   const x = m.escales;
   // la raison n'est que lue quand l'écran la montre déjà : les pastilles en pointillés, ou la ligne du voilier en route
@@ -130,19 +128,17 @@ function deboutHtml(m, dessin, thumbDecor) {
   const lanterne = `<p class="esc-lanterne"${x.allume ? ' data-allume' : ''}>${icon('phare')}<span>${esc(t(x.allume ? 'escales.lanterne.allume' : 'escales.lanterne.eteinte'))}</span></p>`;
   const prix = !x.raisonAllumer || x.manqueAllumer ? `${prixRangHtml(x.pastilles)}<p class="sr-only" id="esc-allumer-prix">${esc(x.prixSr)}</p>` : '';
   return `<p class="trv-quoi">${esc(m.quoi)}</p>
-    ${scene(m, dessin)}${lanterne}${escaleHtml(x, thumbDecor)}${prix}${raison}
-    <details class="repli"><summary>${esc(t('travaux.fiche.repli'))}${icon('chevron-down')}</summary><p>${esc(x.regle)}</p></details>`;
+    ${scene(m, dessin)}${lanterne}${escaleHtml(x, thumbDecor)}${prix}${raison}`;
 }
 
 function bodyHtml(m, dessin, thumbDecor) {
   if (m.escales) return deboutHtml(m, dessin, thumbDecor);
   const raison = !m.raison || m.enCours ? '' : m.manque ? `<p class="sr-only" id="trv-raison">${esc(m.raison)}</p>`
     : `<p class="bat-raison" id="trv-raison">${icon('lock')}<span>${esc(m.raison)}</span></p>`;
-  const repli = `<details class="repli"><summary>${esc(t('travaux.fiche.repli'))}${icon('chevron-down')}</summary><p>${esc(m.regle)}</p></details>`;
   return `<p class="trv-quoi">${esc(m.quoi)}</p>
     ${scene(m, dessin)}<p class="sr-only" id="trv-now">${esc(maintenantText(m))}</p>
     ${etapesHtml(m)}
-    ${m.geste ? `${prixRangHtml(m.pastilles)}<p class="sr-only" id="trv-prix">${esc(m.prixSr)}</p>` : ''}${raison}${repli}`;
+    ${m.geste ? `${prixRangHtml(m.pastilles)}<p class="sr-only" id="trv-prix">${esc(m.prixSr)}</p>` : ''}${raison}`;
 }
 
 function footHtml(m) {
@@ -187,16 +183,9 @@ function fill(dlg, m) {
   setText($('#trv-t', dlg), m.nom);
   setText($('#trv-d', dlg), m.ligne);
   const body = $('.trv-body', dlg);
-  const repli = $('.repli', body);
-  const ouvert = !!repli?.open, surRepli = !!repli?.contains(document.activeElement);
   const surAccueil = !!$('[data-action="esc-accueillir"]', body)?.contains(document.activeElement);
   setHtml(body, bodyHtml(m, dlg._dessin, dlg._thumbDecor));
   if (surAccueil) ($('[data-action="esc-accueillir"]', body) || $('[data-close]', dlg)).focus();
-  if (ouvert || surRepli) {
-    const r = $('.repli', body);
-    r.open = ouvert;
-    if (surRepli) $('summary', r).focus();
-  }
   const foot = $('.trv-foot', dlg);
   const had = foot.contains(document.activeElement);
   setHtml(foot, footHtml(m));

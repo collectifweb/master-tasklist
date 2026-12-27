@@ -220,7 +220,8 @@
   color: var(--text-muted);
 }
 
-/* Aide d'une ressource : la tuile du HUD en grand, puis trois lignes (ce que c'est, d'où ça vient, à quoi ça sert) */
+/* Fiche d'une ressource : la tuile du HUD en grand, le chiffre en tête (« En réserve · 16 sur 20 »), puis « D'où ça vient »
+   (l'Orée simplifiée, 26 décembre 2026) */
 .help-title {
   display: flex;
   align-items: center;
@@ -257,7 +258,7 @@
 }
 
 /* Fiche d'un bâtiment (lot L) : son dessin de la carte, son nom et sa ligne d'ambiance (l'en-tête de la fiche de quartier),
-   puis l'état dessiné, le prix en pastilles, le geste, et le repli « Comment ça marche » */
+   puis l'état dessiné, le prix en pastilles et le geste */
 .bat-title {
   display: flex;
   align-items: center;
@@ -1318,80 +1319,6 @@
 .qrt-legende { font-size: 0.8125rem; color: var(--text-muted); }
 .qrt-legende--apres { font-weight: var(--w-bold); color: var(--c-sage-deep); }
 .qrt-note { margin: 0; font-size: var(--text-14); color: var(--text-soft); }
-/* Le niveau du quartier au pied de la fiche d'un bâtiment (lot W) : un repli sous un filet, comme l'étal. Son résumé se
-   touche en entier (44 px au moins) : le picto du quartier dans un rond de lavis sauge (le rond clair de la carte), et à
-   son coin la marque des plaques (chevron en papier sur sauge profonde, cerclé de papier) quand on a de quoi monter ;
-   « Niveau 2 du quartier » en gras sauge profonde, ce qu'il fait dessous en encre douce, puis le chevron du repli. Déplié : l'avant et l'après, le prix
-   et « Monter au niveau 2 » en bouton secondaire : le geste du bâtiment reste le seul principal. */
-.qrt-bande {
-  padding-top: var(--sp-3);
-  border-top: 1px solid var(--c-line);
-}
-.qrt-bande > summary {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-3);
-  min-height: var(--target);
-  margin: 0 calc(-1 * var(--sp-2));
-  padding: var(--sp-1) var(--sp-2);
-  border-radius: var(--r-md);
-  list-style: none;
-  cursor: pointer;
-}
-.qrt-bande > summary::-webkit-details-marker { display: none; }
-.qrt-bande > summary:focus { outline: none; }
-.qrt-bande > summary:focus-visible { outline: 3px solid var(--c-focus); outline-offset: 2px; }
-@media (hover: hover) {
-  .qrt-bande > summary:hover .qrt-bande-t { text-decoration: underline; text-underline-offset: 3px; }
-}
-.qrt-bande-picto {
-  position: relative;
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: var(--c-sage-wash);
-  color: var(--c-sage-deep);
-}
-.qrt-bande-picto .icon { width: 24px; height: 24px; }
-.qrt-bande-texte {
-  flex: 1;
-  min-width: 0;
-  display: grid;
-  gap: 2px;
-}
-.qrt-bande-t { font-size: var(--text-15); font-weight: var(--w-bold); color: var(--c-sage-deep); }
-.qrt-bande-effet { font-size: var(--text-14); color: var(--text-soft); }
-.qrt-bande-pret {
-  position: absolute;
-  top: -6px;
-  right: -8px;
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  box-sizing: border-box;
-  border: 2px solid var(--c-paper);
-  border-radius: 50%;
-  background: var(--c-sage-deep);
-  color: var(--c-paper);
-}
-.qrt-bande-pret .icon { width: 12px; height: 12px; }
-.qrt-bande-chevron {
-  flex: none;
-  width: 18px;
-  height: 18px;
-  color: var(--c-sage-deep);
-  transition: transform var(--t-short) var(--ease-out);
-}
-.qrt-bande[open] .qrt-bande-chevron { transform: rotate(180deg); }
-.qrt-bande-corps {
-  display: grid;
-  gap: var(--sp-4);
-  padding-top: var(--sp-3);
-}
 
 /* Fiche du phare (lot O) : ce que c'est, puis l'avant et l'après de la prochaine étape en dessins, à la même échelle ;
    pendant les travaux, le chantier et ses jours en crans. Les quatre étapes nommées dessous, cochées une fois finies. */
@@ -1506,24 +1433,21 @@
   min-width: 0;
 }
 
-/* Fiche Permis (lot L, tuile « Permis » de la barre) : les permis en main en cases d'airelle, le prochain en crans, le
-   prix de chaque niveau de quartier en pastilles, les autres sources dans un repli */
-.permis-body { gap: var(--sp-5); }
-.permis-sous { margin: calc(-1 * var(--sp-2)) 0 0; font-size: var(--text-15); color: var(--text-soft); }
-.permis-bloc { display: grid; gap: 10px; }
-.permis-tete {
+/* Tête des fiches de ressource et de la fiche Permis : son nom à gauche, le chiffre à droite, teinté de la ressource */
+.help-body { gap: var(--sp-5); }
+.help-tete {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: var(--sp-3);
 }
-.permis-t {
+.help-t {
   margin: 0;
   font-size: var(--text-15);
   font-weight: var(--w-bold);
   color: var(--text-soft);
 }
-.permis-val {
+.help-val {
   margin: 0;
   font-family: var(--font-num);
   font-size: var(--text-18);
@@ -1531,8 +1455,11 @@
   color: var(--text);
   text-align: right;
 }
-.permis-val b { color: var(--res-permis); font-weight: var(--w-heavy); }
-.permis-val small { font-family: var(--font-ui); font-size: var(--text-15); font-weight: var(--w-semibold); color: var(--text-soft); }
+.help-val b { color: var(--res); font-weight: var(--w-heavy); }
+.help-val small { font-family: var(--font-ui); font-size: var(--text-15); font-weight: var(--w-semibold); color: var(--text-soft); }
+/* Fiche Permis (lot L, tuile « Permis » de la barre) : ce qu'ils permettent, et les permis en main en cases d'airelle */
+.permis-sous { margin: calc(-1 * var(--sp-2)) 0 0; font-size: var(--text-15); color: var(--text-soft); }
+.permis-bloc { display: grid; gap: 10px; }
 .permis-cases {
   display: flex;
   flex-wrap: wrap;
@@ -1553,27 +1480,6 @@
   color: var(--res-permis);
 }
 .permis-case .icon { width: 34px; height: 34px; }
-.permis-note { margin: 0; font-size: var(--text-14); color: var(--text-soft); }
-.permis-nivs {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--sp-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.permis-niv {
-  display: grid;
-  justify-items: center;
-  gap: 4px;
-  padding: var(--sp-2) var(--sp-1);
-  border: 1px solid var(--c-line);
-  border-radius: var(--r-md);
-  background: var(--surface-card);
-}
-.permis-niv-t { font-size: 0.8125rem; font-weight: var(--w-bold); color: var(--text-soft); }
-.permis-niv .pastille { height: 32px; padding: 0 8px; font-size: var(--text-15); }
-.permis-niv .pastille .icon { width: 16px; height: 16px; }
 /* Tablette et plus : la feuille est centrée, donc une feuille qui grandit (une ligne cochée, la raison d'un refus)
    descend son bouton d'achat sous le doigt. Hauteur fixe : le corps défile s'il le faut, le pied ne bouge plus.
    Sur téléphone, la feuille est posée en bas : en grandissant, elle monte et le pied reste en place. */

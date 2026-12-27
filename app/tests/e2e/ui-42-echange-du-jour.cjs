@@ -1,7 +1,7 @@
 // 42. L'échange du jour (lot T) à l'étal du marchand (lot G), à l'écran.
 //   Horloge figée un dimanche à 3 h 40, heure de Montréal (le jour de jeu est encore samedi), quai bâti, 200 Matériaux :
 //   - le rachat du jour en tuile large sous la grille des quatre offres de la semaine : « Rachat du jour », « 20 Matériaux
-//     contre 10 Énergie », ce que le marchand laisse au village ; sa règle dans le repli ; choisi, « Échanger » de 44 px
+//     contre 10 Énergie », ce que le marchand laisse au village ; plus de repli ; choisi, « Échanger » de 44 px
 //     dans la barre du pied, rien ne déborde ;
 //   - double toucher sur « Échanger » : un seul échange (−20 Matériaux, +10 Énergie), la cible de chaque toucher notée ;
 //     « Fait aujourd'hui » sur la tuile et dans la barre, une seule phrase lue, rien au registre ni dans les tâches, les
@@ -70,7 +70,7 @@ const comptoir = (page) => page.evaluate((JOUR) => {
     open: d.open && !d.classList.contains('is-closing'), id: d.dataset.batId || '',
     debord: [...d.querySelectorAll('.etal *, .etal-barre *')].filter((e) => { const x = e.getBoundingClientRect(); return x.width && (x.left < r.left - 1 || x.right > r.right + 1); }).map((e) => e.className.baseVal ?? e.className),
     semaine: [...(grille?.querySelectorAll('.etal-offre') || [])].map((o) => [o.dataset.offre, o.dataset.etat]),
-    regle: s(d.querySelector('.repli')?.textContent),
+    replis: d.querySelectorAll('details').length,
     // la tuile du jour vient après la grille de la semaine, hors d'elle
     ordre: !!grille && !!li && !grille.contains(li) && !!(grille.compareDocumentPosition(li) & Node.DOCUMENT_POSITION_FOLLOWING),
     jour: li ? {
@@ -123,8 +123,8 @@ const r1 = (x) => Math.round(x * 10) / 10;
     await page.waitForTimeout(800);
     let c = await ouvrirParBandeau(page, compact);
     R.check('fiche : l’étal du quai, avec la tuile du jour', !!c && c.id === 'quai-1', String(c && c.id));
-    R.check('tuile du jour : large, après la grille des quatre offres de la semaine ; sa règle dans le repli',
-      c.ordre && c.jour.large && c.semaine.length === 4 && !c.semaine.some(([id]) => id === JOUR) && c.regle.includes(sp(BAT.comptoir['jour.intro'].replace('{n}', '20').replace('{garde}', '150'))), JSON.stringify([c.ordre, c.jour.large, c.semaine, c.regle]));
+    R.check('tuile du jour : large, après la grille des quatre offres de la semaine ; plus de repli (l’Orée simplifiée)',
+      c.ordre && c.jour.large && c.semaine.length === 4 && !c.semaine.some(([id]) => id === JOUR) && c.replis === 0, JSON.stringify([c.ordre, c.jour.large, c.semaine, c.replis]));
     R.check('tuile du jour : « Rachat du jour », ce qui est lu (« 20 Matériaux contre 10 Énergie »), ce que le marchand laisse au village',
       c.jour.etat === 'libre' && c.jour.titre === sp(BAT.comptoir['jour.titre']) && c.jour.troc === `${sp(BAT.comptoir['jour.titre'])} : 20 Matériaux contre 10 Énergie.`
       && c.jour.garde === sp(BAT.comptoir['jour.garde'].replace('{seuil}', '170').replace('{n}', '150')), JSON.stringify(c.jour));
@@ -197,7 +197,7 @@ const r1 = (x) => Math.round(x * 10) / 10;
     R.check('clavier : Espace choisit la tuile du jour', !!await L.waitFor(async () => (await comptoir(page)).barre?.offre === JOUR, 2000));
     let tabs = 0;
     while (tabs < 4 && !await page.evaluate(() => !!document.activeElement?.closest('.etal-go'))) { await page.keyboard.press('Tab'); tabs++; }
-    R.check('clavier : Tab mène à « Échanger » (trois au plus : le repli et le niveau du quartier, lot W, entre les deux)', tabs <= 3 && await page.evaluate(() => !!document.activeElement?.closest('.etal-go')), String(tabs));
+    R.check('clavier : Tab mène à « Échanger » (un seul : plus de repli ni de niveau du quartier entre les deux)', tabs <= 1 && await page.evaluate(() => !!document.activeElement?.closest('.etal-go')), String(tabs));
     await page.keyboard.press('Enter');
     const g4 = await L.waitFor(() => { const g = srv.game(); return g.echangeDuJour === DIM ? g : null; }, 5000);
     R.check('clavier : l’échange du dimanche arrive au serveur (−20 Matériaux, +10 Énergie)', !!g4 && r1(g4.resources.materials - gC.resources.materials) === -20 && r1(g4.resources.energy - gC.resources.energy) === 10, `${res(gC)} → ${g4 && res(g4)}`);

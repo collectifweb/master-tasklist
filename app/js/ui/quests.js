@@ -163,8 +163,6 @@ export function renderList(root, ctx, ui) {
   // compteurs du contrôle de statut (sans les autres filtres)
   const count = (s) => tasks.filter((x) => x.status === s).length;
   for (const s of ['todo', 'done', 'archived']) setText($(`[data-count="${s}"]`, root), String(count(s)));
-  const open = count('todo');
-  setText($('#list-count', root), tn('list.open', open));
 
   // état vide
   const empty = $('#list-empty', root);

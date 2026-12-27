@@ -14,7 +14,6 @@
     "quoi": "Un carré de terre noire, bordé de planches.",
     "quoiVide": "Un coin de terre envahi d’herbes, piqueté pour agrandir le potager.",
     "fait": "De mai à octobre, une récolte de {recolte} Nourriture après {jours} jours où tu passes au village. Le 1er novembre, ce qui est en terre mûrit d’un coup.",
-    "regle": "Un cran par jour où tu passes au village : au {jours}e, la récolte est prête. On sème de mai à octobre; le 1er novembre, ce qui est en terre mûrit d’un coup.",
     "geste": "Défricher"
   },
   "atelier": {
@@ -32,7 +31,6 @@
     "quoi": "Un tunnel de bois et de toile, avec un petit poêle.",
     "quoiVide": "Un terrain plat et ensoleillé, piqueté pour une petite serre.",
     "fait": "Toute l’année, une récolte de {recolte} Nourriture après {jours} jours où tu passes au village. De novembre à avril, chaque semis coûte aussi {chauffage} Énergie de chauffage.",
-    "regle": "Un cran par jour où tu passes au village : au {jours}e, la récolte est prête, toute l’année. De novembre à avril, chaque semis coûte aussi {chauffage} Énergie de chauffage.",
     "geste": "Bâtir"
   },
   "eolienne": {
@@ -158,7 +156,6 @@
     "fait": "Un échange par jour, au choix, aux prix du marchand.",
     "geste": "Bâtir",
     "comptoir": "Un échange par jour",
-    "regle": "Chaque jour, un échange au choix parmi les quatre offres du marchand, à ses prix. Au quai, le marchand garde ses offres de la semaine, sans son rachat du jour.",
     "demain": "Demain",
     "maintenant": "Un échange possible aujourd’hui.",
     "maintenant.fait": "Échange fait aujourd’hui : le marché rouvre demain."
@@ -172,13 +169,11 @@
     "titre": "L’étal du marchand",
     "choisir": "Choisis une offre",
     "reserve": "Ta réserve",
-    "intro": "Chaque offre se prend une fois par semaine. Il revient lundi avec les mêmes.",
     "geste": "Échanger",
     "geste.label": "Échanger {donne} contre {recoit}",
     "contre": "contre",
     "fait": "Fait",
     "fait.quand": "cette semaine",
-    "jour.intro": "Chaque jour, il rachète aussi {n} Matériaux, à condition qu’il t’en reste au moins {garde}.",
     "jour.titre": "Rachat du jour",
     "jour.garde": "Dès {seuil} Matériaux : tu en gardes toujours {n}.",
     "jour.fait.quand": "aujourd’hui"
@@ -210,8 +205,7 @@
     "taille.allegee": "Commande allégée pour ton retour. La récompense reste la même.",
     "geste": "Livrer",
     "geste.label": "Livrer {demande} {au}",
-    "fait": "Commande livrée",
-    "regle": "Une commande par semaine, jamais obligatoire : la laisser passer ne fait rien perdre."
+    "fait": "Commande livrée"
   },
   "degat": {
     "panne.titre": "Panne d’éolienne",
@@ -275,9 +269,6 @@
   "fiche": {
     "production.plein": "La réserve est pleine ({stock} sur {max}) : rien n’entre aujourd’hui tant qu’elle le reste.",
     "cout": "Coûte {cout}.",
-    "repli": "Comment ça marche",
-    "quartier": "{quartier} · niveau {n}",
-    "repli.culture": "Comment ça pousse",
     "surMax": "sur {max}",
     "semer.geste": "Semer · {n}",
     "semer.label": "Semer pour {cout}",
