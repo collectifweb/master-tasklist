@@ -2493,7 +2493,8 @@ Envoi 2 — le panneau des quêtes, le bandeau, la carte.
 - [x] Carte en liste supprimée (n° 35) ; la carte reste utilisable au clavier. `world/plan.js` retiré, et de `sw.js` (v50 : sans ça, la mise en cache hors ligne aurait échoué). `PRODUCT.md`, `DESIGN.md`, `ARCHITECTURE.md`, la bible (§10, décision 60) et `content/README.md` à jour.
 - [x] Scénarios navigateur adaptés (41 fichiers et `lib.cjs`, `openSettings`) : la liste au lieu du Fil, les objectifs par la fiche du rang, les objets ouverts au clavier au lieu de la carte en liste ; chacun lancé seul aux trois largeurs, 0 échec. Nouveau scénario 60 (bandeau, fiche du rang, filtres, icônes, Vue) : 64 vérifications réussies. Essais de la démo du monde (`world-s3`, `world-perf`) sans la carte en liste.
 - [x] Relevé en adaptant les scénarios, corrigé : pendant le premier pas « Termine une vraie tâche », « Aujourd’hui » ouvrait la fiche de la quête, qui n’a pas de « Fait » ; il ouvre maintenant la liste, focus sur la coche (scénario 17). Les lignes-boutons de la fiche du rang disent au lecteur d’écran la fiche qu’elles ouvrent (scénario 54). La bible et `core/allure.js` ne disent plus que le bandeau propose la quête la plus courte au ralenti.
-- [ ] Série complète, feuille de route, envoi sur l’accord d’Alex.
+- [x] Série complète le 27 décembre (de 8 h 35 à 9 h 35) : 57 scénarios réussis sur 57, 4 911 vérifications. Démo du monde : `world-s3` 103 contrôles bons, `world-perf` sans erreur ; il y relève l’école juste sous 44 px à 390 de large (arrondie à 44), comme dans la v2.27 (mesuré sur une copie de l’étiquette). Cœur et API : 735 sur 735.
+- [ ] Feuille de route, envoi sur l’accord d’Alex.
 
 Envoi 3 — achats et icône.
 - [ ] Confirmation avant chaque achat (n° 19) : le bouton demande un deuxième toucher (« Confirmer · prix »).
