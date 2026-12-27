@@ -449,8 +449,9 @@ export function openRang(c) {
     <div class="sheet-body rang-body">
       ${cmp(t('rang.fiche.habitants'), ['habitants'], String(h), String(s.min), t('rang.fiche.sr.habitants', { n: h, cible: s.min, rang: s.name }))}
       ${gains}
-      <div class="rang-objectifs">${objectifsHtml(c)}</div>
+      <div class="rang-objectifs"></div>
     </div>`;
+  setHtml($('.rang-objectifs', dlg), objectifsHtml(c)); // par setHtml : refreshRang ne le réécrit que s'il a changé
   openSheet(dlg);
 }
 export function refreshRang(c) {
