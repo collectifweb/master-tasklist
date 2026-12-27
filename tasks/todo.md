@@ -2466,6 +2466,36 @@ v2.26 : l'école de métiers et le marché (même déroulé).
 - [x] Envoi en v2.25.1 sur l’accord d’Alex (« Super, bah oui, mais en ligne ça, avec cette ligne dans la feuille de route », 26 décembre vers 13 h 47). Feuille de route : la ligne qu’il a validée, en tête de « Où en est le jeu » et dans le tableau. Photo de la production `api/data/backups/avant-v2.25.1-20261226-134735` (4 fichiers, empreintes identiques à celles en ligne). Envoyé le 26 décembre à 13 h 48 : étiquette `v2.25.1` = 84ed036, 9 fichiers identiques en ligne (`api.php` compris, par SSH), version du cache `oree-coquille-v47`, `main` sur GitHub = v2.25.1. Vérifié par Alex sur son téléphone (« All good », vers 14 h). Photo supprimée sur son accord (« Oui, supprime-la », vers 14 h 10) ; plus aucune copie `avant-*` sur le serveur.
 - [x] Les réponses d’Alex pour la v2.26 (26 décembre vers 14 h 10, bible décision 59) : l’école de métiers donne +1 à chaque exemplaire des bâtiments qui produisent à la visite du jour (pas aux récoltes ni à la tournée) ; le marché, 1 échange par jour aux prix du marchand ; une fois bâti, il remplace l’échange du jour du quai.
 - [x] Puis la v2.26 (étape 2b, plus haut) : en ligne le 26 décembre vers 18 h 09.
-- Le « moins de texte » page par page attend les idées d’Alex.
+- [x] Le « moins de texte » page par page : les idées d’Alex sont arrivées par Bugsmash le 26 décembre au soir (section suivante).
 
 ### Étape 3 — La Ville (maisons à étages, rues pavées, gare et train, pont, île voisine et musée ; rôle de la gare et du musée à décider)
+
+## 26 décembre 2026, soir — l’Orée simplifiée (35 commentaires d’Alex dans Bugsmash, plan validé vers 19 h 13)
+
+Les commentaires ont été lus sur la page de partage de la revue (sans compte, rien écrit dans Bugsmash) ; leurs captures montrent la vraie partie d’Alex et restent hors du dépôt. Les numéros sont ceux de Bugsmash.
+
+Décisions d’Alex (19 h 13) : confirmation d’achat par un deuxième toucher sur le même bouton, sans fenêtre de plus ; les objectifs de la semaine et de la saison vont dans la fiche du Rang ; le filtre « Aujourd’hui » montre les quêtes dont l’échéance tombe aujourd’hui ou est passée ; aucune optimisation de vitesse à faire. À considérer pour la suite (pas décidé) : un maximum pour l’Énergie et les Matériaux, et des entrepôts pour les deux, comme la réserve de Nourriture ; en attendant, leurs fiches n’affichent que le chiffre actuel.
+
+Envoi 1 — moins de texte dans les fiches.
+- [ ] Ressources (n° 1 à 10) : le chiffre actuel en tête (avec le maximum pour la Nourriture, sa réserve, et les Habitants, les places des chalets) ; « D’où ça vient » sur le modèle « Chaque tâche terminée et certains bâtiments » ; « À quoi ça sert » retiré partout.
+- [ ] Permis (n° 11, 12) : « Pour monter le niveau d’un quartier » ; « Le prochain » et tout ce qui suit retirés.
+- [ ] Bâtiments (n° 20 à 22, réponse au 21) : la description sous le titre ; plus de « Comment ça marche » ni de niveau du quartier au pied, sur toutes les fiches de bâtiment.
+- [ ] Quartiers (n° 23) : plus de « Comment ça marche ».
+- [ ] Nouvelle quête (n° 25, 26) : un champ de date (l’échéance) ; la phrase « Le quartier se devine… » retirée.
+- [ ] Liste (n° 33) : « 21 ouvertes » retiré du titre.
+- [ ] Essais, doc, envoi sur l’accord d’Alex.
+
+Envoi 2 — le panneau des quêtes, le bandeau, la carte.
+- [ ] Panneau (n° 32) : il commence par « Toutes les quêtes », sans les trois quêtes mises en avant.
+- [ ] Filtres (n° 28 à 31) : « Rapides », « Faciles », « Urgentes », plus « Aujourd’hui » (échéance aujourd’hui ou passée) ; les quartiers derrière une petite icône de filtre.
+- [ ] Bilan de la semaine (n° 34) : une icône discrète en haut du panneau ; Réglages (n° 18) : une icône en bas de la colonne de la carte.
+- [ ] Bandeau (n° 13 à 15) : plus de tâche suggérée ; « Cette semaine » = tâches faites jour par jour, faites contre ouvertes ; « Cette saison » = ce qui se passe aujourd’hui ; les objectifs de la semaine et de la saison dans la fiche du Rang.
+- [ ] Carte en liste supprimée (n° 35) ; la carte reste utilisable au clavier. `PRODUCT.md` à mettre à jour.
+- [ ] Essais (une dizaine de scénarios passent par la carte en tête), doc, envoi sur l’accord d’Alex.
+
+Envoi 3 — achats et icône.
+- [ ] Confirmation avant chaque achat (n° 19) : le bouton demande un deuxième toucher (« Confirmer · prix »).
+- [ ] Icône « Construire » (n° 17) : deux ou trois propositions par /impeccable, montrées à Alex.
+- [ ] Essais, doc, envoi sur l’accord d’Alex.
+
+Plus tard, à part : Fanal qui se promène (n° 24), les poules qui bougent (n° 27).
