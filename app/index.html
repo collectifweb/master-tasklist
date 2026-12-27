@@ -133,24 +133,22 @@
     </button>
     <div class="bandeau-item bandeau-semaine" id="bandeau-semaine-item">
       <span class="bandeau-label" data-t="bandeau.semaine"></span>
-      <span class="bandeau-value" id="bandeau-semaine"></span>
-      <button class="bandeau-value bandeau-visiteur" type="button" data-action="visiteur-go" hidden><svg class="icon" aria-hidden="true"><use href="design/icons.svg#i-barque"/></svg><span id="bandeau-visiteur"></span></button>
-      <button class="bandeau-value bandeau-visiteur bandeau-repas" type="button" data-action="repas-go" hidden><svg class="icon" aria-hidden="true"><use href="design/icons.svg#i-repas"/></svg><span data-t="bandeau.repas"></span></button>
-      <span class="bandeau-semaine-detail" hidden></span>
+      <span class="bandeau-semaine-ligne">
+        <span class="bandeau-jours" aria-hidden="true"></span>
+        <span class="bandeau-compte">
+          <span class="bandeau-value" id="bandeau-semaine"></span>
+          <span class="bandeau-ouvertes" id="bandeau-ouvertes"></span>
+        </span>
+      </span>
+      <span class="sr-only" id="bandeau-jours-sr"></span>
       <ul class="bandeau-pas-liste" hidden></ul>
-    </div>
-    <div class="bandeau-item bandeau-saison" id="bandeau-saison-item">
-      <span class="bandeau-label" data-t="bandeau.saison"></span>
-      <span class="bandeau-value bandeau-saison-texte"><svg class="icon bandeau-ok" aria-hidden="true"><use href="design/icons.svg#i-check"/></svg><span id="bandeau-saison"></span></span>
-      <button class="bandeau-value bandeau-visiteur bandeau-sucres" type="button" data-action="sucres-go" hidden><svg class="icon" aria-hidden="true"><use href="design/icons.svg#i-erable"/></svg><span id="bandeau-sucres"></span></button>
-      <span class="bandeau-saison-detail" hidden></span>
     </div>
     <button class="bandeau-item bandeau-rang" type="button" data-action="rang-go">
       <span class="bandeau-label"><span class="bandeau-rang-pre" data-t="bandeau.rang"></span> <b id="bandeau-rang-nom"></b></span>
       <span class="bandeau-value" id="bandeau-rang"></span>
       <span class="bandeau-bar" aria-hidden="true"><i></i></span>
     </button>
-    <button class="bandeau-more" type="button" data-action="bandeau-toggle" aria-expanded="false" aria-controls="bandeau-semaine-item bandeau-saison-item">
+    <button class="bandeau-more" type="button" data-action="bandeau-toggle" aria-expanded="false" aria-controls="bandeau-semaine-item">
       <svg class="icon" aria-hidden="true"><use href="design/icons.svg#i-chevron-down"/></svg>
     </button>
     <div class="bandeau-alerte" id="bandeau-alerte" role="group" aria-labelledby="bandeau-alerte-titre" hidden>

@@ -1,26 +1,22 @@
-// Bandeau d'objectifs (bible §10) : Aujourd'hui, Cette semaine, Cette saison, Prochain rang. Posé sur le monde sous
-// la voie d'annonce, toujours visible. Le cœur dit quoi (bandeau(), objectifs.js) ; ici, seulement l'écriture.
-// En compact, la rangée montre Aujourd'hui et le prochain rang ; « Voir tous les objectifs » la déplie en carte.
-// À partir de 700 px, les quatre sont sur la rangée. Couleur toujours doublée : la barre du rang a son texte, un pas
-// fait a sa coche et le mot « fait » pour les lecteurs d'écran.
-// Cette semaine (bible §10, « la commande du visiteur ») : le quai rebâti, la ligne du visiteur à commande (lot C) prend
-// la place du compte des quêtes (« Commande au quai, encore 3 jours », puis « Commande livrée au convoi », coché)
-// et ouvre la fiche du quai (data-action="visiteur-go"), où sont sa commande et le comptoir du marchand ; le compte passe
-// dans la carte dépliée.
+// Bandeau du village (bible §10 ; l'Orée simplifiée, 26 décembre 2026) : Aujourd'hui, Cette semaine, Prochain rang. Posé sur
+// le monde sous la voie d'annonce, toujours visible. Le cœur dit quoi (bandeau(), objectifs.js) ; ici, seulement l'écriture.
+// En compact, la rangée montre Aujourd'hui et le prochain rang ; le chevron la déplie en carte, avec Cette semaine.
+// À partir de 700 px, les trois sont sur la rangée. Couleur toujours doublée : la barre du rang a son texte, les barres des
+// jours ont leur compte écrit (et lu, jour par jour), un pas fait a sa coche et le mot « fait » pour les lecteurs d'écran.
+// Aujourd'hui (commentaires d'Alex : plus de quête suggérée, « ce qui a lieu aujourd'hui ») : ce qui se passe au village
+// (faitsDuJour) ; le premier fait en gras, le deuxième dessous en petit. Toute la case est un bouton : il mène où le premier
+// fait se règle (la liste filtrée sur « Aujourd'hui », la fiche du bâtiment, celle du phare), sinon il ouvre le panneau.
+// Tant que les cinq premiers pas durent, elle garde le geste du guide, et Cette semaine leur avancée.
+// Cette semaine (« le nombre de tâches faites sur une série de jours, faites contre ouvertes ») : une barre par jour, du
+// lundi au dimanche, haute selon les quêtes payées ce jour-là, puis « 5 faites » et « 21 ouvertes ».
+// La commande du visiteur, le repas de la semaine et l'objectif de saison ont quitté le bandeau : ils sont dans la fiche du
+// rang (objectifsHtml, plus bas), où chaque ligne qui a un geste ouvre la fiche où il se fait.
 // L'hiver (lot H) : une tempête annoncée ajoute une rangée sous les objectifs, à toutes les largeurs (core/hiver.js,
 // alerteTempete) : les jours restants, la barre de trois crans doublée de « 1 sur 3 », et « Rentrer du bois » avec son prix
 // (data-action="preparer", protégé du double toucher). Le jour même, l'issue : tenue, le bâtiment sous la neige (le bouton
-// ouvre sa fiche, data-action="tempete-voir"), puis déneigé une fois le dégât réglé, ou passée sans rien abîmer. L'objectif d'hiver compte les récoltes de serre ;
-// sans serre, il dit d'en bâtir une. L'objectif du printemps (lot N) : « Sucres : 8 sur 10 Nourriture », « Faire la partie de
-// sucre » quand la Nourriture y est, « Sucres : les familles d'abord » tant qu'une place libre au chalet la garde pour la
-// prochaine famille, « Partie de sucre faite » ; en mai, s'il n'est pas fait, « de retour le 1er mars ». Du
-// 1er mars au 30 avril, tant qu'il n'est pas fait, toute la case mène à la fiche de la Place (data-action="sucres-go"),
-// où la partie se fait, comme la ligne du visiteur mène au quai.
+// ouvre sa fiche, data-action="tempete-voir"), puis déneigé une fois le dégât réglé, ou passée sans rien abîmer.
 // Le prochain rang : toute la case se touche (data-action="rang-go") et ouvre la fiche du rang (js/ui/sheets.js,
-// openRang) : les habitants vers le rang suivant et ce que les quêtes gagnent en plus. Rien de plus en phrase ici.
-// Le repas de la semaine (lot W) : quand il peut être servi, « Repas de la semaine à servir » prend la case « Cette
-// semaine » et ouvre la fiche de la Place (data-action="repas-go"). Une commande à livrer garde la case ; le repas passe
-// avant une commande déjà livrée. Le compte des quêtes passe alors dans la carte dépliée, comme avec la commande.
+// openRang) : les habitants vers le rang suivant, ce que les quêtes gagnent en plus, et les objectifs.
 import {
   bandeau as lireBandeau, commandeDeLaSemaine, alerteTempete, refusPreparer, findEntry, batimentsDuVillage, refusConstruire,
   degatsActifs, gameDay, refusServirRepas,
@@ -37,17 +33,51 @@ function gesteText(a) {
   return t(`pas.geste.${a.geste}`);
 }
 
-/** Aujourd'hui : { texte, raison } pour la ligne du bandeau. */
+const nomDe = (id) => t(`bat.${String(id).replace(/-\d+$/, '')}.nom`);
+
+// Le picto du disque d'Aujourd'hui, selon le premier fait (le premier pas garde la cible).
+const DEGAT_PICTO = { panne: 'cle', ours: 'patte', gel: 'flocon', neige: 'pelle' };
+const JOUR_PICTO = { echeances: 'calendar', escale: 'phare', recoltes: 'nourriture', imprevu: 'lueur' };
+const pictoDuJour = (a) => (a.kind === 'pas' || !a.faits[0] ? 'target'
+  : a.faits[0].id === 'degat' ? DEGAT_PICTO[a.faits[0].type] : JOUR_PICTO[a.faits[0].id]) || 'target';
+
+/** Un fait du jour (faitsDuJour), en quelques mots. */
+function faitText(f) {
+  if (f.id === 'echeances') return tn('bandeau.jour.echeances', f.n);
+  if (f.id === 'degat') return t(`bandeau.jour.degat.${f.type}`, { nom: nomDe(f.cible) });
+  if (f.id === 'escale') return t('bandeau.jour.escale');
+  if (f.id === 'recoltes') return tn('bandeau.jour.recoltes', f.n);
+  if (f.id === 'imprevu') return t(`bandeau.jour.imprevu.${f.imprevu}`);
+  return '';
+}
+
+/** Aujourd'hui : { texte, detail } pour la case du bandeau (detail : le geste verrouillé d'un premier pas, ou le 2e fait). */
 function aujourdhuiText(a) {
-  if (a.kind === 'pas') return { texte: gesteText(a), raison: a.raison };
-  if (a.kind === 'quete') return { texte: a.titre, raison: null };
-  return { texte: t('bandeau.rien'), raison: null };
+  if (a.kind === 'pas') return { texte: gesteText(a), detail: a.raison };
+  const [premier, second] = a.faits;
+  return { texte: premier ? faitText(premier) : t('bandeau.jour.rien'), detail: second ? faitText(second) : null };
 }
 
 function semaineText(s) {
-  if (s.kind === 'pas') return t('bandeau.semaine.pas', { n: s.faits, total: s.total });
-  if (!s.quetes) return t('bandeau.semaine.rien');
-  return `${tn('bandeau.semaine.quetes', s.quetes)} ${tn('bandeau.semaine.jours', s.jours)}`;
+  if (s.kind === 'pas') return { faites: t('bandeau.semaine.pas', { n: s.faits, total: s.total }), ouvertes: '' };
+  return { faites: tn('bandeau.semaine.faites', s.quetes), ouvertes: tn('bandeau.semaine.ouvertes', s.ouvertes) };
+}
+
+/** Les barres des jours : hauteur selon le compte (le plus haut jour de la semaine remplit la case), aujourd'hui marqué. */
+function renderJours(box, s) {
+  const lettres = t('bandeau.semaine.lettres').split(' ');
+  if (box.children.length !== 7) box.innerHTML = lettres.map((l) => `<span class="bandeau-jour"><i></i><b>${esc(l)}</b></span>`).join('');
+  const max = Math.max(1, ...s.parJour);
+  [...box.children].forEach((el, k) => {
+    el.style.setProperty('--part', String(s.parJour[k] / max));
+    setAttr(el, 'data-jour', k === s.aujourdhui ? 'aujourdhui' : k > s.aujourdhui ? 'avenir' : null);
+    setAttr(el, 'data-vide', s.parJour[k] ? null : 'true');
+  });
+}
+
+function joursSr(s) {
+  const noms = t('bandeau.semaine.noms').split(' ');
+  return t('bandeau.semaine.sr', { liste: s.parJour.slice(0, s.aujourdhui + 1).map((n, k) => `${noms[k]} ${n}`).join(', ') });
 }
 
 // Au temps des sucres (mars et avril), l'objectif du printemps se fait par un geste, depuis la Place.
@@ -61,6 +91,41 @@ function saisonText(s, sansSerre, now) {
   if (s.objectif === 'sucres' && s.familles) return t('bandeau.saison.sucres.familles');
   if (s.objectif === 'sucres' && s.stock >= s.max) return t('bandeau.saison.sucres.pret');
   return t(`bandeau.saison.${s.objectif}`, { stock: numPossede(s.stock), max: numPossede(s.max) });
+}
+
+/**
+ * Les objectifs de la semaine et de la saison, pour la fiche du rang : une ligne par objectif, picto et texte, avec la
+ * précision en petit dessous. Une ligne qui a un geste est un bouton qui ouvre la fiche où il se fait (le quai pour la
+ * commande, la Place pour le repas et la partie de sucre) ; atteinte, elle prend la coche. Rien pendant les premiers pas.
+ */
+export function objectifsHtml(c) {
+  const b = lireBandeau(c.tasks, c.game, c.ledger, c.now);
+  if (b.semaine.kind !== 'semaine') return '';
+  const ligne = ({ picto, texte, detail = '', action = null, fait = false }) => {
+    const corps = `${icon(fait ? 'check' : picto, 'rang-obj-picto')}<span class="rang-obj-texte"><span>${esc(texte)}</span>${detail ? `<small>${esc(detail)}</small>` : ''}</span>`;
+    return action
+      ? `<li><button class="rang-obj rang-obj--go" type="button" data-action="${action}">${corps}${icon('chevron-down', 'rang-obj-chevron')}</button></li>`
+      : `<li class="rang-obj"${fait ? ' data-fait' : ''}>${corps}</li>`;
+  };
+  const semaine = [];
+  const v = commandeDeLaSemaine(c.game, c.ledger, c.now);
+  if (v) {
+    semaine.push(v.livree
+      ? ligne({ picto: 'barque', texte: t(`bandeau.commande.livree.${v.id}`), fait: true })
+      : ligne({ picto: 'barque', texte: tn('bandeau.commande', v.joursRestants), action: 'visiteur-go' }));
+  }
+  if (!refusServirRepas(c.game, c.ledger, {}, c.now)) semaine.push(ligne({ picto: 'repas', texte: t('bandeau.repas'), action: 'repas-go' }));
+  const s = b.saison;
+  const sansSerre = s.objectif === 'serre' && !batimentsDuVillage(c.game).some((x) => x.type === 'serre');
+  const pourquoi = sansSerre && !s.atteint ? refusConstruire(c.game, 'serre', 'serre-1') : null; // l'atelier d'abord
+  const sucres = s.objectif === 'sucres' && !s.atteint && tempsDesSucres(c.now);
+  const saison = ligne({
+    picto: s.objectif === 'sucres' ? 'erable' : 'target', texte: saisonText(s, sansSerre, c.now), fait: !!s.atteint,
+    detail: s.objectif ? `${t(`bandeau.saison.${s.objectif}.titre`)}. ${t(`bandeau.saison.${s.objectif}.detail`)}${pourquoi ? ` ${pourquoi}` : ''}` : '',
+    action: sucres ? 'sucres-go' : null,
+  });
+  const bloc = (titre, lignes) => `<section class="rang-objs"><h3 class="rang-objs-t">${esc(titre)}</h3><ul>${lignes.join('')}</ul></section>`;
+  return `${semaine.length ? bloc(t('bandeau.semaine'), semaine) : ''}${bloc(t('bandeau.saison'), [saison])}`;
 }
 
 const ALERTE_ICON = { tenue: 'check', neige: 'pelle', deneige: 'check' };
@@ -118,8 +183,8 @@ function pasHtml(s) {
 }
 
 /**
- * root : section#bandeau. Renvoie { render(ctx), toggle(force?), light(), action() } ; action() donne le geste
- * d'Aujourd'hui ({ kind, geste, cible, taskId }) pour le contrôleur.
+ * root : section#bandeau. Renvoie { render(ctx), toggle(force?), light(), action() } ; action() donne ce que mène la case
+ * Aujourd'hui : le premier pas ({ kind: 'pas', geste, cible }), ou le premier fait du jour (faitsDuJour), ou null.
  */
 export function createBandeau(root) {
   let last = null;
@@ -135,43 +200,24 @@ export function createBandeau(root) {
 
     const a = aujourdhuiText(b.aujourdhui);
     setText(q('#bandeau-today'), a.texte);
-    setAttr(q('.bandeau-today'), 'aria-label', `${t('bandeau.aria', { texte: a.texte })}${a.raison ? ` ${a.raison}` : ''}`);
-    setText(q('.bandeau-raison'), a.raison || '');
-    q('.bandeau-raison').hidden = !a.raison;
-    setAttr(q('.bandeau-today'), 'data-kind', b.aujourdhui.kind);
+    setAttr(q('.bandeau-today'), 'aria-label', `${t('bandeau.aria', { texte: a.texte })}${a.detail ? `. ${a.detail}` : ''}`);
+    setText(q('.bandeau-raison'), a.detail || '');
+    q('.bandeau-raison').hidden = !a.detail;
+    setAttr(q('.bandeau-today'), 'data-kind', b.aujourdhui.kind === 'pas' ? 'pas' : b.aujourdhui.faits[0]?.id || 'rien');
+    setAttr(q('.bandeau-mark use'), 'href', `design/icons.svg#i-${pictoDuJour(b.aujourdhui)}`);
 
-    const v0 = b.semaine.kind === 'semaine' ? commandeDeLaSemaine(c.game, c.ledger, c.now) : null;
-    const repas = b.semaine.kind === 'semaine' && !(v0 && !v0.livree) && !refusServirRepas(c.game, c.ledger, {}, c.now);
-    const v = repas ? null : v0; // la ligne de la commande, quand le repas ne prend pas la case
-    setText(q('#bandeau-semaine'), semaineText(b.semaine));
-    q('#bandeau-semaine').hidden = !!v || repas;
-    q('.bandeau-visiteur').hidden = !v;
-    q('.bandeau-repas').hidden = !repas;
-    setAttr(q('.bandeau-repas'), 'aria-label', repas ? t('bandeau.repas.label') : null);
-    setText(q('#bandeau-visiteur'), !v ? '' : v.livree ? t(`bandeau.commande.livree.${v.id}`) : tn('bandeau.commande', v.joursRestants));
-    setAttr(q('.bandeau-visiteur'), 'data-livree', v?.livree ? 'true' : null);
-    setAttr(q('.bandeau-visiteur use'), 'href', `design/icons.svg#i-${v?.livree ? 'check' : 'barque'}`);
-    const sd = q('.bandeau-semaine-detail');
-    sd.hidden = !v && !repas;
-    setText(sd, v || repas ? semaineText(b.semaine) : '');
+    const s = b.semaine;
+    const st = semaineText(s);
+    setText(q('#bandeau-semaine'), st.faites);
+    setText(q('#bandeau-ouvertes'), st.ouvertes);
+    q('#bandeau-ouvertes').hidden = !st.ouvertes;
+    const jours = q('.bandeau-jours');
+    jours.hidden = s.kind !== 'semaine';
+    if (s.kind === 'semaine') renderJours(jours, s);
+    setText(q('#bandeau-jours-sr'), s.kind === 'semaine' ? joursSr(s) : '');
     const liste = q('.bandeau-pas-liste');
-    liste.hidden = b.semaine.kind !== 'pas';
-    setHtml(liste, b.semaine.kind === 'pas' ? pasHtml(b.semaine) : '');
-
-    const sansSerre = b.saison.objectif === 'serre' && !batimentsDuVillage(c.game).some((x) => x.type === 'serre');
-    const texteSaison = saisonText(b.saison, sansSerre, c.now);
-    setText(q('#bandeau-saison'), texteSaison);
-    setAttr(q('.bandeau-saison'), 'data-atteint', b.saison.atteint ? 'true' : null);
-    // au temps des sucres, tant que la partie n'est pas faite, la case mène à la fiche de la Place
-    const sucres = b.saison.objectif === 'sucres' && !b.saison.atteint && tempsDesSucres(c.now);
-    q('.bandeau-saison-texte').hidden = sucres;
-    q('.bandeau-sucres').hidden = !sucres;
-    setText(q('#bandeau-sucres'), sucres ? texteSaison : '');
-    setAttr(q('.bandeau-sucres'), 'aria-label', sucres ? t('bandeau.saison.sucres.label', { texte: texteSaison }) : null);
-    const detail = q('.bandeau-saison-detail');
-    detail.hidden = !b.saison.objectif;
-    const pourquoi = sansSerre && !b.saison.atteint ? refusConstruire(c.game, 'serre', 'serre-1') : null; // l'atelier d'abord
-    setText(detail, b.saison.objectif ? `${t(`bandeau.saison.${b.saison.objectif}.titre`)}. ${t(`bandeau.saison.${b.saison.objectif}.detail`)}${pourquoi ? ` ${pourquoi}` : ''}` : '');
+    liste.hidden = s.kind !== 'pas';
+    setHtml(liste, s.kind === 'pas' ? pasHtml(s) : '');
 
     renderAlerte(alerteModel(c));
 
@@ -222,5 +268,10 @@ export function createBandeau(root) {
     restart(root, 'is-lighting');
   }
 
-  return { render, toggle, light, action: () => last && last.aujourdhui };
+  function action() {
+    if (!last) return null;
+    return last.aujourdhui.kind === 'pas' ? last.aujourdhui : last.aujourdhui.faits[0] || null;
+  }
+
+  return { render, toggle, light, action };
 }

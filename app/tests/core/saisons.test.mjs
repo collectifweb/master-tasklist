@@ -6,7 +6,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  saisonDe, objectifSaison, OBJECTIFS_SAISON, bandeau, recolter, accueillir, advanceTime, construire, completeQuest,
+  saisonDe, objectifSaison, OBJECTIFS_SAISON, bandeau, faitsDuJour, recolter, accueillir, advanceTime, construire, completeQuest,
   STOCKAGE, GRENIER_STOCKAGE, PAS_IDS, hydrateLedger, voirAccueil, createInitialState, migrateState, applyEntries,
 } from '../../core/index.js';
 import { fresh, step, task } from './helpers.mjs';
@@ -123,18 +123,43 @@ test('bandeau, partie neuve : aujourd’hui = premier pas, cette semaine = premi
   assert.deepEqual(b.rang, { habitants: 0, nom: 'Campement', suivant: 'Hameau', min: 0, cible: 3, encore: 3, part: 0 });
 });
 
-test('bandeau, après les cinq pas : la quête n° 1, et le compte vrai de la semaine', () => {
+test('bandeau, après les cinq pas : ce qui se passe aujourd’hui, et le compte vrai de la semaine, jour par jour', () => {
   const OCT = '2026-10-06';
   let w = sansPas(fresh([task({ id: 'a', task: 'Laver les vitres', priority: 9 }), task({ id: 'b', priority: 2 })], at(OCT)), OCT);
   w.game.habitants = 4;
   w = step(w, completeQuest, { id: 'b' }, at(OCT)).world;
   const b = bandeau(w.tasks, w.game, w.ledger, at(OCT, 15));
-  assert.deepEqual(b.aujourdhui, { kind: 'quete', taskId: 'a', titre: 'Laver les vitres' });
-  assert.deepEqual(b.semaine, { kind: 'semaine', quetes: 1, jours: 1 });
+  assert.deepEqual(b.aujourdhui, { kind: 'jour', faits: [] }); // aucune échéance, rien sur l'île
+  // le 6 octobre est un mardi : une quête faite ce jour-là, la place d'aujourd'hui, et une quête encore à faire
+  assert.deepEqual(b.semaine, { kind: 'semaine', quetes: 1, jours: 1, parJour: [0, 1, 0, 0, 0, 0, 0], aujourdhui: 1, ouvertes: 1 });
   assert.deepEqual(b.rang, { habitants: 4, nom: 'Hameau', suivant: 'Village', min: 3, cible: 6, encore: 2, part: 1 / 3 });
-  // aucune quête ouverte : rien à faire aujourd'hui, et c'est dit
+  // aucune quête ouverte : rien aujourd'hui, et aucune quête ouverte dans la semaine
   const vide = bandeau([], w.game, w.ledger, at(OCT, 15));
-  assert.deepEqual(vide.aujourdhui, { kind: 'rien' });
+  assert.deepEqual(vide.aujourdhui, { kind: 'jour', faits: [] });
+  assert.equal(vide.semaine.ouvertes, 0);
+});
+
+test('faits du jour : échéances du jour ou passées, dégâts, cultures mûres, bons imprévus du jour (une fois chacun)', () => {
+  const JOUR = '2026-11-04'; // un mercredi ; le potager est mûr d'un coup depuis le 1er novembre
+  const tasks = [
+    task({ id: 'aujourdhui', deadline: JOUR }), task({ id: 'retard', deadline: '2026-10-30' }),
+    task({ id: 'demain', deadline: '2026-11-05' }), task({ id: 'sans' }), task({ id: 'faite', status: 'done', deadline: JOUR }),
+  ];
+  const w = sansPas(fresh(tasks, at(JOUR)), JOUR);
+  w.game.parcelles = [{ id: 'parcelle-1', semeLe: '2026-10-20' }];
+  w.game.degats = [{ id: 'd1', type: 'panne', cible: 'eolienne-1', le: JOUR, jusqua: '2026-11-07' }];
+  const imprevu = (key, imp) => ({ key, at: at(JOUR), day: JOUR, type: 'imprevu', imprevu: imp, pe: 0, energy: 0, materials: 0, food: 0 });
+  const ledger = [...w.ledger, imprevu('imprevu:2026-11-04', 'orignal'), imprevu('imprevu:2026-11-04:b', 'orignal'),
+    { ...imprevu('imprevu:2026-11-03', 'aurore'), day: '2026-11-03' }, imprevu('imprevu:2026-11-04:c', 'panne')];
+  assert.deepEqual(faitsDuJour(w.tasks, w.game, ledger, at(JOUR)), [
+    { id: 'echeances', n: 2 },
+    { id: 'degat', type: 'panne', cible: 'eolienne-1' },
+    { id: 'recoltes', n: 1, cible: 'parcelle-1' },
+    { id: 'imprevu', imprevu: 'orignal' },
+  ]);
+  assert.deepEqual(bandeau(w.tasks, w.game, ledger, at(JOUR)).aujourdhui.faits.map((f) => f.id), ['echeances', 'degat', 'recoltes', 'imprevu']);
+  // un dégât fini ne compte plus
+  assert.deepEqual(faitsDuJour(w.tasks, w.game, ledger, at('2026-11-07')).map((f) => f.id), ['echeances', 'recoltes']);
 });
 
 test('bandeau, hiver : l’objectif « Garder la serre allumée » (lot H), compté sans rien bloquer ; au printemps, « Faire les sucres » (lot N) ; l’été est « à venir »', () => {

@@ -7,7 +7,7 @@ import { Store, POLL_MS } from './store.js';
 import { token } from './api-client.js';
 import { maintenant, decalage, enEssai } from './horloge.js';
 import { loadContent, t, tn, content, pickReply, replyVars, economieBatterie } from './content.js';
-import { $, $$, reducedMotion, setText, inlineSprite, restart } from './ui/dom.js';
+import { $, $$, reducedMotion, setText, inlineSprite } from './ui/dom.js';
 import { createHud } from './ui/hud.js';
 import { createAnnounce, createVoice, summarize, gainList, aGagne } from './ui/announce.js';
 import { createSpeech } from './ui/speech.js';
@@ -16,7 +16,7 @@ import { renderList } from './ui/quests.js';
 import { numGain, entierGain } from './ui/format.js';
 import {
   wireDialogs, openAdd, refreshAddDefaults, onAddInput, onAddSectorChange, readAdd, openFiche, refreshFiche, readFiche, openWhy,
-  confirmDelete, confirmRemballer, openToken, openHelp, openRang, openVeille, openSheet, closeSheet, handleStep,
+  confirmDelete, confirmRemballer, openToken, openHelp, openRang, refreshRang, openVeille, openSheet, closeSheet, handleStep,
 } from './ui/sheets.js';
 import { initWorld } from './world-bridge.js';
 import { openBatiment, openChantier, refreshBatiment, batimentModel, coutText, ressource, ressourcesText, choisirOffre } from './ui/batiment.js';
@@ -97,6 +97,7 @@ function renderAll({ deferHud = false } = {}) {
   refreshBatiment(c); // après le monde : la fiche reprend son dessin dans le nouvel état
   refreshQuartier(c);
   refreshTravaux(c);
+  refreshRang(c);
   if (world) refreshCatalogue(c, { slots: () => world.batiments(c.game, c.ledger) });
 }
 const panelDate = (now) => new Intl.DateTimeFormat('fr-CA', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'America/Montreal' })
@@ -445,10 +446,20 @@ document.addEventListener('focusin', (e) => {
  * le bouton compte (statut « À faire », sans recherche ni filtre rapide), et le panneau s'ouvre.
  */
 function filterByQuartier(id) {
-  Object.assign(ui, { status: 'todo', quick: false, lowEnergy: false, thisWeek: false, today: false, search: '', quartier: id });
+  filtrerListe({ quartier: id });
+}
+/** « Aujourd'hui » (bandeau, des quêtes pour aujourd'hui) : la liste filtrée sur « Aujourd'hui », et le panneau s'ouvre. */
+function filterToday() {
+  filtrerListe({ today: true });
+}
+/** Les quêtes à faire, sans recherche, avec ce seul filtre (un quartier, ou « Aujourd'hui ») ; ses puces cochées le disent. */
+function filtrerListe({ quartier = null, today = false }) {
+  Object.assign(ui, { status: 'todo', quick: false, lowEnergy: false, thisWeek: false, today, search: '', quartier });
   $('input[name="statut"][value="todo"]').checked = true;
-  for (const c of $$('.chips .chip[aria-pressed]')) c.setAttribute('aria-pressed', String(c.dataset.quartier === id));
-  montrerQuartiers(true);
+  for (const c of $$('.chips .chip[aria-pressed]')) {
+    c.setAttribute('aria-pressed', String(quartier ? c.dataset.quartier === quartier : today && c.dataset.filter === 'today'));
+  }
+  montrerQuartiers(!!quartier);
   $('#search').value = ''; $('.search-clear').hidden = true;
   renderAll();
   setPanel(true);
@@ -650,19 +661,13 @@ document.addEventListener('click', (e) => {
     case 'rang-go': // la case du rang (bandeau) : sa fiche, les habitants et ce que les quêtes gagnent en plus
       bandeau.toggle(false);
       return openRang(ctx());
-    case 'visiteur-go': {
-      bandeau.toggle(false);
-      // en compact, la carte repliée cache la ligne touchée : la fiche rendra le focus au bouton qui la déplie
-      if (target.checkVisibility?.() === false) $('.bandeau-more')?.focus();
+    case 'visiteur-go': { // fiche du rang, la commande du visiteur : la fiche du quai, par-dessus
       const quai = store.view && batimentsDuVillage(store.view.game).find((b) => b.type === 'quai');
       return quai && openBatimentSheet(quai.id);
     }
-    case 'repas-go': // « Cette semaine », le repas à servir (lot W) : il se sert depuis la fiche de la Place
-    case 'sucres-go': { // « Cette saison », au temps des sucres (lot N) : la partie se fait depuis la fiche de la Place
-      bandeau.toggle(false);
-      if (target.checkVisibility?.() === false) $('.bandeau-more')?.focus();
+    case 'repas-go': // fiche du rang, le repas à servir (lot W) : il se sert depuis la fiche de la Place
+    case 'sucres-go': // fiche du rang, au temps des sucres (lot N) : la partie se fait depuis la fiche de la Place
       return openQuartierSheet('place');
-    }
     case 'preparer': {
       // « Rentrer du bois » (bandeau, tempête annoncée) : un cran payé une fois, même touché deux fois
       if (spendBlocked(e, target, action)) return;
@@ -975,23 +980,23 @@ function annonceTempete() {
   if (text) announce.say(remember(after(text)));
 }
 
-/** Toucher « Aujourd'hui » dans le bandeau : la fiche où se fait le geste proposé (bâtiment, quête), ou l'ajout. */
+/**
+ * Toucher « Aujourd'hui » dans le bandeau : là où se règle le premier fait du jour. Pendant les premiers pas, la fiche du
+ * geste proposé (bâtiment, quête) ou l'ajout. Ensuite : des quêtes pour aujourd'hui, la liste filtrée sur « Aujourd'hui » ;
+ * un dégât ou une récolte, la fiche du bâtiment ; des plaisanciers, la fiche du phare ; sinon, le panneau s'ouvre.
+ */
 function goToday() {
   const a = bandeau.action();
   bandeau.toggle(false);
-  if (!a) return;
-  if (a.kind === 'pas' && ['construire', 'semer', 'accueillir'].includes(a.geste) && a.cible) return openBatimentSheet(a.cible);
-  const id = a.kind === 'quete' ? a.taskId : a.kind === 'pas' && a.geste === 'terminer' ? a.cible : null;
-  if (!id || !findTask(id)) return openAdd(queteDefaut(store.view?.game));
-  // la quête est au Fil du jour : son « Fait » est là, la carte s'éclaire un instant et « Fait » prend le focus
-  const fil = $('#fil-quest:not([hidden])');
-  if (fil && fil.dataset.taskId === id) {
-    setPanel('open');
-    $('[data-action="complete"]', fil).focus();
-    restart(fil, 'is-pointed');
-    return;
+  if (a?.kind === 'pas') {
+    if (['construire', 'semer', 'accueillir'].includes(a.geste) && a.cible) return openBatimentSheet(a.cible);
+    const id = a.geste === 'terminer' ? a.cible : null;
+    return id && findTask(id) ? openFiche(ctx(), id) : openAdd(queteDefaut(store.view?.game));
   }
-  return openFiche(ctx(), id);
+  if (a?.id === 'echeances') return filterToday();
+  if ((a?.id === 'degat' || a?.id === 'recoltes') && a.cible) return openBatimentSheet(a.cible);
+  if (a?.id === 'escale') return openTravauxSheet('phare');
+  setPanel(true);
 }
 
 function addStepFromInput(id) {

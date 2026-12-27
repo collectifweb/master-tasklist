@@ -7,7 +7,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  ALLURE, allureDe, plusCourte, calendrierImprevus, advanceTime, completeQuest, reparer, objectifSaison, bandeau,
+  ALLURE, allureDe, plusCourte, calendrierImprevus, advanceTime, completeQuest, reparer, objectifSaison,
   morningLetter, weeklyReview, figerBilans, listQuests, OBJECTIFS_SAISON, PAS_IDS, addDays, weekStart, stockageBase,
   recolter, degatsActifs, IMPREVUS, construire, BATIMENTS, ALLURE_BILAN_JOURS, daysBetween,
 } from '../../core/index.js';
@@ -212,7 +212,7 @@ test('objectif de saison réduit au ralenti, à l’automne comme l’hiver ; pa
   assert.equal(step(apres, advanceTime, {}, at(addDays(weekStart(hiver), 8))).r.entries.filter((e) => e.key.startsWith('saison:')).length, 0);
 });
 
-test('au ralenti, la lettre du matin et le bandeau proposent la quête la plus courte ; l’ordre de la liste ne change pas', () => {
+test('au ralenti, la lettre du matin propose la quête la plus courte ; l’ordre de la liste ne change pas', () => {
   const jour = '2026-10-21';
   const tasks = [
     task({ id: 'longue', task: 'Quête longue', priority: 10, length: 8, difficulty: 2, created: DEPART }),
@@ -228,13 +228,11 @@ test('au ralenti, la lettre du matin et le bandeau proposent la quête la plus c
   const lettres = { matin: [{ id: 'm1', texte: ['Bonjour.', 'Il y a « {quete} ».'] }] };
   // au ralenti
   assert.equal(allureDe(w.game, [], jour).niveau, 'ralenti');
-  assert.equal(bandeau(tasks, w.game, [], at(jour)).aujourdhui.taskId, plusCourte(tasks, at(jour)).id);
   const lettre = morningLetter(lettres, tasks, w.game, at(jour), { ledger: [] });
   assert.equal(lettre.questId, plusCourte(tasks, at(jour)).id);
   assert.match(lettre.lignes[1], /Quête courte/);
   // régulier : la première de la Cote, comme avant
   const vite = quetes(weekStart(jour), 30);
-  assert.equal(bandeau(tasks, w.game, vite, at(jour)).aujourdhui.taskId, 'longue');
   assert.equal(morningLetter(lettres, tasks, w.game, at(jour), { ledger: vite }).questId, 'longue');
   // sans registre, la lettre garde la première de la Cote
   assert.equal(morningLetter(lettres, tasks, w.game, at(jour)).questId, 'longue');

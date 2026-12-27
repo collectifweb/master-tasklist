@@ -10,6 +10,7 @@ import { durationText, capitalize, num, numPossede } from './format.js';
 import { taskModel } from './model.js';
 import { token } from '../api-client.js';
 import { maintenant } from '../horloge.js';
+import { objectifsHtml } from './bandeau.js';
 
 const QUARTIER_ORDER = ['atelier', 'champs', 'mairie', 'ecole', 'garage', 'place'];
 
@@ -425,6 +426,8 @@ export function openWhy(ctx, id) {
 // Toucher la case du rang, dans le bandeau : les habitants vers le rang suivant et ce que les quêtes gagnent en plus (le
 // coup de pouce, core/cadence.js), en « maintenant → rang suivant », le dessin des niveaux de quartier (lot L). Pas de
 // phrase à l'écran : la phrase est pour le lecteur d'écran. Avant le Village, rien ne change aux gains : pas de ligne.
+// Dessous, les objectifs de la semaine et de la saison (l'Orée simplifiée : ils ont quitté le bandeau), tenus à jour tant
+// que la fiche est ouverte (refreshRang) : une fiche ouverte par-dessus, le repas servi, la fiche du rang le dit au retour.
 const pctText = (x) => { const n = Math.round((x - 1) * 100); return `${n > 0 ? '+' : ''}${n}\u00a0%`; };
 export function openRang(c) {
   const h = Math.max(0, Math.floor(Number(c.game?.habitants) || 0));
@@ -446,8 +449,13 @@ export function openRang(c) {
     <div class="sheet-body rang-body">
       ${cmp(t('rang.fiche.habitants'), ['habitants'], String(h), String(s.min), t('rang.fiche.sr.habitants', { n: h, cible: s.min, rang: s.name }))}
       ${gains}
+      <div class="rang-objectifs">${objectifsHtml(c)}</div>
     </div>`;
   openSheet(dlg);
+}
+export function refreshRang(c) {
+  const dlg = $('#dlg-rang');
+  if (dlg?.open) setHtml($('.rang-objectifs', dlg), objectifsHtml(c));
 }
 
 // ───────── Confirmation ─────────

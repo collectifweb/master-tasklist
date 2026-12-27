@@ -4,17 +4,20 @@
 // avant son tour (demande d'Alex, 7 octobre 2026). Chacun verse une seule fois un coup de pouce au registre sous pas:{id} ;
 // l'objectif de saison, sous saison:{saison-année}. Clés uniques : rejouer, recharger ou migrer ne repaie jamais.
 // Les gestes de batiments.js et quests.js appellent suivreObjectifs(ctx) à la fin de leur travail.
-import { gameDay, weekStart } from './time.js';
+import { gameDay, weekStart, dayOnly, daysBetween } from './time.js';
 import { round1 } from './reward.js';
 import { findEntry, hasKey, reverseKey } from './ledger.js';
 import { orderByCote } from './cote.js';
 import { rangDuVillage } from './village.js';
 import {
   batimentsDuVillage, compte, logements, stockage, stockageBase, potagerOuvert, refusConstruire, refusSemer, refusAccueillir,
+  etatCulture,
 } from './batiments.js';
+import { IMPREVUS, degatsActifs } from './imprevus.js';
+import { etatEscales } from './escales.js';
 import { Ctx } from './quests.js';
 import { annoncerPermisDeSaison } from './quartiers.js';
-import { allureDe, plusCourte } from './allure.js';
+import { allureDe } from './allure.js';
 import { familleDabord } from './nourriture.js';
 
 /**
@@ -171,35 +174,67 @@ export function objectifSaison(game, ledger, now) {
   return { id: s.id, cle: s.cle, objectif: obj.id, atteint: hasKey(ledger, saisonKey(s.cle)), ...AVANCEE[obj.id](game, s.cle, ralenti), ralenti };
 }
 
-// Quêtes payées cette semaine (lundi à aujourd'hui, remballées exclues) et jours où il y en a eu au moins une.
+// Quêtes payées cette semaine (lundi à aujourd'hui, remballées exclues), jours où il y en a eu au moins une, et le compte
+// de chaque jour, du lundi au dimanche (parJour : 7 nombres ; les jours à venir restent à 0), avec la place d'aujourd'hui.
 function semaineDe(ledger, day) {
   const debut = weekStart(day);
   const keys = new Set(ledger.map((e) => e.key));
   const payees = ledger.filter((e) => e.type === 'reward' && typeof e.day === 'string' && e.day >= debut && e.day <= day
     && !keys.has(reverseKey(e.taskId, e.occurrence)));
-  return { quetes: payees.length, jours: new Set(payees.map((e) => e.day)).size };
+  const parJour = [0, 0, 0, 0, 0, 0, 0];
+  for (const e of payees) parJour[daysBetween(debut, e.day)] += 1;
+  return { quetes: payees.length, jours: new Set(payees.map((e) => e.day)).size, parJour, aujourdhui: daysBetween(debut, day) };
 }
 
 /**
- * Bandeau d'objectifs (bible §10), lecture pure : { aujourdhui, semaine, saison, rang }.
- * - aujourdhui : { kind: 'pas', …prochainGeste } ; une fois les pas faits, { kind: 'quete', taskId, titre } (la quête en
- *   tête de la Cote ; au ralenti, la plus courte, allure.js), ou { kind: 'rien' } quand aucune quête n'est ouverte.
- * - semaine : { kind: 'pas', faits, total, courant, pas } tant que les premiers pas durent, puis
- *   { kind: 'semaine', quetes, jours } (quêtes payées cette semaine, et sur combien de jours).
- * - saison : objectifSaison.
+ * Ce qui se passe aujourd'hui au village (l'Orée simplifiée, case « Aujourd'hui » du bandeau), lecture pure, dans
+ * l'ordre où le bandeau les montre :
+ * - { id: 'echeances', n } : quêtes à faire dont l'échéance tombe aujourd'hui ou est passée (le filtre « Aujourd'hui ») ;
+ * - { id: 'degat', type, cible } : un bâtiment touché (panne, ours, gel, neige), un par dégât en cours ;
+ * - { id: 'escale' } : des plaisanciers attendent au phare ;
+ * - { id: 'recoltes', n, cible } : cultures mûres à récolter (cible : la première) ;
+ * - { id: 'imprevu', imprevu } : un bon imprévu reçu aujourd'hui (aurore, pêche, trouvaille, orignal).
+ * La tempête annoncée a sa propre rangée ; la commande du visiteur, le repas et l'objectif de saison sont dans la fiche du rang.
+ */
+export function faitsDuJour(tasks, game, ledger, now) {
+  const day = gameDay(now);
+  const out = [];
+  const echeances = tasks.filter((t) => t.status === 'todo' && dayOnly(t.deadline) && dayOnly(t.deadline) <= day).length;
+  if (echeances) out.push({ id: 'echeances', n: echeances });
+  for (const d of degatsActifs(game, now)) out.push({ id: 'degat', type: d.type, cible: d.cible });
+  const esc = etatEscales(game, ledger, now);
+  if (esc.debout && esc.escale === 'attend') out.push({ id: 'escale' });
+  const mures = (Array.isArray(game.parcelles) ? game.parcelles : [])
+    .filter((p) => p && typeof p.id === 'string' && etatCulture(game, ledger, p.id, now).mure).map((p) => p.id);
+  if (mures.length) out.push({ id: 'recoltes', n: mures.length, cible: mures[0] });
+  const vus = new Set();
+  for (const e of ledger) {
+    if (e && e.type === 'imprevu' && e.day === day && Object.hasOwn(IMPREVUS.bons, e.imprevu) && !vus.has(e.imprevu)) {
+      vus.add(e.imprevu);
+      out.push({ id: 'imprevu', imprevu: e.imprevu });
+    }
+  }
+  return out;
+}
+
+/**
+ * Bandeau d'objectifs (bible §10 ; l'Orée simplifiée, 26 décembre 2026), lecture pure : { aujourdhui, semaine, saison, rang }.
+ * - aujourdhui : { kind: 'pas', …prochainGeste } tant que les premiers pas durent ; ensuite { kind: 'jour', faits }
+ *   (faitsDuJour : ce qui se passe aujourd'hui, peut-être rien).
+ * - semaine : { kind: 'pas', faits, total, courant, pas } tant que les premiers pas durent, puis { kind: 'semaine', quetes,
+ *   jours, parJour, aujourdhui, ouvertes } (quêtes payées cette semaine, sur combien de jours, le compte de chaque jour,
+ *   et les quêtes encore à faire).
+ * - saison : objectifSaison (montré dans la fiche du rang).
  * - rang : { habitants, nom, suivant, min, cible, encore, part } (part : avancée de 0 à 1 vers le rang suivant).
  */
 export function bandeau(tasks, game, ledger, now) {
   const etat = etatPremiersPas(tasks, game, ledger);
-  let aujourdhui;
-  if (etat.courant) aujourdhui = { kind: 'pas', ...prochainGeste(tasks, game, ledger, now) };
-  else {
-    const q = auRalenti(game, ledger, gameDay(now)) ? plusCourte(tasks, now) : premiereQuete(tasks, now); // au ralenti : la plus courte
-    aujourdhui = q ? { kind: 'quete', taskId: q.id, titre: q.task } : { kind: 'rien' };
-  }
+  const aujourdhui = etat.courant
+    ? { kind: 'pas', ...prochainGeste(tasks, game, ledger, now) }
+    : { kind: 'jour', faits: faitsDuJour(tasks, game, ledger, now) };
   const semaine = etat.courant
     ? { kind: 'pas', faits: etat.faits, total: etat.total, courant: etat.courant, pas: etat.pas }
-    : { kind: 'semaine', ...semaineDe(ledger, gameDay(now)) };
+    : { kind: 'semaine', ...semaineDe(ledger, gameDay(now)), ouvertes: tasks.filter((t) => t.status === 'todo').length };
   const h = logements(game).habitants;
   const r = rangDuVillage(h);
   const rang = { habitants: h, nom: r.name, suivant: r.suivant.name, min: r.min, cible: r.suivant.min, encore: r.suivant.encore, part: (h - r.min) / (r.suivant.min - r.min) };

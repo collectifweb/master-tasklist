@@ -1785,10 +1785,11 @@
 }
 
 /* ════════════════════════════════════════════════════════════════════
-   Bandeau d'objectifs (lot 5, bible §10) : Aujourd'hui, Cette semaine, Cette saison, Prochain rang.
+   Bandeau du village (lot 5, bible §10 ; l'Orée simplifiée, 26 décembre 2026) : Aujourd'hui, Cette semaine, Prochain rang.
    Une rangée qui flotte sur le monde sous la voie d'annonce (ombre douce, pas de socle), toujours visible.
-   Compact : Aujourd'hui et le prochain rang ; « Voir tous les objectifs » déplie une carte posée sur le monde.
-   À partir de 700 px : les quatre côte à côte. Éteint (terne) tant que l'accueil n'a pas été vu.
+   Compact : Aujourd'hui et le prochain rang ; le chevron déplie une carte posée sur le monde, avec Cette semaine.
+   À partir de 700 px : les trois côte à côte. Éteint (terne) tant que l'accueil n'a pas été vu.
+   Les objectifs de la semaine et de la saison sont dans la fiche du rang (.rang-objs, plus bas).
    ════════════════════════════════════════════════════════════════════ */
 .bandeau {
   position: absolute;
@@ -1821,8 +1822,7 @@
 .bandeau-more {
   border-left: 1px solid var(--c-line);
 }
-.bandeau-semaine,
-.bandeau-saison {
+.bandeau-semaine {
   display: none;
 }
 .bandeau-label {
@@ -1845,83 +1845,93 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.bandeau-saison .bandeau-value {
+
+/* Cette semaine : une barre par jour, du lundi au dimanche, haute selon les quêtes faites ce jour-là (le jour le plus
+   rempli touche le haut), la lettre du jour dessous ; aujourd'hui en sauge foncée, les jours à venir en simple trait.
+   Les barres sont muettes (aria-hidden) : le compte est écrit à côté (« 5 faites », « 21 ouvertes ») et lu jour par jour
+   par les lecteurs d'écran (#bandeau-jours-sr). */
+.bandeau-semaine-ligne {
   display: flex;
-  align-items: center;
-  gap: 4px;
+  align-items: flex-end;
+  gap: var(--sp-3);
+  min-width: 0;
 }
-/* Cette semaine, le quai rebâti : la ligne de la commande du visiteur (lot C) prend la place du compte des quêtes et
-   ouvre la fiche du quai. Toute la
-   case se touche (le bouton s'étend sous le libellé) ; le compte passe dessous, en petit (en compact, dans la carte
-   dépliée ; à partir de 700 px, sur la rangée). */
-#bandeau-semaine[hidden],
-.bandeau-visiteur[hidden] {
+.bandeau-jours {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(7, 12px);
+  column-gap: 3px;
+}
+.bandeau-jours[hidden],
+.bandeau-ouvertes[hidden] {
   display: none;
 }
-.bandeau-semaine:has(.bandeau-visiteur:not([hidden])),
-.bandeau-saison:has(.bandeau-sucres:not([hidden])) {
-  cursor: pointer;
+.bandeau-jour {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
 }
-/* Cette saison, au temps des sucres (lot N) : la même ligne touchable, qui ouvre la fiche de la Place ; la feuille
-   d'érable remplace la coche. Le texte simple et le bouton ne sont jamais montrés ensemble, à aucune largeur. */
-.bandeau .bandeau-saison .bandeau-value[hidden] {
-  display: none;
+.bandeau-jour > i {
+  position: relative;
+  display: block;
+  width: 10px;
+  height: 16px;
+  border-radius: 3px 3px 2px 2px;
+  background: var(--c-sunken);
+  box-shadow: inset 0 0 0 1px var(--c-line);
+  overflow: hidden;
 }
-.bandeau-visiteur {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 0;
-  border: 0;
-  background: none;
-  font-family: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.bandeau-visiteur::after {
+.bandeau-jour > i::after {
   content: "";
   position: absolute;
   inset: 0;
+  background: var(--c-sage);
+  transform: scaleY(var(--part, 0));
+  transform-origin: bottom;
+  transition: transform var(--t-long) var(--ease-out);
 }
-.bandeau-visiteur .icon {
-  flex: none;
-  width: 16px;
-  height: 16px;
-  color: var(--c-sage-deep);
+.bandeau-jour:not([data-vide]) > i::after {
+  transform: scaleY(max(var(--part, 0), 0.2));
 }
-.bandeau-visiteur > span {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+.bandeau-jour[data-jour="aujourdhui"] > i::after {
+  background: var(--c-sage-deep);
+}
+.bandeau-jour[data-jour="avenir"] > i {
+  background: none;
+  box-shadow: inset 0 -2px 0 var(--c-line);
+}
+.bandeau-jour > b {
+  font-size: var(--text-12);
+  font-weight: var(--w-semibold);
+  line-height: 1;
+  color: var(--text-soft);
+}
+.bandeau-jour[data-jour="aujourdhui"] > b {
+  font-weight: var(--w-heavy);
+  color: var(--text);
+}
+.bandeau-compte {
+  display: grid;
+  min-width: 0;
+}
+.bandeau-ouvertes {
   overflow: hidden;
-}
-.bandeau-visiteur:focus-visible {
-  outline: none;
-}
-.bandeau-visiteur:focus-visible::after {
-  outline: 3px solid var(--c-focus);
-  outline-offset: -3px;
-  border-radius: var(--r-lg);
+  font-size: var(--text-12);
+  font-weight: var(--w-semibold);
+  line-height: 1.25;
+  color: var(--text-soft);
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 @media (hover: hover) {
-  .bandeau-semaine:has(.bandeau-visiteur:not([hidden])):hover,
-  .bandeau-saison:has(.bandeau-sucres:not([hidden])):hover,
   .bandeau-rang:hover {
     background: var(--c-paper-raised);
   }
 }
-.bandeau-semaine-detail {
-  display: none;
-  font-size: var(--text-12);
-  line-height: 1.35;
-  color: var(--text-soft);
-}
-.bandeau-saison .bandeau-value > span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
 
-/* Aujourd'hui : le geste à faire, touchable (ouvre la fiche où il se fait) */
+/* Aujourd'hui : ce qui se passe au village (ou le premier pas), touchable : il mène où ça se règle. Le picto du disque suit
+   le premier fait (calendrier, clé, patte, flocon, pelle, phare, récolte, lueur) ; le deuxième fait s'écrit dessous, en
+   petit, et le premier tient alors sur une ligne. */
 .bandeau-today {
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
@@ -1988,11 +1998,19 @@
   white-space: nowrap;
 }
 .bandeau-raison {
-  display: none;
+  overflow: hidden;
   font-size: var(--text-12);
   font-weight: var(--w-medium);
   line-height: 1.3;
   color: var(--text-soft);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.bandeau-raison[hidden] {
+  display: none;
+}
+.bandeau:not([data-open="true"]) .bandeau-today:has(.bandeau-raison:not([hidden])) #bandeau-today {
+  -webkit-line-clamp: 1;
 }
 
 /* Prochain rang : la barre (au pied de la case) est doublée du texte « encore N habitants ». Toute la case est un
@@ -2042,21 +2060,6 @@
   transform: scaleX(max(var(--part, 0), 0.04));
   transform-origin: left center;
   transition: transform var(--t-long) var(--ease-out);
-}
-
-/* Cette saison : objectif atteint = coche + « Grenier rempli » */
-.bandeau-ok {
-  display: none;
-  flex: none;
-  width: 16px;
-  height: 16px;
-  color: var(--c-sage-deep);
-}
-.bandeau-saison[data-atteint] .bandeau-ok {
-  display: block;
-}
-.bandeau-saison-detail {
-  display: none;
 }
 
 /* Tempête annoncée (lot H) : une rangée sous les objectifs, à toutes les largeurs, posée sur un lavis de givre (le
@@ -2274,7 +2277,7 @@
   transform: rotate(180deg);
 }
 
-/* Carte dépliée (compact) : les quatre objectifs l'un sous l'autre, posés sur le monde */
+/* Carte dépliée (compact) : Aujourd'hui, Cette semaine et le prochain rang l'un sous l'autre, posés sur le monde */
 .bandeau[data-open="true"] {
   grid-template-columns: minmax(0, 1fr) var(--target);
   align-items: start;
@@ -2283,7 +2286,6 @@
 .bandeau[data-open="true"] .bandeau-today { grid-column: 1; grid-row: 1; }
 .bandeau[data-open="true"] .bandeau-more { grid-column: 2; grid-row: 1; align-self: stretch; }
 .bandeau[data-open="true"] .bandeau-semaine,
-.bandeau[data-open="true"] .bandeau-saison,
 .bandeau[data-open="true"] .bandeau-rang {
   display: grid;
   grid-column: 1 / -1;
@@ -2299,15 +2301,11 @@
 .bandeau[data-open="true"] .bandeau-label {
   white-space: normal;
 }
-.bandeau[data-open="true"] .bandeau-raison:not([hidden]),
-.bandeau[data-open="true"] .bandeau-saison-detail:not([hidden]),
-.bandeau[data-open="true"] .bandeau-semaine-detail:not([hidden]) {
-  display: block;
+.bandeau[data-open="true"] .bandeau-raison {
+  white-space: normal;
 }
-.bandeau-saison-detail {
-  font-size: var(--text-12);
-  line-height: 1.35;
-  color: var(--text-soft);
+.bandeau[data-open="true"] .bandeau-semaine-ligne {
+  margin-top: 2px;
 }
 .bandeau[data-open="true"] .bandeau-bar {
   position: static;
@@ -2377,17 +2375,16 @@
   100% { opacity: 0; transform: translateX(calc(var(--motion) * 70%)); }
 }
 
-/* À partir de 700 px : les quatre objectifs sur la rangée, sans carte à déplier */
+/* À partir de 700 px : les trois cases sur la rangée, sans carte à déplier */
 @media (min-width: 700px) {
   .bandeau {
     left: 0;
     right: 0;
     width: min(800px, calc(100% - 2 * var(--gutter)));
     margin-inline: auto;
-    grid-template-columns: minmax(0, 1.35fr) repeat(3, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.15fr) minmax(0, 1fr);
   }
-  .bandeau-semaine,
-  .bandeau-saison {
+  .bandeau-semaine {
     display: grid;
   }
   .bandeau-more {
@@ -2409,16 +2406,11 @@
     white-space: normal;
     line-height: 1.22;
   }
-  .bandeau .bandeau-saison .bandeau-value,
-  .bandeau .bandeau-visiteur:not([hidden]) {
-    display: flex;
+  .bandeau .bandeau-semaine .bandeau-value {
+    -webkit-line-clamp: 1;
   }
-  /* sans carte à déplier, le compte des quêtes reste visible sous la ligne du marchand (deux lignes au plus, sans le couper) */
-  .bandeau .bandeau-semaine-detail:not([hidden]) {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    overflow: hidden;
+  .bandeau .bandeau-today:has(.bandeau-raison:not([hidden])) #bandeau-today {
+    -webkit-line-clamp: 1;
   }
 }
 @media (min-width: 1000px), (min-width: 700px) and (orientation: landscape) {
@@ -2581,3 +2573,84 @@
 .rang-compare--pct .qrt-val .icon { width: 20px; height: 20px; }
 .rang-compare--pct .qrt-val b { margin-left: 4px; font-size: 1.5rem; }
 .rang-compare--pct .qrt-val--apres b { font-size: 2rem; }
+/* Les objectifs de la semaine et de la saison (l'Orée simplifiée : ils ont quitté le bandeau), sous un filet : un titre,
+   puis une rangée par objectif, picto dans son disque sauge, texte et précision en petit. Une rangée qui a un geste est un
+   bouton pleine largeur (44 px au moins) qui ouvre la fiche où il se fait, avec un chevron ; atteint, la coche. */
+.rang-objectifs:empty {
+  display: none;
+}
+.rang-objectifs {
+  display: grid;
+  gap: var(--sp-3);
+  padding-top: var(--sp-3);
+  border-top: 1px solid var(--c-line);
+}
+.rang-objs {
+  display: grid;
+  gap: var(--sp-1);
+}
+.rang-objs-t {
+  margin: 0;
+  font-size: var(--text-15);
+  font-weight: var(--w-semibold);
+  color: var(--text-soft);
+}
+.rang-objs ul {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rang-obj {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  min-height: var(--target);
+  padding: var(--sp-1) 4px;
+  color: var(--text);
+}
+.rang-obj--go {
+  width: 100%;
+  border: 0;
+  border-radius: var(--r-md);
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.rang-obj--go:focus { outline: none; }
+.rang-obj--go:focus-visible { outline: 3px solid var(--c-focus); outline-offset: -3px; }
+@media (hover: hover) {
+  .rang-obj--go:hover { background: var(--c-paper-raised); }
+}
+.rang-obj-picto {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  padding: 6px;
+  border-radius: 50%;
+  background: var(--c-sage-wash);
+  color: var(--c-sage-deep);
+}
+.rang-obj-texte {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  padding-top: 5px; /* la première ligne au milieu du disque, même quand la précision court sur plusieurs lignes */
+  font-weight: var(--w-bold);
+  line-height: 1.3;
+}
+.rang-obj-texte small {
+  font-size: var(--text-12);
+  font-weight: var(--w-medium);
+  line-height: 1.35;
+  color: var(--text-soft);
+}
+.rang-obj-chevron {
+  flex: none;
+  align-self: center;
+  width: 20px;
+  height: 20px;
+  color: var(--text-muted);
+  transform: rotate(-90deg);
+}
