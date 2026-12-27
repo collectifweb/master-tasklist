@@ -93,6 +93,9 @@ function saisonText(s, sansSerre, now) {
   return t(`bandeau.saison.${s.objectif}`, { stock: numPossede(s.stock), max: numPossede(s.max) });
 }
 
+/** Où mène chaque ligne-bouton des objectifs : son nom lu le dit. */
+const OUVRE = { 'visiteur-go': 'quai', 'repas-go': 'place', 'sucres-go': 'place' };
+
 /**
  * Les objectifs de la semaine et de la saison, pour la fiche du rang : une ligne par objectif, picto et texte, avec la
  * précision en petit dessous. Une ligne qui a un geste est un bouton qui ouvre la fiche où il se fait (le quai pour la
@@ -104,7 +107,7 @@ export function objectifsHtml(c) {
   const ligne = ({ picto, texte, detail = '', action = null, fait = false }) => {
     const corps = `${icon(fait ? 'check' : picto, 'rang-obj-picto')}<span class="rang-obj-texte"><span>${esc(texte)}</span>${detail ? `<small>${esc(detail)}</small>` : ''}</span>`;
     return action
-      ? `<li><button class="rang-obj rang-obj--go" type="button" data-action="${action}">${corps}${icon('chevron-down', 'rang-obj-chevron')}</button></li>`
+      ? `<li><button class="rang-obj rang-obj--go" type="button" data-action="${action}">${corps}<span class="sr-only">${esc(t(`rang.fiche.ouvre.${OUVRE[action]}`))}</span>${icon('chevron-down', 'rang-obj-chevron')}</button></li>`
       : `<li class="rang-obj"${fait ? ' data-fait' : ''}>${corps}</li>`;
   };
   const semaine = [];

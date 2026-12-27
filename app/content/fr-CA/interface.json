@@ -631,6 +631,8 @@
   "rang.fiche.gains": "Gains des quêtes",
   "rang.fiche.sr.habitants": "{n} habitants maintenant, {cible} pour le rang {rang}.",
   "rang.fiche.sr.gains": "Les quêtes rapportent {n} % de plus maintenant, {apres} % au rang {rang}.",
+  "rang.fiche.ouvre.quai": "Ouvre la fiche du quai.",
+  "rang.fiche.ouvre.place": "Ouvre la fiche de la Place.",
   "saison.automne": "Automne",
   "saison.hiver": "Hiver",
   "saison.printemps": "Printemps",

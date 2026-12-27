@@ -6,7 +6,7 @@
 // les réserves, viendra avec les grands chantiers, qui donneront de quoi dépenser.
 // Lecture pure du registre et du jour de départ de la partie (game.startDay) : tous les appareils voient la même, même hors
 // ligne, et rien n'est écrit dans la partie. Ce qu'elle change : les imprévus de la semaine (imprevus.js), la cible
-// de l'objectif de saison (objectifs.js), la quête que proposent la lettre du matin et le bandeau au ralenti (plusCourte).
+// de l'objectif de saison (objectifs.js), la quête que propose la lettre du matin au ralenti (plusCourte).
 // Jamais un prix, une réparation, un niveau, ni ce que rapporte une quête.
 import { weekStart, addDays, daysBetween, isDayString } from './time.js';
 import { reverseKey } from './ledger.js';
@@ -61,7 +61,7 @@ const duree = (t) => Number(t.frozen?.length ?? t.length) || 0;
 
 /**
  * Quête ouverte la plus courte (Durée, valeur gelée comprise), à durée égale la mieux placée dans la Cote ; null s'il n'y
- * en a aucune. C'est celle que proposent la lettre du matin et le bandeau au ralenti ; l'ordre de la liste ne change pas.
+ * en a aucune. C'est celle que propose la lettre du matin au ralenti ; l'ordre de la liste ne change pas.
  */
 export function plusCourte(tasks, now) {
   const ouvertes = orderByCote(tasks.filter((t) => t.status === 'todo' && !t.readonly), now);

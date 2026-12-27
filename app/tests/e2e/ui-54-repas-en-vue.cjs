@@ -122,6 +122,8 @@ const fiche = (page) => L.waitFor(() => page.evaluate(() => {
       s0.repas && s0.lignes.length === 1 && s0.texte === 'Repas de la semaine à servir' && /#i-repas$/.test(s0.picto), JSON.stringify(s0));
     R.check('le bandeau garde le compte des quêtes : « 0 faite »', s0.compte === '0 faite', s0.compte);
     R.check('toute la ligne (au moins 44 px) se touche', s0.h >= 44 && s0.touche, JSON.stringify(s0));
+    const nomRepas = await page.locator('#dlg-rang [data-action="repas-go"]').ariaSnapshot();
+    R.check('son nom lu dit où elle mène : « … Ouvre la fiche de la Place. »', /button "Repas de la semaine à servir\s+Ouvre la fiche de la Place\."/.test(nomRepas), nomRepas);
     await shot(page, '54-rang');
     await page.click('#dlg-rang [data-action="repas-go"]');
     const f0 = await fiche(page);
