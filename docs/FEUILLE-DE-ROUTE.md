@@ -2,13 +2,13 @@
 
 Ce qui est fait, ce qui est en cours et ce qui vient. Cette page se met à jour à chaque envoi en production. Le détail de chaque lot (mesures, essais, décisions) est dans `tasks/todo.md`. Les règles du jeu sont dans `docs/BIBLE-JEU.md`.
 
-*Dernière mise à jour : 26 décembre 2026.*
+*Dernière mise à jour : 27 décembre 2026.*
 
 ## Où en est le jeu
 
-La version 2.27 est en ligne depuis le 26 décembre 2026. Elle répond à une première série de commentaires d’Alex : les fiches disent moins de choses. Une ressource montre d’abord son chiffre, avec son maximum quand elle en a un, puis d’où elle vient. Un bâtiment montre sa description sous son nom, sans le niveau du quartier ni « Comment ça marche ». Une nouvelle quête peut recevoir une échéance dès sa création.
+La version 2.28 est en ligne depuis le 27 décembre 2026. Elle répond à une autre partie des commentaires d’Alex. Le panneau des quêtes commence directement par la liste, avec quatre filtres : « Rapides », « Faciles », « Urgentes » et « Aujourd’hui ». Les quartiers passent derrière une icône de filtre. Le bandeau passe à trois cases : ce qui se passe au village aujourd’hui, les quêtes faites chaque jour de la semaine et le prochain rang. Les objectifs de la semaine et de la saison sont dans la fiche du rang. La carte en liste est retirée.
 
-La 2.26, du même jour, remplaçait au rang Bourg les deux derniers piquets par leurs bâtiments : l’école de métiers, qui fait donner 1 de plus à chaque bâtiment qui produit, et le marché, où l’on fait un échange par jour aux prix du marchand.
+La 2.27, de la veille, répondait à une première série de commentaires d’Alex : les fiches disent moins de choses. Une ressource montre d’abord son chiffre, avec son maximum quand elle en a un, puis d’où elle vient. Un bâtiment montre sa description sous son nom, sans le niveau du quartier ni « Comment ça marche ». Une nouvelle quête peut recevoir une échéance dès sa création.
 
 La 2.25.1, du même jour, posait au rang Bourg les bulles de récolte, les flèches au bord de l’écran et les plaques de quartier à côté des bâtiments au lieu de les couvrir.
 
@@ -72,12 +72,13 @@ Les versions 2.18 et 2.18.1, du 24 octobre, avaient donné un étal au marchand 
 | 2.25.1 | 26 décembre | Au rang Bourg, les bulles de récolte, les flèches au bord de l’écran et les plaques de quartier se posent à côté des bâtiments au lieu de les couvrir. |
 | 2.26 | 26 décembre | L’école de métiers et le marché, au rang Bourg. L’école (20 Énergie et 60 Matériaux) fait donner 1 de plus à chaque bâtiment qui produit, à chaque visite du jour : l’éolienne passe de 3 à 4 Énergie, la scierie de 3 à 4 Matériaux, le poulailler de 1 à 2 Nourriture. Au marché (20 Énergie et 60 Matériaux), on fait un échange par jour parmi les quatre offres du marchand, à ses prix ; il remplace le rachat du jour du quai. |
 | 2.27 | 26 décembre | L’Orée simplifiée, premier envoi : moins de texte dans les fiches, d’après les commentaires d’Alex. Énergie, Matériaux, Nourriture et Habitants : le chiffre en tête (la Nourriture sur sa réserve, les Habitants sur les places des chalets), puis d’où ça vient, en une phrase. Permis : à quoi ils servent et ceux qu’on a en main, rien de plus. Bâtiments, quartiers et phare : plus de « Comment ça marche » ; sous le nom d’un bâtiment, sa description, et plus de niveau du quartier au pied. « Nouvelle quête » a un champ d’échéance, et « Toutes les quêtes » n’affiche plus le nombre de quêtes ouvertes. |
+| 2.28 | 27 décembre | L’Orée simplifiée, deuxième envoi. Le panneau des quêtes commence à « Toutes les quêtes » : plus de quête mise en avant ni d’autres choix. Les filtres deviennent « Rapides », « Faciles » et « Urgentes », plus « Aujourd’hui » (les quêtes dont l’échéance tombe aujourd’hui ou est passée) ; les quartiers sont derrière une icône de filtre. Le bilan de la semaine est une icône en haut du panneau, les Réglages une icône en bas des boutons de la carte. Dans le bandeau, « Aujourd’hui » dit ce qui se passe au village (quêtes à faire aujourd’hui ou en retard, bâtiment abîmé, plaisanciers au phare, récolte à faire, bon imprévu reçu). Toucher la case mène là où ça se règle : la liste des quêtes du jour, la fiche du bâtiment ou celle du phare. « Cette semaine » montre une barre par jour et le nombre de quêtes faites et ouvertes. La commande du visiteur, le repas et l’objectif de la saison passent dans la fiche du rang. La carte en liste est retirée. |
 
 Autour du jeu : la vidéo de présentation de 40 secondes (11 octobre, `docs/captures/video-promo.mp4`), qui finit sur « L’Orée » depuis le 24 décembre.
 
 ## En cours ou en attente
 
-L’Orée simplifiée, deuxième et troisième envois : le panneau des quêtes et ses filtres, le bandeau, la carte sans sa version en liste, puis un deuxième toucher pour confirmer un achat et une nouvelle icône « Construire ».
+L’Orée simplifiée, troisième envoi : un deuxième toucher pour confirmer un achat et une nouvelle icône « Construire ».
 
 ## À venir
 
