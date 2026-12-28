@@ -2498,7 +2498,7 @@ Envoi 2 — le panneau des quêtes, le bandeau, la carte.
 
 Envoi 3 — achats et icône.
 - [ ] Confirmation avant chaque achat (n° 19) : le bouton demande un deuxième toucher (« Confirmer · prix »).
-- [ ] Icône « Construire » (n° 17) : deux ou trois propositions par /impeccable, montrées à Alex.
+- [x] Icône « Construire » (n° 17) : trois propositions montrées à Alex dans la vraie colonne de la carte (marteau, maison et plus, équerre et crayon) ; il a choisi B, la maison et le plus (« B », 27 décembre vers 22 h 14). L’échafaudage reste au geste « Bâtir ».
 - [ ] Essais, doc, envoi sur l’accord d’Alex.
 
 Plus tard, à part : Fanal qui se promène (n° 24), les poules qui bougent (n° 27).
