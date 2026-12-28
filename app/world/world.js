@@ -214,6 +214,8 @@ export function entitiesFor(v, tasks = []) {
 const graineCoin = (coin) => [...coin].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7) % 1e6 || 1;
 const RONDE_FANAL = promenadeFanal();
 const FANAL_DEVANT = 10;
+/** Mouvement réduit : ce que le halo de Fanal gagne d'opacité quand on le touche (0,32 → 0,87 le jour). */
+const ECLAT_REDUIT = 0.55;
 /** Outil que porte un habitant, selon son lieu de travail (dessins : habitantSVG, world/models.js). */
 const OUTIL = { parcelle: 'panier', serre: 'arrosoir', atelier: 'marteau', grenier: 'sac' };
 
@@ -1288,6 +1290,12 @@ export function createWorld(container, options = {}) {
     else { win.clearInterval(habTimer); habTimer = 0; }
     if (!destroyed) scene.habDepths();
   }
+  // Fanal touché (un personnage) : la nuit reste, il saute avec sa lanterne allumée (Alex, 28 décembre 2026) ; tout autre
+  // toucher sur la carte la termine
+  function surPerso(t) {
+    const b = t?.closest?.('.ow-ent.is-btn');
+    return !!b && scene.get(b.dataset.id)?.e.kind === 'char';
+  }
   function clearVeille() {
     if (!shown || !shown.veille) return;
     shown.veille = false;
@@ -1342,7 +1350,7 @@ export function createWorld(container, options = {}) {
       return;
     }
     if (playing) return;
-    clearVeille();
+    if (!surPerso(ev.target)) clearVeille();
     const bo = ev.target.closest('.ow-bord');
     if (bo) { allerBord(bo.dataset.cote); return; }
     const pl = ev.target.closest('.ow-plaque');
@@ -1383,42 +1391,51 @@ export function createWorld(container, options = {}) {
   // Fanal touché : un bond et un petit rebond, sa lanterne qui se balance sur son cou, son halo qui s'éclaire. Le bond
   // s'ajoute au flottement (composite 'add' : ni à-coup au départ ni à l'arrivée) ; un toucher en plein saut le laisse
   // finir. Le halo gagne 0,28 d'opacité (0,32 → 0,6 le jour) : plus haut, son calque, au-dessus de l'île, voile le corps ;
-  // ajouté plutôt que fixé, il ne baisse pas la nuit, où le halo est déjà à 1. En mouvement réduit, le halo s'éclaire
-  // seul (opacité, aucun déplacement) ; l'hôte garde le mot.
+  // ajouté plutôt que fixé, il ne baisse pas la nuit, où le halo est déjà à 1. En mouvement réduit, aucun déplacement :
+  // la lanterne s'allume franchement une seconde (halo presque plein, verre et cœur clairs ; la nuit, où le halo est déjà
+  // plein, le verre et le cœur se voient) ; l'hôte garde le mot.
   function sautille(n) {
     if ((n.saut || []).some((a) => a.playState === 'running')) return;
+    if (reduced) {
+      const verre = n.el.querySelector('.ow-fanal-verre'), coeur = n.el.querySelector('.ow-fanal-core');
+      const tient = (k, de, a) => [{ [k]: de, easing: 'ease-out' }, { [k]: a, offset: 0.15 }, { [k]: a, offset: 0.6, easing: 'ease-in-out' }, { [k]: de }];
+      n.saut = [
+        n.halo?.animate(tient('opacity', 0, ECLAT_REDUIT), { duration: 1100, composite: 'add' }),
+        verre?.animate(tient('opacity', 0.35, 0.95), { duration: 1100 }),
+        coeur?.animate(tient('fill', win.getComputedStyle(coeur).fill, '#fffbe9'), { duration: 1100 }),
+      ].filter(Boolean);
+      return;
+    }
     const corps = n.el.querySelector('.ow-char-bob'), tete = n.el.querySelector('.ow-fanal-tete');
     const monte = 'cubic-bezier(.2, .7, .4, 1)', tombe = 'cubic-bezier(.6, 0, .8, .4)';
     n.saut = [n.halo?.animate([{ opacity: 0 }, { opacity: 0.28, offset: 0.2 }, { opacity: 0 }], { duration: 900, easing: 'ease-out', composite: 'add' })];
-    if (!reduced) {
-      n.saut.push(
-        corps?.animate([
-          { transform: 'translateY(0) scaleY(1)' },
-          { transform: 'translateY(0) scaleY(.9)', offset: 0.12, easing: monte },
-          { transform: 'translateY(-11px) scaleY(1.04)', offset: 0.42, easing: tombe },
-          { transform: 'translateY(0) scaleY(.94)', offset: 0.7, easing: monte },
-          { transform: 'translateY(-3px) scaleY(1)', offset: 0.84, easing: tombe },
-          { transform: 'translateY(0) scaleY(1)' },
-        ], { duration: 620, composite: 'add' }),
-        // le halo saute avec la lanterne (cœur à 32 px au-dessus des pieds : l'écrasement l'abaisse, l'étirement la
-        // monte) ; resté en place, son centre passerait sur le corps
-        n.halo?.animate([
-          { transform: 'translateY(0)' },
-          { transform: 'translateY(3.2px)', offset: 0.12, easing: monte },
-          { transform: 'translateY(-12.3px)', offset: 0.42, easing: tombe },
-          { transform: 'translateY(1.9px)', offset: 0.7, easing: monte },
-          { transform: 'translateY(-3px)', offset: 0.84, easing: tombe },
-          { transform: 'translateY(0)' },
-        ], { duration: 620, composite: 'add' }),
-        tete?.animate([
-          { transform: 'rotate(0deg)' },
-          { transform: 'rotate(-11deg)', offset: 0.3 },
-          { transform: 'rotate(8deg)', offset: 0.55 },
-          { transform: 'rotate(-3deg)', offset: 0.78 },
-          { transform: 'rotate(0deg)' },
-        ], { duration: 980, easing: 'ease-in-out' }),
-      );
-    }
+    n.saut.push(
+      corps?.animate([
+        { transform: 'translateY(0) scaleY(1)' },
+        { transform: 'translateY(0) scaleY(.9)', offset: 0.12, easing: monte },
+        { transform: 'translateY(-11px) scaleY(1.04)', offset: 0.42, easing: tombe },
+        { transform: 'translateY(0) scaleY(.94)', offset: 0.7, easing: monte },
+        { transform: 'translateY(-3px) scaleY(1)', offset: 0.84, easing: tombe },
+        { transform: 'translateY(0) scaleY(1)' },
+      ], { duration: 620, composite: 'add' }),
+      // le halo saute avec la lanterne (cœur à 32 px au-dessus des pieds : l'écrasement l'abaisse, l'étirement la
+      // monte) ; resté en place, son centre passerait sur le corps
+      n.halo?.animate([
+        { transform: 'translateY(0)' },
+        { transform: 'translateY(3.2px)', offset: 0.12, easing: monte },
+        { transform: 'translateY(-12.3px)', offset: 0.42, easing: tombe },
+        { transform: 'translateY(1.9px)', offset: 0.7, easing: monte },
+        { transform: 'translateY(-3px)', offset: 0.84, easing: tombe },
+        { transform: 'translateY(0)' },
+      ], { duration: 620, composite: 'add' }),
+      tete?.animate([
+        { transform: 'rotate(0deg)' },
+        { transform: 'rotate(-11deg)', offset: 0.3 },
+        { transform: 'rotate(8deg)', offset: 0.55 },
+        { transform: 'rotate(-3deg)', offset: 0.78 },
+        { transform: 'rotate(0deg)' },
+      ], { duration: 980, easing: 'ease-in-out' }),
+    );
     n.saut = n.saut.filter(Boolean);
   }
   function selectInfo(e) {
@@ -1474,7 +1491,7 @@ export function createWorld(container, options = {}) {
   function onPointerDown(ev) {
     if (!row.hidden && !ev.target.closest('.ow-zoom')) setRow(false); // un toucher sur la carte replie la rangée « Vue »
     if (playing || queued) { skip(); }
-    clearVeille();
+    if (!surPerso(ev.target)) clearVeille();
     wake();
     if (ev.pointerType === 'touch') {
       touches.set(ev.pointerId, [ev.clientX, ev.clientY]);

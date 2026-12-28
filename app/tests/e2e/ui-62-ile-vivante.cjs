@@ -16,8 +16,12 @@
 //     autre ;
 //   - la plaque de la Place ouvre toujours sa fiche ;
 //   - les trois poules du poulailler (au Hameau) sont animées avec l'île ;
-//   - en mouvement réduit : ni ronde ni saut, Fanal et son halo à sa place, les poules arrêtées ; le toucher éclaire son
-//     halo (opacité seule) et dit quand même un mot ;
+//   - en mouvement réduit : ni ronde ni saut, Fanal et son halo à sa place, les poules arrêtées ; le toucher allume
+//     franchement sa lanterne (halo à 0,8 au moins le jour, verre et cœur éclairés, aucun déplacement) et dit quand même un
+//     mot ;
+//   - la nuit (fin de visite, décision d'Alex du 28 décembre 2026) : toucher Fanal la garde (il sautille, sa lanterne
+//     reste allumée, il dit un mot, aucune fiche) ; un toucher ailleurs sur la carte la termine, comme avant ; en
+//     mouvement réduit aussi, la nuit reste et sa lanterne s'allume ;
 //   - aucune erreur console. Captures dans SHOTS. Données fictives seulement.
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
@@ -52,6 +56,10 @@ const etat = (page) => page.evaluate(() => {
     tete: b.querySelector('.ow-fanal-tete').getAnimations().length,
     eclat: halo.getAnimations().filter((a) => !a.animationName && !a.transitionProperty && a.effect.getKeyframes().some((k) => 'opacity' in k)).length,
     haloSaute: halo.getAnimations().filter((a) => !a.animationName && !a.transitionProperty && a.effect.getKeyframes().some((k) => 'transform' in k)).length,
+    verre: b.querySelector('.ow-fanal-verre').getAnimations().length,
+    coeur: b.querySelector('.ow-fanal-core').getAnimations().length,
+    haloOpacite: Number(getComputedStyle(halo).opacity),
+    nuit: document.querySelector('.ow').dataset.veille === '1',
   };
 });
 /** Mène la ronde (l'animation du conteneur seule) à t ms, puis laisse le monde recaler halo et profondeur. */
@@ -70,6 +78,36 @@ const corps = (page) => page.evaluate(() => {
   return document.elementFromPoint(x, y)?.closest('.ow-ent') === b ? [x, y] : null;
 });
 const toucher = async (page) => { const p = await corps(page); if (p) await page.mouse.click(p[0], p[1]); return p; };
+const hier = () => new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+/** La nuit : une seule quête ouverte (les autres retirées de la liste), faite ; la fin de visite fermée, le moment fini. */
+async function nuit(srv, page, id) {
+  srv.writeTasks([...srv.readTasks().filter((x) => x.status !== 'todo'),
+    { id, task: 'Ranger le garage', domain: 'Maison', difficulty: 3, length: 2, priority: 5, status: 'todo', created: hier() }]);
+  await page.goto(srv.url);
+  await L.ready(page);
+  await L.closeWelcome(page);
+  await page.waitForSelector('.ow-ent[data-id="fanal"] .ow-char-pas');
+  await L.openPanel(page);
+  await page.locator(`#quest-list > li[data-task-id="${id}"] [data-action="complete"]`).click();
+  await L.waitFor(() => page.evaluate(() => document.getElementById('dlg-veille').open), 8000);
+  await page.waitForTimeout(600);
+  await page.click('#dlg-veille footer [data-close]');
+  const ok = await L.waitFor(() => page.evaluate(() => document.querySelector('.ow').dataset.veille === '1'), 8000);
+  await L.waitFor(() => page.evaluate(() => !('joue' in document.querySelector('.ow').dataset)), 10000);
+  if (await page.evaluate(() => document.getElementById('app').dataset.panel === 'open') && await page.locator('.panel-toggle').isVisible()) await page.click('.panel-toggle');
+  await page.waitForTimeout(600);
+  return ok;
+}
+/** Un point de la carte où il n'y a rien à toucher (ni objet, ni plaque, ni bulle, ni commande). */
+const vide = (page) => page.evaluate(() => {
+  for (let y = innerHeight - 30; y > innerHeight / 2; y -= 20) {
+    for (let x = 30; x < innerWidth - 30; x += 20) {
+      const el = document.elementFromPoint(x, y);
+      if (el?.closest('.ow-scroller') && !el.closest('.ow-ent, .ow-plaque, .ow-bulle, .ow-bord, .ow-coin, [data-ow], [data-zoom], button, a')) return [x, y];
+    }
+  }
+  return null;
+});
 
 L.runScenario('62. l’île plus vivante : la ronde de Fanal, son mot au toucher, les poules', async ({ R, srv, core, newPage, tag, shot }) => {
   const H = await import(pathToFileURL(path.join(L.REPO, 'app', 'world', 'habitants.js')).href);
@@ -192,8 +230,38 @@ L.runScenario('62. l’île plus vivante : la ronde de Fanal, son mot au toucher
   await toucher(pr);
   const r1 = await etat(pr);
   await pr.waitForTimeout(400);
+  const r2 = await etat(pr);
   const motR = sp(await bulle(pr));
-  R.check('mouvement réduit : le toucher ne fait pas sautiller, son halo s’éclaire, il dit quand même un mot', r1.saut === 0 && r1.tete === 0 && r1.eclat === 1 && r1.haloSaute === 0 && MOTS.includes(motR) && (await ouvertes(pr)) === '', JSON.stringify({ saut: r1.saut, eclat: r1.eclat, mot: motR }));
+  R.check('mouvement réduit : le toucher ne fait pas sautiller, sa lanterne s’allume franchement, il dit quand même un mot',
+    r1.saut === 0 && r1.tete === 0 && r1.eclat === 1 && r1.haloSaute === 0 && r1.verre === 1 && r1.coeur === 1 && r2.haloOpacite >= 0.8 && MOTS.includes(motR) && (await ouvertes(pr)) === '',
+    JSON.stringify({ saut: r1.saut, eclat: r1.eclat, verre: r1.verre, coeur: r1.coeur, halo: r2.haloOpacite, mot: motR }));
   const poulesR = await pr.evaluate(() => [...document.querySelectorAll('.ow-ent[data-id="poulailler-1"] .ow-poule')].map((g) => g.getAnimations()[0]?.playState || null));
   R.check('mouvement réduit : les poules ne bougent pas', poulesR.length === 3 && poulesR.every((s) => s !== 'running'), JSON.stringify(poulesR));
+
+  // ───── la nuit : toucher Fanal la garde, un toucher ailleurs la termine
+  const { page: pn } = await newPage();
+  R.check('la nuit tombe à la fin de la visite', await nuit(srv, pn, 'nuit-1'));
+  await mener(pn, 3000);
+  const pN = await toucher(pn);
+  const n1 = await etat(pn);
+  await pn.waitForTimeout(500);
+  const motN = sp(await bulle(pn));
+  R.check('la nuit, toucher Fanal la garde : il sautille, sa lanterne reste allumée, il dit un mot, aucune fiche',
+    !!pN && n1.nuit && n1.saut === 1 && n1.haloOpacite >= 0.95 && MOTS.includes(motN) && (await ouvertes(pn)) === '',
+    JSON.stringify({ touche: !!pN, nuit: n1.nuit, saut: n1.saut, halo: n1.haloOpacite, mot: motN, ouvertes: await ouvertes(pn) }));
+  await shot(pn, '62-fanal-nuit');
+  await pn.waitForTimeout(800);
+  const ailleurs = await vide(pn);
+  if (ailleurs) await pn.mouse.click(ailleurs[0], ailleurs[1]);
+  await pn.waitForTimeout(300);
+  R.check('la nuit, un toucher ailleurs sur la carte la termine, comme avant', !!ailleurs && !(await etat(pn)).nuit, JSON.stringify(ailleurs));
+  const { page: pq } = await newPage({}, { reducedMotion: 'reduce' });
+  R.check('mouvement réduit : la nuit tombe à la fin de la visite', await nuit(srv, pq, 'nuit-2'));
+  const pQ = await toucher(pq);
+  const q1 = await etat(pq);
+  await pq.waitForTimeout(400);
+  const motQ = sp(await bulle(pq));
+  R.check('mouvement réduit, la nuit : toucher Fanal la garde, sa lanterne s’allume, il dit un mot',
+    !!pQ && q1.nuit && q1.saut === 0 && q1.verre === 1 && q1.coeur === 1 && MOTS.includes(motQ),
+    JSON.stringify({ touche: !!pQ, nuit: q1.nuit, saut: q1.saut, verre: q1.verre, coeur: q1.coeur, mot: motQ }));
 }, { game: hameau, ledger: (core) => L.imprevusTires(core) });
