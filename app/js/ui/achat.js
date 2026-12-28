@@ -84,8 +84,12 @@ function armer(btn, liste, dire) {
   btn.insertAdjacentHTML('beforeend', `<span class="achat-confirmer" aria-hidden="true">${icon('check')}<span class="achat-mot">${
     esc(t('achat.confirmer'))}</span><span class="achat-prix">${pastilles.join('')}</span></span>`);
   btn.dataset.confirmer = '';
-  // un petit bouton (« Échanger », « Réparer ») s'élargit quand « Confirmer » et le prix n'y tiennent pas
-  const besoin = Math.ceil(btn.lastElementChild.scrollWidth);
+  // un petit bouton (« Échanger », « Réparer ») s'élargit quand « Confirmer » et le prix n'y tiennent pas. Sa largeur
+  // naturelle se mesure à part : centré, le contenu déborde des deux côtés, et scrollWidth ne compte que la droite.
+  const voile = btn.lastElementChild;
+  voile.style.width = 'max-content';
+  const besoin = Math.ceil(voile.getBoundingClientRect().width);
+  voile.style.width = '';
   if (besoin > r.width) btn.style.minWidth = `${besoin}px`;
   btn.setAttribute('aria-label', t('achat.confirmer.label', { cout: texte }));
   dire?.(t('achat.confirmer.sr', { cout: texte }));
