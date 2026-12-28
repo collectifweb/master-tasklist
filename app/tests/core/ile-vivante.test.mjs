@@ -3,8 +3,8 @@
 // métier et le chemin se déduisent de la vue. Les contrôles de géométrie sont refaits ici, sans passer par le module.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { promeneurs, trajet, ORDRE_LIEUX, MAX_PROMENEURS, VITESSE, TRAVAIL, MAISON } from '../../world/habitants.js';
-import { EMPLACEMENTS, LANDMARKS, DECOR, PORTES, POSTES, POSTE_PLACE, N } from '../../world/layout.js';
+import { promeneurs, trajet, promenadeFanal, ORDRE_LIEUX, MAX_PROMENEURS, VITESSE, TRAVAIL, MAISON, FANAL_VITESSE, FANAL_PAUSES } from '../../world/habitants.js';
+import { EMPLACEMENTS, LANDMARKS, DECOR, PORTES, POSTES, POSTE_PLACE, N, FANAL_HOME, FANAL_RONDE, PLAQUE_ANCHOR } from '../../world/layout.js';
 import { artFor } from '../../world/models.js';
 import { P } from '../../world/iso.js';
 import { deriveView } from '../../world/view.js';
@@ -43,13 +43,13 @@ function cacheeParUnBatiment([u, v]) {
 // … ou par n'importe quel dessin debout devant elle : bâtiments, repères (lanternes) et décors (arbres, rochers)
 const DESSINS = [...MURS.map((s) => ({ ...s, model: s.type })), ...[...LANDMARKS, ...DECOR].map((e) => ({ ...e, h: e.h || 1, w: e.w || 1 }))];
 const cacheeParUnDessin = (pt) => cacheePar(DESSINS, pt);
-function cacheePar(liste, [u, v]) {
+function cacheePar(liste, [u, v], fig = { w: 16, h: 30 }) {
   const [x, y] = P(u, v);
   return liste.find((s) => {
     if (s.r + s.h + s.c + s.w <= u + v + 1.05) return false;
     const a = artFor(s);
     const [bx, by] = P(s.c, s.r);
-    return x + 8 > bx + a.x && x - 8 < bx + a.x + a.w && y > by + a.y && y - 30 < by + a.y + a.h && y < by + a.y + a.h;
+    return x + fig.w / 2 > bx + a.x && x - fig.w / 2 < bx + a.x + a.w && y > by + a.y && y - fig.h < by + a.y + a.h && y < by + a.y + a.h;
   });
 }
 // rayon dans lequel un habitant prend sa place autour du poste de son lieu (world/habitants.js)
@@ -199,4 +199,44 @@ test('la vue de l\'île donne les promeneurs : chalets bâtis et habitants logé
   const p = promeneurs(v);
   // une partie neuve a déjà sa première parcelle (DEPART, core/batiments.js)
   assert.deepEqual(p.map((x) => [x.chalet, x.lieu]), [['chalet-1', 'parcelle-1'], ['chalet-1', 'serre-1'], ['chalet-2', 'parcelle-1']]);
+});
+
+// La ronde de Fanal (n° 24 de Bugsmash, 28 décembre 2026) : de sa place à chaque point de FANAL_RONDE et retour, avec des
+// pauses ; il reste sur la Place, ne traverse rien et aucun dessin ne le cache (sa figurine : 16 × 46 px monde, le corps et
+// la lanterne ; le bras levé peut frôler la lanterne de la Place, à côté de sa place). Les habitants ne se postent pas sur ses points.
+test('la ronde de Fanal : de sa place à chaque point et retour, sur la Place, à découvert', () => {
+  const { duree, images } = promenadeFanal();
+  assert.deepEqual([images[0].t, images[0].u, images[0].v], [0, ...FANAL_HOME]);
+  assert.deepEqual([images.at(-1).t, images.at(-1).u, images.at(-1).v], [1, ...FANAL_HOME]);
+  assert.ok(images.every((im) => im.o === 1), 'toujours visible');
+  for (let q = 1; q < images.length; q++) assert.ok(images[q].t >= images[q - 1].t, `images dans l'ordre (${q})`);
+  // chaque point est atteint, et Fanal y attend FANAL_PAUSES.ronde secondes
+  for (const pt of FANAL_RONDE) {
+    const la = images.filter((im) => im.u === pt[0] && im.v === pt[1]);
+    assert.equal(la.length, 2, `${pt}`);
+    assert.ok(Math.abs((la[1].t - la[0].t) * duree - FANAL_PAUSES.ronde) < 0.06, `pause en ${pt}`);
+  }
+  // durée : les pauses à sa place et aux points, plus la marche à FANAL_VITESSE
+  const marche = images.slice(1).reduce((s, im, q) => s + dist([images[q].u, images[q].v], [im.u, im.v]), 0);
+  assert.ok(Math.abs(duree - (FANAL_RONDE.length * (FANAL_PAUSES.place + FANAL_PAUSES.ronde) + marche / FANAL_VITESSE)) < 0.05, `durée ${duree}`);
+  const chemin = images.map((im) => [im.u, im.v]);
+  for (const pt of echantillons(chemin)) {
+    const quoi = `Fanal en ${pt.map((x) => x.toFixed(2))}`;
+    assert.ok(pt[0] >= 4 && pt[0] <= 8 && pt[1] >= 4 && pt[1] <= 8, `${quoi} : hors de la Place`);
+    assert.equal(dansUnMur(pt)?.type, undefined, `${quoi} : dans un bâtiment`);
+    assert.equal(surUnPied(pt)?.id, undefined, `${quoi} : sur un pied`);
+    const c = cacheePar(DESSINS, pt, { w: 16, h: 46 });
+    assert.equal(c?.id ?? c?.type, undefined, `${quoi} : caché`);
+  }
+  // pas sous la plaque de la Place (posée en PLAQUE_ANCHOR.place) : à plus d'une case et demie
+  for (const pt of FANAL_RONDE) assert.ok(dist(pt, PLAQUE_ANCHOR.place) > 1.5, `${pt} trop près de la plaque de la Place`);
+});
+
+test('les habitants ne se postent ni à la place de Fanal ni sur sa ronde', () => {
+  const plein = { 'chalet-1': 5, 'chalet-2': 5, 'chalet-3': 5 };
+  for (const v of [vue(HIVER, { ...plein, 'parcelle-1': 0 }), vue(ETE, plein), vue(ETE, { ...plein, ...TOUT })]) {
+    for (const p of promeneurs(v)) {
+      for (const q of [FANAL_HOME, ...FANAL_RONDE]) assert.ok(dist(p.chemin.at(-1), q) >= 0.6, `${p.id} posté en ${p.chemin.at(-1)}, à côté de Fanal en ${q}`);
+    }
+  }
 });

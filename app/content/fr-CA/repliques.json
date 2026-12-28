@@ -612,6 +612,23 @@
         {"id": "list.all_done.04", "voix": "fanal", "texte": "Si une nouvelle chose arrive, tu l’ajoutes. Sinon, profite."},
         {"id": "list.all_done.05", "voix": "fanal", "texte": "Plus de quêtes. Je me sens inutile. C’est agréable, en fait."}
       ]
+    },
+    "fanal.touche": {
+      "quand": "On touche Fanal sur la carte (idée d’Alex, 28 décembre 2026) : il sautille et dit un mot, au plus un toutes les 5 secondes. Rien ne change dans la partie. Tirage au hasard, sans redire un mot avant d’avoir dit les autres.",
+      "frequence": 1,
+      "tirage": "hasard",
+      "variantes": [
+        {"id": "fanal.touche.01", "voix": "fanal", "texte": "Hé, tu m’as touché! Ça chatouille."},
+        {"id": "fanal.touche.02", "voix": "fanal", "texte": "Oui, oui, je suis réveillé. Je surveillais la Place."},
+        {"id": "fanal.touche.03", "voix": "fanal", "texte": "Doucement. Ma lanterne a son âge."},
+        {"id": "fanal.touche.04", "voix": "fanal", "texte": "Allô! Je fais ma ronde, comme d’habitude."},
+        {"id": "fanal.touche.05", "voix": "fanal", "texte": "Tu m’as fait sursauter. Un robot, ça sursaute aussi."},
+        {"id": "fanal.touche.06", "voix": "fanal", "texte": "Bip. Non, je te niaise. Je fais pas bip."},
+        {"id": "fanal.touche.07", "voix": "fanal", "texte": "Ma lanterne va bien, merci de demander."},
+        {"id": "fanal.touche.08", "voix": "fanal", "texte": "Je fais le tour de la Place. C’est ma marche de santé."},
+        {"id": "fanal.touche.09", "voix": "fanal", "texte": "Toc toc. Oui, il y a quelqu’un là-dedans."},
+        {"id": "fanal.touche.10", "voix": "fanal", "texte": "Ça fait du bien, un peu de compagnie."}
+      ]
     }
   }
 }

@@ -196,6 +196,11 @@
 }
 .ow-ent.m-fanal .ow-char-bob { animation-name: ow-hover; animation-duration: 2.8s; }
 .ow-hitbox { position: absolute; left: 0; top: 0; }
+/* la ronde de Fanal (n° 24) : son trajet, comme celui d'un habitant (scene.js, habKeyframes), emporte le dessin et la zone
+   de toucher ; le bouton reste à sa place. Pieds en (32, 60). Son halo suit (.ow-halo.h-fanal). Au toucher, la lanterne
+   se balance sur son cou (world.js, sautille). */
+.ow-char-pas { position: absolute; inset: 0; transform-origin: 32px 60px; animation: var(--hab-p, none) var(--hab-d, 1s) linear var(--hab-t, 0s) infinite paused; }
+.ow-fanal-tete { transform-box: view-box; transform-origin: 0 -25.5px; }
 @keyframes ow-bob {
   0%, 100% { transform: scaleY(1); }
   50% { transform: scaleY(1.035); }
@@ -311,7 +316,7 @@
 .ow-halo.h-lamp { left: -30px; top: -30px; width: 60px; height: 60px; }
 .ow-halo.h-window[data-on] { opacity: 0; }
 .ow-halo.h-crystal { background: radial-gradient(closest-side, rgb(214 244 236 / 0.9), rgb(174 224 215 / 0.35) 50%, rgb(174 224 215 / 0)); }
-.ow-halo.h-fanal { left: -34px; top: -34px; width: 68px; height: 68px; }
+.ow-halo.h-fanal { left: -34px; top: -34px; width: 68px; height: 68px; animation: var(--hab-l, none) var(--hab-d, 1s) linear var(--hab-t, 0s) infinite paused; }
 .ow[data-veille] .ow-halo[data-on] { opacity: 1; }
 /* phare allumé pour la semaine (lot Y) : le halo de la lanterne, et son faisceau, deux pinceaux opposés en éventail qui
    tournent dans le plan du lac (aplatis de moitié, comme l'île). Il tourne quand l'île est éveillée ; en mouvement réduit,
@@ -831,14 +836,30 @@
   0%, 100% { transform: rotate(12deg); }
   50% { transform: rotate(-22deg); }
 }
+/* les poules du poulailler (n° 27) : chacune fait quelques pas (--pas, vers où elle regarde, --d), picore, fait demi-tour,
+   revient, picore encore et se retourne ; durée et retard propres (world/models.js, poule). Pivot au pied ; le coup de bec
+   suit le demi-tour (la rotation est retournée avec elle). Arrêtées avec l'ambiance de l'île. */
+.ow-poule { transform-box: fill-box; transform-origin: 50% 100%; animation: ow-poule 4.6s ease-in-out infinite paused; }
+@keyframes ow-poule {
+  0%, 6% { transform: translateX(0) scaleX(1) rotate(0deg); }
+  22% { transform: translateX(calc(var(--d, 1) * var(--pas, 0px))) scaleX(1) rotate(0deg); }
+  27%, 35% { transform: translateX(calc(var(--d, 1) * var(--pas, 0px))) scaleX(1) rotate(calc(var(--d, 1) * 28deg)); }
+  31% { transform: translateX(calc(var(--d, 1) * var(--pas, 0px))) scaleX(1) rotate(calc(var(--d, 1) * 6deg)); }
+  40% { transform: translateX(calc(var(--d, 1) * var(--pas, 0px))) scaleX(1) rotate(0deg); }
+  40.1% { transform: translateX(calc(var(--d, 1) * var(--pas, 0px))) scaleX(-1) rotate(0deg); }
+  60% { transform: translateX(0) scaleX(-1) rotate(0deg); }
+  66% { transform: translateX(0) scaleX(-1) rotate(calc(var(--d, 1) * 28deg)); }
+  71%, 80% { transform: translateX(0) scaleX(-1) rotate(0deg); }
+  80.1%, 100% { transform: translateX(0) scaleX(1) rotate(0deg); }
+}
 .ow[data-neige] .ow-hab-ete,
 .ow:not([data-neige]) .ow-hab-hiver { display: none; }
-.ow[data-mouvement="reduit"] :is(.ow-hab-pas, .ow-hab-bob, .ow-hab-bras) { animation: none; }
+.ow[data-mouvement="reduit"] :is(.ow-hab-pas, .ow-hab-bob, .ow-hab-bras, .ow-char-pas, .ow-halo.h-fanal) { animation: none; }
 
 /* ---------------------------------------------------------------- ambiance : allumée tant que l'île est à l'écran, ou
    seulement après une activité en économie de batterie (lot E) ; jamais en mouvement réduit, onglet caché ou monde hors
    de l'écran (aucune image calculée alors) */
-.ow[data-ambient="on"]:not([data-mouvement="reduit"]):not([data-cache]):not([data-hors-vue]) :is(.ow-cloud, .ow-crystal, .ow-smoke i, .ow-char-bob, .ow-rotor, .ow-barge, .ow-bateau, .ow-aurore-r, .ow-hab-pas, .ow-hab-bob, .ow-hab-bras, .ow-bulle-flot) {
+.ow[data-ambient="on"]:not([data-mouvement="reduit"]):not([data-cache]):not([data-hors-vue]) :is(.ow-cloud, .ow-crystal, .ow-smoke i, .ow-char-bob, .ow-char-pas, .ow-halo.h-fanal, .ow-rotor, .ow-barge, .ow-bateau, .ow-aurore-r, .ow-hab-pas, .ow-hab-bob, .ow-hab-bras, .ow-bulle-flot, .ow-poule) {
   animation-play-state: running;
 }
 /* un pseudo-élément ne tient pas dans :is() */

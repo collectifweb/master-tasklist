@@ -52,8 +52,16 @@ function habKeyframes(name, e) {
   return `@keyframes ${name}-p{${p}}`;
 }
 
+// Halo de Fanal (calque des lumières) : le même trajet, la position seule, par la propriété translate, qui s'ajoute à la
+// transformation qui pose le halo.
+function haloKeyframes(name, e) {
+  const [X0, Y0] = P(e.u, e.v);
+  const p = e.trajet.images.map((im) => { const [x, y] = P(im.u, im.v); return `${(Math.min(1, im.t) * 100).toFixed(3)}%{translate:${f(x - X0)}px ${f(y - Y0)}px}`; }).join('');
+  return `@keyframes ${name}-l{${p}}`;
+}
+
 // Profondeur le long du trajet : [avancement 0..1, z-index] à chaque image du trajet, interpolée comme le ferait le CSS.
-const habDepthTable = (e) => e.trajet.images.map((im) => [Math.min(1, im.t), zOf({ kind: 'hab', u: im.u, v: im.v })]);
+const habDepthTable = (e) => e.trajet.images.map((im) => [Math.min(1, im.t), zOf({ kind: 'hab', u: im.u, v: im.v, bias: e.bias })]);
 function depthAt(table, p) {
   let i = 0;
   while (i < table.length - 2 && table[i + 1][0] < p) i++;
@@ -115,7 +123,15 @@ export class Scene {
   draw(n, e) {
     const el = n.el;
     if (e.kind === 'char') {
-      el.innerHTML = `<div class="ow-char-bob">${characterSVG()}</div><svg class="ow-hitbox" viewBox="-32 -60 64 66" width="64" height="66" aria-hidden="true"><ellipse class="ow-hit" cx="0" cy="-26" rx="32" ry="32"/></svg>`;
+      // la ronde de Fanal : comme le trajet d'un habitant (images clés générées, profondeur par habDepths), sur un
+      // conteneur qui porte aussi la zone de toucher ; son halo suit (syncHalo)
+      n.marche = e.trajet ? this.keyframes(e) : null;
+      n.hz = e.trajet ? habDepthTable(e) : null;
+      const s = el.style;
+      s.setProperty('--hab-p', n.marche ? `${n.marche}-p` : 'none');
+      s.setProperty('--hab-d', `${e.trajet?.duree ?? 1}s`);
+      s.setProperty('--hab-t', `${-Math.round((e.decalage || 0) * (e.trajet?.duree ?? 0) * 100) / 100}s`);
+      el.innerHTML = `<div class="ow-char-pas"><div class="ow-char-bob">${characterSVG()}</div><svg class="ow-hitbox" viewBox="-32 -60 64 66" width="64" height="66" aria-hidden="true"><ellipse class="ow-hit" cx="0" cy="-26" rx="32" ry="32"/></svg></div>`;
       n.art = null;
       return;
     }
@@ -222,7 +238,7 @@ export class Scene {
     const prev = n.e;
     let changed = false;
     if (first || prev.r !== e.r || prev.c !== e.c || prev.u !== e.u || prev.v !== e.v) { this.place(n, e); changed = !first; }
-    const key = e.kind === 'char' ? `char|${e.who}` : e.kind === 'hab' ? `hab|${e.n}|${e.outil}|${habName(e)}|${e.decalage}` : `${artKey(e)}|${e.interactive ? 1 : 0}`;
+    const key = e.kind === 'char' ? `char|${e.who}|${e.trajet ? habName(e) : ''}` : e.kind === 'hab' ? `hab|${e.n}|${e.outil}|${habName(e)}|${e.decalage}` : `${artKey(e)}|${e.interactive ? 1 : 0}`;
     if (key !== n.key) { this.draw(n, e); n.key = key; changed = changed || !first; }
     if (!first && prev.sector !== e.sector) this.L.groups[e.sector].appendChild(n.el);
     if (!first && prev.model !== e.model && e.model) { n.el.classList.remove(`m-${prev.model}`); n.el.classList.add(`m-${e.model}`); }
@@ -241,12 +257,19 @@ export class Scene {
   // halo de lumière (calque au-dessus du crépuscule) pour lanternes, fenêtres, cristal, Fanal
   syncHalo(n, e) {
     const anchor = e.kind === 'char' ? (e.who === 'fanal' ? [0, -32] : null) : n.art && (n.art.anchors.light || null);
-    if (!e.light || !anchor) { if (n.halo) { n.halo.remove(); n.halo = null; } return; }
+    if (!e.light || !anchor) { if (n.halo) { n.halo.remove(); n.halo = null; n.last.hmarche = undefined; } return; }
     if (!n.halo) {
       n.halo = document.createElement('i');
       n.halo.className = `ow-halo h-${e.light}`;
       n.halo.dataset.id = e.id;
       this.L.lights.appendChild(n.halo);
+    }
+    // Fanal en ronde : son halo suit le même trajet, à la même seconde (habDepths le recale au besoin)
+    if (n.last.hmarche !== (n.marche || null)) {
+      const s = n.halo.style;
+      if (n.marche) { s.setProperty('--hab-l', `${n.marche}-l`); s.setProperty('--hab-d', n.el.style.getPropertyValue('--hab-d')); s.setProperty('--hab-t', n.el.style.getPropertyValue('--hab-t')); }
+      else s.removeProperty('--hab-l');
+      n.last.hmarche = n.marche || null;
     }
     const x = n.X + anchor[0], y = n.Y + anchor[1];
     if (n.last.hx !== x || n.last.hy !== y) {
@@ -259,7 +282,7 @@ export class Scene {
 
   select(id) {
     for (const n of this.nodes.values()) {
-      if (n.hz) continue; // un habitant ne se sélectionne pas ; sa profondeur, c'est habDepths
+      if (n.hz) continue; // un habitant, ou Fanal qui fait sa ronde, ne se sélectionne pas ; sa profondeur, c'est habDepths
       const sel = n.id === id;
       if (n.last.sel === sel) continue;
       n.last.sel = sel;
@@ -282,9 +305,15 @@ export class Scene {
       if (!n.hz) continue;
       const a = n.el.firstElementChild?.getAnimations()[0];
       const p = a ? a.effect.getComputedTiming().progress : null;
-      lus.push([n, p == null ? zOf(n.e) : depthAt(n.hz, p)]);
+      // le halo de Fanal, sur un autre calque, part avec lui ; s'il a pris du retard (recréé à part), il est recalé
+      const h = n.halo?.getAnimations().find((x) => x.animationName);
+      const recale = a && h && Math.abs((h.currentTime ?? 0) - (a.currentTime ?? 0)) > 40 ? a.currentTime : null;
+      lus.push([n, p == null ? zOf(n.e) : depthAt(n.hz, p), h, recale]);
     }
-    for (const [n, z] of lus) if (n.last.hz !== z) { n.el.style.zIndex = z; n.last.hz = z; }
+    for (const [n, z, h, recale] of lus) {
+      if (n.last.hz !== z) { n.el.style.zIndex = z; n.last.hz = z; }
+      if (recale != null) h.currentTime = recale;
+    }
   }
 
   /**
@@ -296,7 +325,7 @@ export class Scene {
     const name = habName(e);
     this.kf ??= new Map();
     if (!this.kf.has(name)) {
-      this.kf.set(name, habKeyframes(name, e));
+      this.kf.set(name, habKeyframes(name, e) + (e.kind === 'char' ? `\n${haloKeyframes(name, e)}` : ''));
       if (!this.kfEl) {
         this.kfEl = document.createElement('style');
         this.kfEl.dataset.owHabitants = '';

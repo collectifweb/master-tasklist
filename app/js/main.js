@@ -486,15 +486,31 @@ function focusQuestList() {
   h.tabIndex = -1;
   h.focus();
 }
-/** Toucher la carte : une caisse ouvre sa quête ; le phare, sa fiche ; les piquets d'un chantier du Bourg, la leur ; une plaque, un repère ou Fanal ouvre la fiche du quartier (Fanal : la Place). */
+/** Toucher la carte : une caisse ouvre sa quête ; le phare, sa fiche ; les piquets d'un chantier du Bourg, la leur ; une plaque ou un repère ouvre la fiche du quartier ; Fanal dit un mot. */
 function onWorldSelect(info) {
   if (!info) return;
   if (info.type === 'bulle') { onBulle(info); return; }
+  if (info.model === 'fanal') { toucherFanal(); return; }
   if (info.type === 'batiment') { openBatimentSheet(info.id); return; }
   if (info.type === 'ouvrage') { openTravauxSheet(info.id); return; }
   if (info.type === 'chantier') { openChantier(ctx(), info, { thumb: world ? (cid) => world.thumb(`d-chantier-${cid}`) : null, open: openSheet }); return; }
   if (info.taskId) { if (findTask(info.taskId)) openFiche(ctx(), info.taskId); return; }
   if (info.sector) openQuartierSheet(info.sector);
+}
+/**
+ * Toucher Fanal (idée d'Alex, 28 décembre 2026) : la carte le fait sautiller, et il dit un mot au hasard
+ * (`fanal.touche`), lu aussi au lecteur d'écran. Rien ne change dans la partie. Au plus un mot toutes les
+ * FANAL_PAUSE_MS : entre deux, il sautille sans rien dire.
+ */
+const FANAL_PAUSE_MS = 5000;
+let fanalDit = -Infinity;
+function toucherFanal() {
+  if (Date.now() - fanalDit < FANAL_PAUSE_MS) return;
+  const reply = pickReply('fanal.touche', { now: maintenant(), quartier: 'place', length: 0, vars: replyVars(null, 'place') });
+  if (!reply) return;
+  fanalDit = Date.now();
+  speech.showText(reply.nom, reply.texte);
+  announce.say(`${reply.nom}\u00a0: ${reply.texte}`);
 }
 /**
  * Toucher une bulle de la carte (lot L). Une récolte mûre qui tient entière dans la réserve, sans dégât, se fait d'un coup

@@ -11,7 +11,7 @@
 // Le chemin est cherché sur une grille fine (PAS) : les routes coûtent le moins, l'herbe davantage, et une case où la
 // figurine serait cachée derrière un dessin (bâtiment, arbre) coûte cher. Les bâtiments, repères, décors, caisses,
 // imprévus et Fanal bloquent leur pied. Le chemin est ensuite tendu (lignes droites tant que le terrain ne change pas).
-import { N, EMPLACEMENTS, LANDMARKS, DECOR, CRATE_SPOTS, IMPREVU_SPOTS, FETE_SPOTS, FANAL_HOME, PORTES, POSTES, POSTE_PLACE, surRoute } from './layout.js';
+import { N, EMPLACEMENTS, LANDMARKS, DECOR, CRATE_SPOTS, IMPREVU_SPOTS, FETE_SPOTS, FANAL_HOME, FANAL_RONDE, PORTES, POSTES, POSTE_PLACE, surRoute } from './layout.js';
 import { artFor } from './models.js';
 import { P } from './iso.js';
 import { potagerOuvert } from '../core/batiments.js';
@@ -221,7 +221,7 @@ export function promeneurs(view) {
 }
 
 // Places autour d'un poste, la plus proche d'abord : libres (aucun pied, aucun mur), visibles (aucun dessin devant),
-// loin de Fanal, dans un rayon de RAYON cases, et assez loin l'une de l'autre à l'écran pour que deux figurines ne se
+// loin de Fanal (de sa place et des points de sa ronde), dans un rayon de RAYON cases, et assez loin l'une de l'autre à l'écran pour que deux figurines ne se
 // recouvrent pas (ECART_X px de côté, ou ECART_Y px de haut). Le poste lui-même vient en premier s'il est libre et
 // visible. Assez pour 15 habitants sur la Place. Mémorisé par poste.
 const RAYON = 2.2, LOIN_DE_FANAL = 0.6;
@@ -231,7 +231,7 @@ const PLACES = new Map();
 export function placesAutour(p) {
   const k = `${p}`;
   if (PLACES.has(k)) return PLACES.get(k);
-  const libre = (u, v) => !bloque(u, v) && !cachee(u, v) && dist([u, v], FANAL_HOME) >= LOIN_DE_FANAL;
+  const libre = (u, v) => !bloque(u, v) && !cachee(u, v) && [FANAL_HOME, ...FANAL_RONDE].every((q) => dist([u, v], q) >= LOIN_DE_FANAL);
   const cand = [];
   const n = Math.ceil(RAYON / PAS);
   for (let i = -n; i <= n; i++) {
@@ -280,4 +280,30 @@ export function trajet(p) {
   const duree = s;
   for (const im of pas) t.push({ t: Math.round((im.s / duree) * 10000) / 10000, u: im.u, v: im.v, o: im.o });
   return { duree: Math.round(duree * 100) / 100, images: t };
+}
+
+
+// ------------------------------------------------------------------------------------------- la ronde de Fanal
+/** Fanal marche plus lentement qu'un habitant (cases par seconde) ; pauses (s) à sa place, puis à chaque point de sa ronde. */
+export const FANAL_VITESSE = 0.35;
+export const FANAL_PAUSES = { place: 11, ronde: 8 };
+
+/**
+ * Images clés de la ronde de Fanal (n° 24 de Bugsmash, 28 décembre 2026), au même format que trajet() : à sa place, puis
+ * vers chaque point de FANAL_RONDE par le meilleur chemin, une pause, et retour à sa place. Toujours visible (o = 1).
+ */
+export function promenadeFanal() {
+  const pas = [];
+  let s = 0;
+  const at = (dt, [u, v]) => { s += dt; pas.push({ s, u, v }); };
+  at(0, FANAL_HOME);
+  for (const point of FANAL_RONDE) {
+    at(FANAL_PAUSES.place, FANAL_HOME);
+    const c = chemin(FANAL_HOME, point);
+    for (let q = 1; q < c.length; q++) at(dist(c[q - 1], c[q]) / FANAL_VITESSE, c[q]);
+    at(FANAL_PAUSES.ronde, point);
+    for (let q = c.length - 2; q >= 0; q--) at(dist(c[q + 1], c[q]) / FANAL_VITESSE, c[q]);
+  }
+  const duree = s;
+  return { duree: Math.round(duree * 100) / 100, images: pas.map((im) => ({ t: Math.round((im.s / duree) * 10000) / 10000, u: im.u, v: im.v, o: 1 })) };
 }

@@ -274,6 +274,13 @@ export const CRATE_SPOTS = [[9.25, 5.5], [9.85, 5.5], [10.45, 5.5], [10.8, 6.45]
 
 /** Fanal, vieux robot de déneigement, sur la Place. */
 export const FANAL_HOME = [6.85, 6.55];
+/**
+ * Sa ronde (n° 24 de Bugsmash, 28 décembre 2026) : de sa place au carrefour, puis un peu plus loin sur la route du fond,
+ * entre les deux chalets, et chaque fois retour à sa place (world/habitants.js, promenadeFanal). Pas sur la route du quai
+ * (la plaque de la Place l'y couvrirait), ni sur celle de la Mairie (il passerait derrière la lanterne). Les habitants ne
+ * se postent pas sur ces points.
+ */
+export const FANAL_RONDE = [[6.05, 6.05], [6.05, 5.35]];
 
 /**
  * Imprévus heureux du jour (lot I) : où l'île les montre, sur des cases que le décor laisse libres et qu'aucune plaque ne

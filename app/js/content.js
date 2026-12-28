@@ -95,6 +95,8 @@ function momentOf(now) {
  * filtres, gabarits remplissables, pas de repli sur 7 jours, tirage déterministe.
  * ctx : { now, quartier?, length?, vars }. Renvoie { id, nom, texte, voix } ou null.
  * `gate` : applique la fréquence de la situation (1 = chaque fois, 3 = 1re puis une fois sur trois).
+ * Une situation `"tirage": "hasard"` (le toucher sur Fanal) se tire au hasard, sans redire une variante avant d'avoir dit
+ * toutes les autres (tirageHasard).
  */
 export function pickReply(situation, ctx, { gate = true, record = true } = {}) {
   const rep = content.repliques;
@@ -120,6 +122,7 @@ export function pickReply(situation, ctx, { gate = true, record = true } = {}) {
     cands.push({ v, voix, texte });
   }
   if (!cands.length) { if (record) writeHist(hist); return null; }
+  if (sit.tirage === 'hasard') return tirageHasard(situation, cands, hist, record);
   const last = (c) => hist[c.v.id];
   let pool = cands.filter((c) => !last(c) || daysBetween(last(c), day) > 6);
   // jamais deux fois de suite la même variante d'une situation, même passé 7 jours (celles qui reviennent chaque semaine)
@@ -132,6 +135,21 @@ export function pickReply(situation, ctx, { gate = true, record = true } = {}) {
     pick = cands.slice().sort((a, b) => (last(a) < last(b) ? -1 : last(a) > last(b) ? 1 : 0))[0];
   }
   if (record) { hist[pick.v.id] = day; hist[`>${situation}`] = pick.v.id; writeHist(hist); }
+  return { id: pick.v.id, voix: pick.v.voix, nom: pick.voix.nom, texte: pick.texte };
+}
+
+// Au hasard, par tours : une variante déjà dite dans le tour en cours attend que les autres le soient ; le tour suivant
+// ne commence jamais par la dernière dite. Le tour est gardé sous la clé `~situation` de oree.replies.v1.
+function tirageHasard(situation, cands, hist, record) {
+  const k = `~${situation}`;
+  let dites = Array.isArray(hist[k]) ? hist[k] : [];
+  let pool = cands.filter((c) => !dites.includes(c.v.id));
+  if (!pool.length) {
+    pool = cands.length > 1 ? cands.filter((c) => c.v.id !== dites.at(-1)) : cands;
+    dites = [];
+  }
+  const pick = pool[Math.floor(Math.random() * pool.length)];
+  if (record) { hist[k] = [...dites, pick.v.id]; writeHist(hist); }
   return { id: pick.v.id, voix: pick.v.voix, nom: pick.voix.nom, texte: pick.texte };
 }
 

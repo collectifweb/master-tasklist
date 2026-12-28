@@ -606,17 +606,19 @@ export function scierie() {
 }
 
 // Poule de profil, pattes au point (u, v) ; dir : 1 tournée vers la droite de l'écran, -1 vers la gauche. m : plumage.
-function poule(a, u, v, dir = 1, m = 'paper') {
+// vie : { pas (px, 0 sur la rampe), duree (s), retard (s) } de son animation (world.css, .ow-poule : quelques pas, des
+// coups de bec et des demi-tours, chacune à son heure). Avec 3 px, les poules de l'enclos restent dans le grillage.
+function poule(a, u, v, dir = 1, m = 'paper', vie = { pas: 3, duree: 4.6, retard: 0 }) {
   const [x, y] = P(u, v, 0);
   const X = (dx) => f(x + dx * dir);
   const pt = (l) => l.map(([dx, dy]) => `${X(dx)},${f(y + dy)}`).join(' ');
-  a.raw(`<line x1="${X(-0.6)}" y1="${f(y - 1)}" x2="${X(-0.6)}" y2="${f(y + 0.6)}" class="k-gold-l" stroke-width=".8"/>`
+  a.raw(`<g class="ow-poule" style="--d:${dir};--pas:${vie.pas}px;animation-duration:${vie.duree}s;animation-delay:${-vie.retard}s"><line x1="${X(-0.6)}" y1="${f(y - 1)}" x2="${X(-0.6)}" y2="${f(y + 0.6)}" class="k-gold-l" stroke-width=".8"/>`
     + `<line x1="${X(0.9)}" y1="${f(y - 1)}" x2="${X(0.9)}" y2="${f(y + 0.6)}" class="k-gold-l" stroke-width=".8"/>`
     + `<polygon points="${pt([[-3.8, -2.2], [-4.8, -7], [-2.4, -4.8], [1.2, -5.4], [3, -3.2], [1.6, -0.8], [-2, -0.8]])}" class="${m}-l"/>`
     + `<polygon points="${pt([[-4.8, -7], [-2.4, -4.8], [-3.4, -3.4]])}" class="${m}-r"/>`
     + `<circle cx="${X(2.5)}" cy="${f(y - 6.6)}" r="1.8" class="${m}-t"/>`
     + `<circle cx="${X(2.2)}" cy="${f(y - 8.5)}" r=".95" class="maple-t"/>`
-    + `<polygon points="${pt([[4.1, -7], [5.6, -6.4], [4.1, -5.9]])}" class="gold-t"/>`);
+    + `<polygon points="${pt([[4.1, -7], [5.6, -6.4], [4.1, -5.9]])}" class="gold-t"/></g>`);
   a.ext(x - 6, y - 10); a.ext(x + 6, y + 1);
 }
 
@@ -656,9 +658,9 @@ export function poulailler() {
   a.poly([[ub, r0, z0 + 0.6], [ub, r1, z0 + 0.6], [ue, r1, 0.4], [ue, r0, 0.4]], 'woodb-t');
   for (let k = 1; k < 4; k++) { const uu = ub + (ue - ub) * k / 4, zz = z0 + 0.6 - (z0 + 0.2) * k / 4; a.seg([uu, r0, zz + 0.3], [uu, r1, zz + 0.3], 'k-woodd-t', 0.7); }
   // les poules : une sur la rampe, deux dans l'enclos
-  poule(a, u + du + 0.12, v + 0.27, 1, 'hay');
-  poule(a, 0.86, 0.42, -1);
-  poule(a, 0.95, 0.66, 1);
+  poule(a, u + du + 0.12, v + 0.27, 1, 'hay', { pas: 0, duree: 5.8, retard: 2.3 });
+  poule(a, 0.86, 0.42, -1, 'paper', { pas: 3, duree: 4.6, retard: 0.4 });
+  poule(a, 0.95, 0.66, 1, 'paper', { pas: 3, duree: 4.1, retard: 2.9 });
   // pans de devant de l'enclos
   grillage(a, e1, f0, e1, f1, hg, 'r');
   grillage(a, e0, f1, e1, f1, hg, 'l');
@@ -1805,13 +1807,13 @@ export function characterSVG() {
 <path d="M0,-22 Q7.4,-21 6.5,-12 L0,-12 Z" fill="${C.brassR}"/>
 <path d="M-6.4,-17 Q-10,-15 -9.4,-11.5" stroke="${C.brassR}" stroke-width="1.8" fill="none" stroke-linecap="round"/>
 <path d="M6.4,-17 Q9.8,-19 10.4,-23" stroke="${C.brassR}" stroke-width="1.8" fill="none" stroke-linecap="round"/>
-<rect x="-7.5" y="-25.5" width="15" height="3.4" rx="1.2" fill="${C.dark}"/>
+<g class="ow-fanal-tete"><rect x="-7.5" y="-25.5" width="15" height="3.4" rx="1.2" fill="${C.dark}"/>
 <path d="M-7,-25.5 L-6,-39 L6,-39 L7,-25.5 Z" fill="#fff6dc" opacity=".35"/>
 <circle cx="0" cy="-32" r="5.6" class="ow-fanal-core"/>
 <circle cx="-1.8" cy="-33.6" r="1.8" fill="#fffbe9" opacity=".85"/>
 <path d="M-6,-39 L-7,-25.5 M6,-39 L7,-25.5 M0,-39 V-25.5" stroke="${C.dark}" stroke-width="1.1" fill="none"/>
 <path d="M-8.4,-39 L0,-45.5 L8.4,-39 Z" fill="${C.sage}"/><path d="M0,-45.5 L8.4,-39 L0,-39 Z" fill="${C.sageR}"/>
-<path d="M-2.6,-45.5 Q0,-50.5 2.6,-45.5" stroke="${C.dark}" stroke-width="1.2" fill="none"/>
+<path d="M-2.6,-45.5 Q0,-50.5 2.6,-45.5" stroke="${C.dark}" stroke-width="1.2" fill="none"/></g>
 </svg>`;
 }
 

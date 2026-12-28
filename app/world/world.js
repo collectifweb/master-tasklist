@@ -53,7 +53,7 @@ import { terrainSVG, BOUNDS, terrainBox, boundsFor, ileDe, frontSVG, edgeNormal,
 import { Scene } from './scene.js';
 import { artFor, QUAI_MARCHAND_H, QUAI_BATEAU_W, PHARE_ESCALE } from './models.js';
 import { createTicker, createBus } from './ticker.js';
-import { promeneurs, trajet } from './habitants.js';
+import { promeneurs, trajet, promenadeFanal } from './habitants.js';
 import { Camera, NEAR_SCALE } from './camera.js';
 import { Fx } from './fx.js';
 import { makeTexts, batimentNom, batimentEtat, fmt, coinNom } from './texts.js';
@@ -197,8 +197,10 @@ export function entitiesFor(v, tasks = []) {
     const task = tasks.find((t) => t && t.id === cr.taskId);
     list.push({ id: cr.id, model: 'caisse', sector: sectorAt(Math.floor(vv), Math.floor(u)), r: vv - 0.5, c: u - 0.5, seed: i + 2, interactive: true, crate: cr, title: task ? String(task.task ?? '') : '', reluit: v.reflets?.has?.(`caisse:${i}`) || false });
   });
-  // Fanal sur la Place
-  const fanal = { id: 'fanal', kind: 'char', who: 'fanal', sector: 'place', u: FANAL_HOME[0], v: FANAL_HOME[1], interactive: true, light: 'fanal', allume: true };
+  // Fanal sur la Place ; sa ronde est une animation, allumée avec l'ambiance, comme le trajet des habitants. bias : il passe
+  // devant ce qui est presque à sa profondeur, pour que sa zone de toucher l'emporte (à sa place, celle de la lanterne de la
+  // Place, posée devant lui, couvrait le bas de son corps ; leurs dessins se touchent à peine)
+  const fanal = { id: 'fanal', kind: 'char', who: 'fanal', sector: 'place', u: FANAL_HOME[0], v: FANAL_HOME[1], interactive: true, light: 'fanal', allume: true, trajet: RONDE_FANAL, decalage: 0, bias: FANAL_DEVANT };
   list.push(fanal);
   // habitants au travail (lot E) : posés à leur poste ; leur trajet est une animation, allumée avec l'ambiance
   for (const p of promeneurs(v)) {
@@ -210,6 +212,8 @@ export function entitiesFor(v, tasks = []) {
 }
 /** Graine d'un décor posé, tirée de l'identifiant de son coin. */
 const graineCoin = (coin) => [...coin].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7) % 1e6 || 1;
+const RONDE_FANAL = promenadeFanal();
+const FANAL_DEVANT = 10;
 /** Outil que porte un habitant, selon son lieu de travail (dessins : habitantSVG, world/models.js). */
 const OUTIL = { parcelle: 'panier', serre: 'arrosoir', atelier: 'marteau', grenier: 'sac' };
 
@@ -1354,6 +1358,16 @@ export function createWorld(container, options = {}) {
     if (b) {
       const n = scene.get(b.dataset.id);
       rovingTo(b);
+      // Fanal (idée d'Alex, 28 décembre 2026) : un toucher le fait sautiller et l'hôte lui fait dire un mot ; rien n'est
+      // sélectionné, aucune fiche ne s'ouvre
+      if (n?.e.kind === 'char') {
+        select(null);
+        sautille(n);
+        const info = selectInfo(n.e);
+        options.onSelect?.(info);
+        bus.emit('select', info);
+        return;
+      }
       // chaque toucher ouvre la feuille, même sur l'objet déjà sélectionné ; la sélection part par Échap,
       // un toucher à côté ou clearSelection() (feuille fermée)
       select(b.dataset.id);
@@ -1365,6 +1379,47 @@ export function createWorld(container, options = {}) {
       return;
     }
     if (ev.target.closest('.ow-scroller')) select(null);
+  }
+  // Fanal touché : un bond et un petit rebond, sa lanterne qui se balance sur son cou, son halo qui s'éclaire. Le bond
+  // s'ajoute au flottement (composite 'add' : ni à-coup au départ ni à l'arrivée) ; un toucher en plein saut le laisse
+  // finir. Le halo gagne 0,28 d'opacité (0,32 → 0,6 le jour) : plus haut, son calque, au-dessus de l'île, voile le corps ;
+  // ajouté plutôt que fixé, il ne baisse pas la nuit, où le halo est déjà à 1. En mouvement réduit, le halo s'éclaire
+  // seul (opacité, aucun déplacement) ; l'hôte garde le mot.
+  function sautille(n) {
+    if ((n.saut || []).some((a) => a.playState === 'running')) return;
+    const corps = n.el.querySelector('.ow-char-bob'), tete = n.el.querySelector('.ow-fanal-tete');
+    const monte = 'cubic-bezier(.2, .7, .4, 1)', tombe = 'cubic-bezier(.6, 0, .8, .4)';
+    n.saut = [n.halo?.animate([{ opacity: 0 }, { opacity: 0.28, offset: 0.2 }, { opacity: 0 }], { duration: 900, easing: 'ease-out', composite: 'add' })];
+    if (!reduced) {
+      n.saut.push(
+        corps?.animate([
+          { transform: 'translateY(0) scaleY(1)' },
+          { transform: 'translateY(0) scaleY(.9)', offset: 0.12, easing: monte },
+          { transform: 'translateY(-11px) scaleY(1.04)', offset: 0.42, easing: tombe },
+          { transform: 'translateY(0) scaleY(.94)', offset: 0.7, easing: monte },
+          { transform: 'translateY(-3px) scaleY(1)', offset: 0.84, easing: tombe },
+          { transform: 'translateY(0) scaleY(1)' },
+        ], { duration: 620, composite: 'add' }),
+        // le halo saute avec la lanterne (cœur à 32 px au-dessus des pieds : l'écrasement l'abaisse, l'étirement la
+        // monte) ; resté en place, son centre passerait sur le corps
+        n.halo?.animate([
+          { transform: 'translateY(0)' },
+          { transform: 'translateY(3.2px)', offset: 0.12, easing: monte },
+          { transform: 'translateY(-12.3px)', offset: 0.42, easing: tombe },
+          { transform: 'translateY(1.9px)', offset: 0.7, easing: monte },
+          { transform: 'translateY(-3px)', offset: 0.84, easing: tombe },
+          { transform: 'translateY(0)' },
+        ], { duration: 620, composite: 'add' }),
+        tete?.animate([
+          { transform: 'rotate(0deg)' },
+          { transform: 'rotate(-11deg)', offset: 0.3 },
+          { transform: 'rotate(8deg)', offset: 0.55 },
+          { transform: 'rotate(-3deg)', offset: 0.78 },
+          { transform: 'rotate(0deg)' },
+        ], { duration: 980, easing: 'ease-in-out' }),
+      );
+    }
+    n.saut = n.saut.filter(Boolean);
   }
   function selectInfo(e) {
     if (e.landmark) return { type: 'landmark', id: e.id, sector: e.sector, model: e.model };

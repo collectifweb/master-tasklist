@@ -68,6 +68,7 @@ Trois règles :
 
 - Les situations disent leur déclencheur dans `quand`. Les voix de la v1 (Solène, Milo, Naïma, ÉCHO-7, Lou, Ambroise) n'existent plus : Fanal parle seul.
 - `frequence` : `1`, la situation parle chaque fois. `3`, elle parle à sa première occurrence du jour, puis une fois sur trois (1re, 4e, 7e…).
+- `tirage` (facultatif) : `"hasard"` remplace le tirage sans répétition sur 7 jours par un tirage au hasard, par tours (voir plus bas). Seul `fanal.touche` s'en sert.
 - Filtres facultatifs d'une variante : `quartier` (le quartier de la quête), `longueurMin` (Durée de la quête au moins égale), `moment` (`matin` de 4 h à 11 h 59, `soir` de 18 h à 3 h 59, heure de Montréal). Une variante sans filtre convient partout.
 - Les répliques commentent le domaine, pas le titre de la quête (une seule variante, `quest.done.big.02`, le cite). La mécanique (chiffres, coûts) va dans les puces de l'interface, pas dans la bouche des personnages.
 
@@ -108,6 +109,7 @@ Trois règles :
 | `allure.ralentit` | La semaine où l'allure du village descend d'un cran (lot A). Aucun reproche, aucun chiffre, aucune promesse sur les imprévus |
 | `allure.elan` | La semaine où l'allure monte d'un cran (lot A). Même ton : le village suit le pas, rien n'est exigé |
 | `famille.arrive` | Une famille s'installe dans un chalet (geste « Accueillir une famille ») |
+| `fanal.touche` | On touche Fanal sur la carte (idée d'Alex, 28 décembre 2026) : il sautille et dit un mot, au plus un toutes les 5 secondes (`toucherFanal` dans `js/main.js`). Rien ne change dans la partie, aucune fiche ne s'ouvre. Tirage au hasard (`"tirage": "hasard"`) |
 | `return.after_absence` | Première ouverture après 3 jours ou plus sans visite, le jour où le bonus de retour est versé (au plus une fois par 14 jours) |
 | `visit.end` | Écran « Tout est enregistré, à demain » |
 | `list.empty` | Aucune quête dans la liste |
@@ -136,6 +138,8 @@ La même règle vaut pour chaque situation de `repliques.json` et pour chaque gr
 **Jamais deux fois de suite la même variante** (répliques seulement, lot R2). Avant le tirage de l'étape 4, si la dernière variante dite pour cette situation est encore parmi les candidates retenues et qu'il en reste au moins une autre, on la retire : même passé 7 jours, une situation qui revient chaque semaine (`semaine.tenue`) ne répète pas son dernier mot. L'identifiant de la dernière variante dite est gardé par situation, dans le même `oree.replies.v1`, sous la clé `>situation` (`js/content.js`). S'il n'y a qu'une seule variante candidate, elle joue : la règle ne bloque jamais une réplique.
 
 Chaque situation compte au moins 4 variantes sans filtre, de 4 à 6 (comptées le 6 octobre 2026, après le lot R2) ; `batiment.construit`, `famille.arrive`, `list.empty` et `semaine.tenue` en ont 4, `permis.gagne` et `permis.rang` en ont 5 depuis le lot R2, `marchand.arrive` aussi (lot V), et les huit situations `imprevu.*` (lot I, relues le 7 octobre 2026 : au plus 17 mots et 86 caractères, aucun chiffre, aucun reproche) ; les six du lot H (`tempete.*` et `saison.serre`) en ont 5 (mesurées le 7 octobre 2026 : au plus 15 mots et 78 caractères, aucun chiffre), comme les deux du lot A (`allure.*`, mesurées le 7 octobre 2026 : au plus 13 mots et 77 caractères, aucun chiffre) et les six du lot C (`commande.*`, mesurées le 8 octobre 2026 : au plus 16 mots et 86 caractères, aucun chiffre), ainsi que `permis.rang.bande` (lot F, mesurée le 8 octobre 2026 au soir avec « Hameau » : au plus 16 mots et 85 caractères, aucun chiffre), et les deux du lot N (`repas.servi`, `saison.sucres`, mesurées le 9 octobre 2026 : au plus 13 mots et 66 caractères, aucun chiffre), et les trois du lot O (`phare.lance`, `phare.etape`, `phare.debout`, mesurées le 30 octobre 2026 : au plus 16 mots et 87 caractères, aucun chiffre), et les deux du lot Y (`phare.allume`, `escale.accueillie`, mesurées le 31 octobre 2026 : au plus 15 mots et 81 caractères, aucun chiffre). `tempete.meteo` (lot Q) en a 4 (mesurées le 11 octobre 2026, sans le nom de la ville : au plus 15 mots et 71 caractères, aucun chiffre). Seule exception : `quartier.monte` a six variantes, mais toutes filtrées par `quartier`, aucune sans filtre, et chacune ne joue qu'au niveau 1 de son quartier.
+
+**Le tirage au hasard** (`"tirage": "hasard"`, `fanal.touche` seulement) : on touche Fanal autant qu'on veut, et la règle des 7 jours lui ferait vite répéter le même mot. Une variante est tirée au hasard parmi celles qui n'ont pas encore été dites dans le tour en cours ; quand toutes l'ont été, un nouveau tour commence, jamais par la dernière dite. Le tour est gardé dans `oree.replies.v1`, sous la clé `~situation` (`tirageHasard`, `js/content.js`). Les 10 variantes de `fanal.touche` ont été mesurées le 28 décembre 2026 : au plus 12 mots et 54 caractères, aucun chiffre, rien sur la mécanique.
 
 ## `lettres.json`
 
