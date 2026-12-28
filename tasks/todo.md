@@ -2509,13 +2509,13 @@ Plus tard, à part : Fanal qui se promène (n° 24), les poules qui bougent (n�
 Demande d’Alex (9 h 14) : retirer l’« allure » du bilan, la remplacer par une évaluation du rythme jamais négative, sans dire que ce rythme règle les imprévus ; garder le reste du bilan et ses icônes. Pas d’entrepôts ni de maximum pour l’Énergie et les Matériaux (recommandation acceptée). La mécanique de l’allure reste la même, cachée.
 
 Envoi 1 (v2.30) — le bilan et les petits défauts.
-- [ ] Bilan : une phrase sur le rythme, avec une icône, d’après les quêtes faites ces 14 derniers jours (seuils actuels : moins de 14, de 14 à 70, plus de 70 ; partie de moins de 14 jours à part). Plus de crans ni de phrase sur les imprévus ; les semaines passées perdent leur ligne « Allure ».
-- [ ] Commande du quai, partie de sucre : plus de « au ralenti » ni de « plein régime » ; la réplique de Fanal « Allure plus douce cette semaine » réécrite.
-- [ ] Bulle de Fanal : elle ne couvre plus la carte dépliée du bandeau sur téléphone.
-- [ ] École : zone de toucher d’au moins 44 px, même à 390 de large.
-- [ ] Réglages : la protection devenue inatteignable (Réglages ouverts avant le chargement de la partie) retirée.
-- [ ] `design/reference.html` : le panneau des quêtes actuel à la place de l’ancien Fil du jour.
-- [ ] Doc : descriptions des scénarios 32, 36, 51 à 53 et 56 à 59 dans ARCHITECTURE.md ; la bible note que l’allure ne se montre plus.
+- [x] Bilan : une phrase sur le rythme, avec une icône, d’après les quêtes faites ces 14 derniers jours (seuils actuels : moins de 14, de 14 à 70, plus de 70 ; partie de moins de 14 jours à part). Plus de crans ni de phrase sur les imprévus ; les semaines passées perdent leur ligne « Allure ». Fait le 28 décembre : `review.rythme.*` (« Rythme tranquille », « Rythme régulier », « Grosse cadence », « les deux semaines précédentes », ce que compte `allureDe`), palier par `cibleDe` (exporté de `core/allure.js`), picto `i-rythme` (une vague) ; partie trop jeune{N}: «{N}Ton rythme s’affichera dès le premier lundi après deux semaines de jeu.{N}». Scénario 39 adapté (99 vérifications, réussi).
+- [x] Commande du quai, partie de sucre : plus de « au ralenti » ni de « plein régime » ; la réplique de Fanal « Allure plus douce cette semaine » réécrite.
+- [x] Bulle de Fanal : elle ne couvre plus la carte dépliée du bandeau sur téléphone. Elle s’efface tant que la carte est dépliée et revient à sa fermeture (CSS) ; deux vérifications ajoutées au scénario 60 (66, réussi).
+- [x] École : zone de toucher d’au moins 44 px, même à 390 de large. Mesurée : c’est la plaque de l’École, 43,99998 px de large pour une largeur minimale de 44 px (arrondi du navigateur, plaque posée au dixième de pixel). Rien à changer dans le jeu ; `world-perf` prend la tolérance des scénarios (43,99) et ne signale plus rien.
+- [x] Réglages : la protection devenue inatteignable (Réglages ouverts avant le chargement de la partie) retirée.
+- [x] `design/reference.html` : le panneau des quêtes actuel à la place de l’ancien Fil du jour. Sections « Fil du jour » et « Alternatives du Fil » retirées, « Vide et chargement » gardée à part, filtres actuels ; règles `fil-*` et `alt-*` retirées de `components.css` (aucun usage). Signalé, pas retiré{N}: la section 8 de `components.css` («{N}Trois cartes{N}», `.reco-*`) n’est utilisée ni par l’app ni par la page de référence.
+- [x] Doc : descriptions des scénarios 32, 36, 51 à 53 et 56 à 59 dans ARCHITECTURE.md (et 47 et 50, qui n’en avaient pas non plus) ; la bible note que l’allure ne se montre plus.
 - [ ] Essais, doc, envoi sur l’accord d’Alex, avec la suppression de `world/plan.js` sur le serveur.
 
 Envoi 2 (v2.31) — l’île plus vivante (n° 24, 27).
