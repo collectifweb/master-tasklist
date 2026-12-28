@@ -123,12 +123,6 @@ document.addEventListener('click', (e) => {
   if (t.dataset.open) return openSheet(t.dataset.open);
   if (t.hasAttribute('data-close')) return closeSheet(t.closest('dialog'));
 
-  if (t.matches('.alt-row')) {
-    const open = t.getAttribute('aria-expanded') !== 'true';
-    t.setAttribute('aria-expanded', String(open));
-    t.closest('.alt').classList.toggle('is-open', open);
-    return;
-  }
   if (t.matches('.chip[aria-pressed]')) {
     t.setAttribute('aria-pressed', String(t.getAttribute('aria-pressed') !== 'true'));
     return;
@@ -152,13 +146,17 @@ document.addEventListener('click', (e) => {
       break;
     case 'complete':
       if (inShell) {
-        const title = t.closest('.fil-quest, .quest, .alt')?.querySelector('.fil-title, .quest-title, .alt-title')?.textContent;
+        const title = t.closest('.quest')?.querySelector('.quest-title')?.textContent;
         announce(title || 'Quête');
       }
       break;
-    case 'why':
-      if (inShell) openSheet('dlg-why');
+    case 'quartiers-filtre': {
+      const open = t.getAttribute('aria-expanded') !== 'true';
+      t.setAttribute('aria-expanded', String(open));
+      const rangee = document.getElementById(t.getAttribute('aria-controls'));
+      if (rangee) rangee.hidden = !open;
       break;
+    }
     case 'add':
       openSheet('dlg-add');
       break;

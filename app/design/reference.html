@@ -131,6 +131,9 @@
     <span class="panel-grip" aria-hidden="true"></span>
     <header class="panel-head">
       <h2 class="panel-title" id="panel-title">Fil du jour <small>lun. 5 oct.</small></h2>
+      <button class="btn btn--quiet btn--icon" type="button" data-action="open-review" aria-label="Bilan de la semaine" title="Bilan de la semaine">
+        <svg class="icon" aria-hidden="true"><use href="icons.svg#i-calendar"/></svg>
+      </button>
       <button class="btn btn--quiet btn--icon" type="button" data-action="add" aria-label="Ajouter une quête">
         <svg class="icon" aria-hidden="true"><use href="icons.svg#i-plus"/></svg>
       </button>
@@ -141,67 +144,9 @@
     </header>
 
     <div class="panel-scroll" id="panel-scroll">
-      <article class="fil-quest" id="fil-quest" data-task-id="ex-poignee" data-state="todo" aria-labelledby="fil-q1">
-        <h3 class="fil-title" id="fil-q1">Réparer une poignée</h3>
-        <button class="cote" type="button" data-action="why" aria-label="Cote 82. Pourquoi?">
-          <span class="cote-value">82</span><span class="cote-label">Cote</span>
-        </button>
-        <ul class="meta">
-          <li><svg class="icon" aria-hidden="true"><use href="icons.svg#i-clock"/></svg>≈ 15 min</li>
-          <li><svg class="icon" aria-hidden="true"><use href="icons.svg#i-atelier"/></svg>Atelier</li>
-          <li><svg class="icon" aria-hidden="true"><use href="icons.svg#i-calendar"/></svg>Échéance demain</li>
-        </ul>
-        <p class="fil-reason"><span>Prioritaire, courte et due demain.</span> <button class="link-btn" type="button" data-action="why">Pourquoi?</button></p>
-        <div class="fil-actions">
-          <button class="btn btn--primary" type="button" data-action="complete">Fait <svg class="icon" aria-hidden="true"><use href="icons.svg#i-check"/></svg></button>
-        </div>
-      </article>
-
       <div class="panel-rest" id="panel-rest">
-        <ul class="alts">
-          <li class="alt">
-            <button class="alt-row" type="button" aria-expanded="false" aria-controls="alt-1">
-              <span class="alt-text">
-                <span class="alt-title">Payer la facture d'électricité</span>
-                <span class="alt-kind"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-quick"/></svg>Victoire rapide · ≈ 5 min</span>
-              </span>
-              <span class="cote cote--sm"><span class="cote-value">74</span><span class="sr-only">de Cote</span></span>
-              <svg class="icon alt-chevron" aria-hidden="true"><use href="icons.svg#i-chevron-down"/></svg>
-            </button>
-            <div class="alt-panel" id="alt-1"><div><div class="alt-body">
-              <ul class="meta">
-                <li><svg class="icon" aria-hidden="true"><use href="icons.svg#i-mairie"/></svg>Mairie</li>
-                <li><svg class="icon" aria-hidden="true"><use href="icons.svg#i-calendar"/></svg>Échéance dans 5 j</li>
-              </ul>
-              <div class="fil-actions">
-                <button class="btn btn--primary" type="button" data-action="complete">Fait <svg class="icon" aria-hidden="true"><use href="icons.svg#i-check"/></svg></button>
-              </div>
-            </div></div></div>
-          </li>
-          <li class="alt">
-            <button class="alt-row" type="button" aria-expanded="false" aria-controls="alt-2">
-              <span class="alt-text">
-                <span class="alt-title">Classer les documents</span>
-                <span class="alt-kind"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-chantier"/></svg>Grand chantier · ≈ 3 h · étape 1/4</span>
-              </span>
-              <span class="cote cote--sm"><span class="cote-value">48</span><span class="sr-only">de Cote</span></span>
-              <svg class="icon alt-chevron" aria-hidden="true"><use href="icons.svg#i-chevron-down"/></svg>
-            </button>
-            <div class="alt-panel" id="alt-2"><div><div class="alt-body">
-              <ul class="meta">
-                <li><svg class="icon" aria-hidden="true"><use href="icons.svg#i-mairie"/></svg>Mairie</li>
-                <li><svg class="icon" aria-hidden="true"><use href="icons.svg#i-steps"/></svg>Prochaine étape : trier le bac du haut</li>
-              </ul>
-              <div class="fil-actions">
-                <button class="btn btn--primary" type="button" data-action="complete">Fait <svg class="icon" aria-hidden="true"><use href="icons.svg#i-check"/></svg></button>
-                <button class="btn btn--secondary" type="button" data-action="split"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-split"/></svg>Découper</button>
-              </div>
-            </div></div></div>
-          </li>
-        </ul>
-
         <section class="panel-section" aria-labelledby="list-h">
-          <h2 class="panel-section-title" id="list-h">Toutes les quêtes <small>8 ouvertes</small></h2>
+          <h2 class="panel-section-title" id="list-h">Toutes les quêtes</h2>
           <div class="toolbar">
             <div class="search" role="search">
               <svg class="icon" aria-hidden="true"><use href="icons.svg#i-search"/></svg>
@@ -231,17 +176,19 @@
               </label>
             </div>
             <div class="chips" role="group" aria-label="Filtres rapides">
-              <button class="chip" type="button" aria-pressed="false" data-filter="15min"><svg class="icon chip-check" aria-hidden="true"><use href="icons.svg#i-check"/></svg><svg class="icon" aria-hidden="true"><use href="icons.svg#i-clock"/></svg>15 min</button>
-              <button class="chip" type="button" aria-pressed="false" data-filter="low-effort"><svg class="icon chip-check" aria-hidden="true"><use href="icons.svg#i-check"/></svg>Peu d'énergie</button>
-              <button class="chip" type="button" aria-pressed="false" data-filter="week"><svg class="icon chip-check" aria-hidden="true"><use href="icons.svg#i-check"/></svg><svg class="icon" aria-hidden="true"><use href="icons.svg#i-calendar"/></svg>Cette semaine</button>
+              <button class="chip" type="button" aria-pressed="false" data-filter="quick"><svg class="icon chip-check" aria-hidden="true"><use href="icons.svg#i-check"/></svg><svg class="icon" aria-hidden="true"><use href="icons.svg#i-clock"/></svg>Rapides</button>
+              <button class="chip" type="button" aria-pressed="false" data-filter="lowEnergy"><svg class="icon chip-check" aria-hidden="true"><use href="icons.svg#i-check"/></svg>Faciles</button>
+              <button class="chip" type="button" aria-pressed="false" data-filter="thisWeek"><svg class="icon chip-check" aria-hidden="true"><use href="icons.svg#i-check"/></svg><svg class="icon" aria-hidden="true"><use href="icons.svg#i-calendar"/></svg>Urgentes</button>
+              <button class="chip" type="button" aria-pressed="false" data-filter="today"><svg class="icon chip-check" aria-hidden="true"><use href="icons.svg#i-check"/></svg>Aujourd’hui</button>
+              <button class="chip chip--icon" type="button" data-action="quartiers-filtre" aria-expanded="false" aria-controls="chips-quartiers" aria-label="Filtrer par quartier" title="Filtrer par quartier"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-filtre"/></svg></button>
             </div>
-            <div class="chips chips--scroll" role="group" aria-label="Quartiers">
-              <button class="chip" type="button" aria-pressed="false" data-filter="champs"><svg class="icon chip-check" aria-hidden="true"><use href="icons.svg#i-check"/></svg><svg class="icon" aria-hidden="true"><use href="icons.svg#i-champs"/></svg>Champs</button>
-              <button class="chip" type="button" aria-pressed="false" data-filter="atelier"><svg class="icon chip-check" aria-hidden="true"><use href="icons.svg#i-check"/></svg><svg class="icon" aria-hidden="true"><use href="icons.svg#i-atelier"/></svg>Atelier</button>
-              <button class="chip" type="button" aria-pressed="false" data-filter="mairie"><svg class="icon chip-check" aria-hidden="true"><use href="icons.svg#i-check"/></svg><svg class="icon" aria-hidden="true"><use href="icons.svg#i-mairie"/></svg>Mairie</button>
-              <button class="chip" type="button" aria-pressed="false" data-filter="ecole"><svg class="icon chip-check" aria-hidden="true"><use href="icons.svg#i-check"/></svg><svg class="icon" aria-hidden="true"><use href="icons.svg#i-ecole"/></svg>École</button>
-              <button class="chip" type="button" aria-pressed="false" data-filter="garage"><svg class="icon chip-check" aria-hidden="true"><use href="icons.svg#i-check"/></svg><svg class="icon" aria-hidden="true"><use href="icons.svg#i-garage"/></svg>Garage</button>
-              <button class="chip" type="button" aria-pressed="false" data-filter="place"><svg class="icon chip-check" aria-hidden="true"><use href="icons.svg#i-check"/></svg><svg class="icon" aria-hidden="true"><use href="icons.svg#i-place"/></svg>Place du village</button>
+            <div class="chips chips--scroll" id="chips-quartiers" role="group" aria-label="Quartiers" hidden>
+              <button class="chip" type="button" aria-pressed="false" data-quartier="champs"><svg class="icon chip-check" aria-hidden="true"><use href="icons.svg#i-check"/></svg><svg class="icon" aria-hidden="true"><use href="icons.svg#i-champs"/></svg>Champs</button>
+              <button class="chip" type="button" aria-pressed="false" data-quartier="atelier"><svg class="icon chip-check" aria-hidden="true"><use href="icons.svg#i-check"/></svg><svg class="icon" aria-hidden="true"><use href="icons.svg#i-atelier"/></svg>Atelier</button>
+              <button class="chip" type="button" aria-pressed="false" data-quartier="mairie"><svg class="icon chip-check" aria-hidden="true"><use href="icons.svg#i-check"/></svg><svg class="icon" aria-hidden="true"><use href="icons.svg#i-mairie"/></svg>Mairie</button>
+              <button class="chip" type="button" aria-pressed="false" data-quartier="ecole"><svg class="icon chip-check" aria-hidden="true"><use href="icons.svg#i-check"/></svg><svg class="icon" aria-hidden="true"><use href="icons.svg#i-ecole"/></svg>École</button>
+              <button class="chip" type="button" aria-pressed="false" data-quartier="garage"><svg class="icon chip-check" aria-hidden="true"><use href="icons.svg#i-check"/></svg><svg class="icon" aria-hidden="true"><use href="icons.svg#i-garage"/></svg>Garage</button>
+              <button class="chip" type="button" aria-pressed="false" data-quartier="place"><svg class="icon chip-check" aria-hidden="true"><use href="icons.svg#i-check"/></svg><svg class="icon" aria-hidden="true"><use href="icons.svg#i-place"/></svg>Place du village</button>
             </div>
           </div>
 
@@ -378,8 +325,7 @@
       <a class="chip" href="#boutons">Boutons</a>
       <a class="chip" href="#ressources">Ressources</a>
       <a class="chip" href="#annonce">Annonce de gain</a>
-      <a class="chip" href="#fil">Fil du jour</a>
-      <a class="chip" href="#cartes">Alternatives</a>
+      <a class="chip" href="#vide">Vide et chargement</a>
       <a class="chip" href="#lignes">Lignes de quête</a>
       <a class="chip" href="#outils">Tri et filtres</a>
       <a class="chip" href="#ajout">Ajout rapide</a>
@@ -582,28 +528,11 @@
     </div>
   </section>
 
-  <!-- ───────── Fil du jour ───────── -->
-  <section class="ref-section" id="fil" aria-labelledby="fil-h">
-    <h2 id="fil-h">Fil du jour</h2>
-    <p class="ref-lead">La quête n° 1 en grand, lisible en deux secondes : titre sur deux lignes au plus, durée estimée, Cote, raison courte, et un bouton « Fait ». Les deux autres recommandations sont repliées dessous.</p>
+  <!-- ───────── Vide et chargement ───────── -->
+  <section class="ref-section" id="vide" aria-labelledby="vide-h">
+    <h2 id="vide-h">Vide et chargement</h2>
+    <p class="ref-lead">Ce que le panneau montre quand il n'y a aucune quête ouverte, et pendant que les quêtes se chargent.</p>
     <div class="ref-grid">
-      <div class="specimen">
-        <div class="specimen-frame specimen-frame--phone">
-          <article class="fil-quest" data-state="todo" aria-labelledby="fil-etapes-t">
-            <h3 class="fil-title" id="fil-etapes-t">Laver les fenêtres</h3>
-            <button class="cote" type="button" aria-label="Cote 49. Pourquoi?"><span class="cote-value">49</span><span class="cote-label">Cote</span></button>
-            <ul class="meta">
-              <li><svg class="icon" aria-hidden="true"><use href="icons.svg#i-clock"/></svg>≈ 45 min</li>
-              <li><svg class="icon" aria-hidden="true"><use href="icons.svg#i-steps"/></svg>1/3</li>
-            </ul>
-            <p class="fil-reason"><span>Prochaine étape : salon.</span> <button class="link-btn" type="button">Étapes</button></p>
-            <div class="fil-actions">
-              <button class="btn btn--primary" type="button">Fait <svg class="icon" aria-hidden="true"><use href="icons.svg#i-check"/></svg></button>
-            </div>
-          </article>
-        </div>
-        <p class="specimen-cap"><strong>Quête avec étapes</strong><code>.fil-quest[data-state="todo"]</code></p>
-      </div>
       <div class="specimen">
         <div class="specimen-frame specimen-frame--phone">
           <div class="empty">
@@ -625,60 +554,6 @@
           </div>
         </div>
         <p class="specimen-cap"><strong>Chargement</strong><code>.skeleton .skel</code> Reflet figé en mouvement réduit.</p>
-      </div>
-    </div>
-  </section>
-
-  <!-- ───────── Alternatives ───────── -->
-  <section class="ref-section" id="cartes" aria-labelledby="cartes-h">
-    <h2 id="cartes-h">Alternatives du Fil</h2>
-    <p class="ref-lead">Sous la quête n° 1, deux alternatives repliées : une victoire rapide et un grand chantier. Un toucher les déplie sans saut; « Fait » termine la quête, « Découper » (grand chantier seulement) la sépare en étapes.</p>
-    <div class="ref-grid">
-      <div class="specimen">
-        <div class="specimen-frame specimen-frame--phone">
-          <ul class="alts">
-            <li class="alt">
-              <button class="alt-row" type="button" aria-expanded="false" aria-controls="alt-ref-1">
-                <span class="alt-text">
-                  <span class="alt-title">Payer la facture d'électricité</span>
-                  <span class="alt-kind"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-quick"/></svg>Victoire rapide · ≈ 5 min</span>
-                </span>
-                <span class="cote cote--sm"><span class="cote-value">74</span><span class="sr-only">de Cote</span></span>
-                <svg class="icon alt-chevron" aria-hidden="true"><use href="icons.svg#i-chevron-down"/></svg>
-              </button>
-              <div class="alt-panel" id="alt-ref-1"><div><div class="alt-body">
-                <ul class="meta">
-                  <li><svg class="icon" aria-hidden="true"><use href="icons.svg#i-mairie"/></svg>Mairie</li>
-                  <li><svg class="icon" aria-hidden="true"><use href="icons.svg#i-calendar"/></svg>Échéance dans 5 j</li>
-                </ul>
-                <div class="fil-actions">
-                  <button class="btn btn--primary" type="button">Fait <svg class="icon" aria-hidden="true"><use href="icons.svg#i-check"/></svg></button>
-                </div>
-              </div></div></div>
-            </li>
-            <li class="alt">
-              <button class="alt-row" type="button" aria-expanded="false" aria-controls="alt-ref-2">
-                <span class="alt-text">
-                  <span class="alt-title">Classer les documents</span>
-                  <span class="alt-kind"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-chantier"/></svg>Grand chantier · ≈ 3 h · étape 1/4</span>
-                </span>
-                <span class="cote cote--sm"><span class="cote-value">48</span><span class="sr-only">de Cote</span></span>
-                <svg class="icon alt-chevron" aria-hidden="true"><use href="icons.svg#i-chevron-down"/></svg>
-              </button>
-              <div class="alt-panel" id="alt-ref-2"><div><div class="alt-body">
-                <ul class="meta">
-                  <li><svg class="icon" aria-hidden="true"><use href="icons.svg#i-mairie"/></svg>Mairie</li>
-                  <li><svg class="icon" aria-hidden="true"><use href="icons.svg#i-steps"/></svg>Prochaine étape : trier le bac du haut</li>
-                </ul>
-                <div class="fil-actions">
-                  <button class="btn btn--primary" type="button">Fait <svg class="icon" aria-hidden="true"><use href="icons.svg#i-check"/></svg></button>
-                  <button class="btn btn--secondary" type="button"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-split"/></svg>Découper</button>
-                </div>
-              </div></div></div>
-            </li>
-          </ul>
-        </div>
-        <p class="specimen-cap"><strong>Deux alternatives</strong><code>.alts &gt; .alt &gt; .alt-row[aria-expanded] + .alt-panel</code></p>
       </div>
     </div>
   </section>
@@ -795,7 +670,7 @@
   <!-- ───────── Outils ───────── -->
   <section class="ref-section" id="outils" aria-labelledby="outils-h">
     <h2 id="outils-h">Tri, filtres et recherche</h2>
-    <p class="ref-lead">Statut en contrôle segmenté (vrais boutons radio), tri dans la liste native du téléphone (7 tris : Cote, Priorité, Durée, Effort, Échéance, Ancienneté, Domaine), filtres en puces qui se cumulent. Une puce active passe en sauge et gagne un ✓ dessiné. Les quartiers défilent sur une ligne, le bord droit s'estompe pour montrer la suite.</p>
+    <p class="ref-lead">Statut en contrôle segmenté (vrais boutons radio), tri dans la liste native du téléphone (7 tris : Cote, Priorité, Durée, Effort, Échéance, Ancienneté, Domaine), filtres en puces qui se cumulent : Rapides, Faciles, Urgentes et Aujourd’hui. Une puce active passe en sauge et gagne un ✓ dessiné. Les quartiers sont derrière la puce à icône d’entonnoir, qui se remplit tant qu’un quartier filtre la liste ; une fois ouverts, ils défilent sur une ligne et le bord droit s'estompe pour montrer la suite.</p>
     <div class="ref-grid">
       <div class="specimen">
         <div class="specimen-frame specimen-frame--phone">
@@ -820,22 +695,24 @@
               </label>
             </div>
             <div class="chips" role="group" aria-label="Filtres rapides">
-              <button class="chip" type="button" aria-pressed="true"><svg class="icon chip-check" aria-hidden="true"><use href="icons.svg#i-check"/></svg><svg class="icon" aria-hidden="true"><use href="icons.svg#i-clock"/></svg>15 min</button>
-              <button class="chip" type="button" aria-pressed="false"><svg class="icon chip-check" aria-hidden="true"><use href="icons.svg#i-check"/></svg>Peu d'énergie</button>
-              <button class="chip" type="button" aria-pressed="false"><svg class="icon chip-check" aria-hidden="true"><use href="icons.svg#i-check"/></svg><svg class="icon" aria-hidden="true"><use href="icons.svg#i-calendar"/></svg>Cette semaine</button>
+              <button class="chip" type="button" aria-pressed="true" data-filter="quick"><svg class="icon chip-check" aria-hidden="true"><use href="icons.svg#i-check"/></svg><svg class="icon" aria-hidden="true"><use href="icons.svg#i-clock"/></svg>Rapides</button>
+              <button class="chip" type="button" aria-pressed="false" data-filter="lowEnergy"><svg class="icon chip-check" aria-hidden="true"><use href="icons.svg#i-check"/></svg>Faciles</button>
+              <button class="chip" type="button" aria-pressed="false" data-filter="thisWeek"><svg class="icon chip-check" aria-hidden="true"><use href="icons.svg#i-check"/></svg><svg class="icon" aria-hidden="true"><use href="icons.svg#i-calendar"/></svg>Urgentes</button>
+              <button class="chip" type="button" aria-pressed="false" data-filter="today"><svg class="icon chip-check" aria-hidden="true"><use href="icons.svg#i-check"/></svg>Aujourd’hui</button>
+              <button class="chip chip--icon" type="button" data-action="quartiers-filtre" aria-expanded="true" data-actif="true" aria-label="Filtrer par quartier" title="Filtrer par quartier"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-filtre"/></svg></button>
             </div>
             <div class="chips chips--scroll" role="group" aria-label="Quartiers">
-              <button class="chip" type="button" aria-pressed="false"><svg class="icon chip-check" aria-hidden="true"><use href="icons.svg#i-check"/></svg><svg class="icon" aria-hidden="true"><use href="icons.svg#i-champs"/></svg>Champs</button>
-              <button class="chip" type="button" aria-pressed="true"><svg class="icon chip-check" aria-hidden="true"><use href="icons.svg#i-check"/></svg><svg class="icon" aria-hidden="true"><use href="icons.svg#i-atelier"/></svg>Atelier</button>
-              <button class="chip" type="button" aria-pressed="false"><svg class="icon chip-check" aria-hidden="true"><use href="icons.svg#i-check"/></svg><svg class="icon" aria-hidden="true"><use href="icons.svg#i-mairie"/></svg>Mairie</button>
-              <button class="chip" type="button" aria-pressed="false"><svg class="icon chip-check" aria-hidden="true"><use href="icons.svg#i-check"/></svg><svg class="icon" aria-hidden="true"><use href="icons.svg#i-ecole"/></svg>École</button>
-              <button class="chip" type="button" aria-pressed="false"><svg class="icon chip-check" aria-hidden="true"><use href="icons.svg#i-check"/></svg><svg class="icon" aria-hidden="true"><use href="icons.svg#i-garage"/></svg>Garage</button>
-              <button class="chip" type="button" aria-pressed="false"><svg class="icon chip-check" aria-hidden="true"><use href="icons.svg#i-check"/></svg><svg class="icon" aria-hidden="true"><use href="icons.svg#i-place"/></svg>Place du village</button>
+              <button class="chip" type="button" aria-pressed="false" data-quartier="champs"><svg class="icon chip-check" aria-hidden="true"><use href="icons.svg#i-check"/></svg><svg class="icon" aria-hidden="true"><use href="icons.svg#i-champs"/></svg>Champs</button>
+              <button class="chip" type="button" aria-pressed="true" data-quartier="atelier"><svg class="icon chip-check" aria-hidden="true"><use href="icons.svg#i-check"/></svg><svg class="icon" aria-hidden="true"><use href="icons.svg#i-atelier"/></svg>Atelier</button>
+              <button class="chip" type="button" aria-pressed="false" data-quartier="mairie"><svg class="icon chip-check" aria-hidden="true"><use href="icons.svg#i-check"/></svg><svg class="icon" aria-hidden="true"><use href="icons.svg#i-mairie"/></svg>Mairie</button>
+              <button class="chip" type="button" aria-pressed="false" data-quartier="ecole"><svg class="icon chip-check" aria-hidden="true"><use href="icons.svg#i-check"/></svg><svg class="icon" aria-hidden="true"><use href="icons.svg#i-ecole"/></svg>École</button>
+              <button class="chip" type="button" aria-pressed="false" data-quartier="garage"><svg class="icon chip-check" aria-hidden="true"><use href="icons.svg#i-check"/></svg><svg class="icon" aria-hidden="true"><use href="icons.svg#i-garage"/></svg>Garage</button>
+              <button class="chip" type="button" aria-pressed="false" data-quartier="place"><svg class="icon chip-check" aria-hidden="true"><use href="icons.svg#i-check"/></svg><svg class="icon" aria-hidden="true"><use href="icons.svg#i-place"/></svg>Place du village</button>
             </div>
           </div>
           <div class="empty empty--inline">
             <h3 class="empty-title">Aucune quête ne correspond</h3>
-            <p class="empty-text">« fen » avec « 15 min » dans l'Atelier ne donne rien.</p>
+            <p class="empty-text">« fen » avec « Rapides » dans l'Atelier ne donne rien.</p>
             <button class="btn btn--quiet" type="button"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-x"/></svg>Retirer les filtres</button>
           </div>
         </div>
@@ -1112,7 +989,7 @@
         <tbody>
           <tr><td>--t-press</td><td>90 ms</td><td>bouton qui descend sur son socle</td><td>couleur seulement</td></tr>
           <tr><td>--t-micro</td><td>150 ms</td><td>puces, cases, survol</td><td>inchangé (fondu)</td></tr>
-          <tr><td>--t-short</td><td>220 ms</td><td>dépliage des alternatives, sortie de feuille</td><td>150 ms, sans glissement</td></tr>
+          <tr><td>--t-short</td><td>220 ms</td><td>ouverture du panneau, sortie de feuille</td><td>150 ms, sans glissement</td></tr>
           <tr><td>--t-medium</td><td>320 ms</td><td>feuille qui monte, panneau replié ↔ ouvert</td><td>150 ms, fondu</td></tr>
           <tr><td>--t-long</td><td>480 ms</td><td>grands déplacements</td><td>150 ms</td></tr>
           <tr><td>--t-camera</td><td>600 ms</td><td>caméra du monde</td><td>instantané</td></tr>
