@@ -72,6 +72,11 @@
 .speech.is-shown {
   animation: speech-in var(--t-short) var(--ease-out);
 }
+/* La carte dépliée du bandeau (compact) passe devant la réplique : la bulle s'efface tant qu'elle est ouverte, et revient
+   à sa fermeture si sa phrase n'est pas finie. */
+.bandeau[data-open="true"] ~ .speech {
+  visibility: hidden;
+}
 .speech-name {
   font-size: var(--text-12);
   font-weight: var(--w-heavy);
@@ -1627,18 +1632,24 @@
   font-weight: var(--w-bold);
   line-height: var(--lh-snug);
 }
-.review-days {
+/* Jours travaillés et rythme : picto et texte, en métadonnée */
+.review-days,
+.review-rythme {
   display: flex;
   align-items: center;
   gap: var(--sp-2);
   color: var(--text-soft);
 }
-.review-days .icon {
+.review-days .icon,
+.review-rythme .icon {
   flex: none;
   width: 18px;
   height: 18px;
   color: var(--text-muted);
 }
+/* Le rythme tient sur deux ou trois lignes à 390 px : le picto reste en face de la première */
+.review-rythme { align-items: flex-start; }
+.review-rythme .icon { margin-top: calc((1lh - 18px) / 2); }
 /* Semaine tenue : Matériaux (picto + mot), en sol et non en vert d'action ; rien d'écrit pour une semaine non tenue */
 .review-tenue,
 .why-line dt .review-tenue,
@@ -1655,48 +1666,6 @@
   flex: none;
   width: 16px;
   height: 16px;
-}
-/* Allure de la semaine (lot A) : trois crans qui montent, pleins jusqu'à l'allure (1 au ralenti, 2 régulier, 3 plein
-   régime), creux au-delà, comme les pastilles des jours ; toujours doublés du mot. Ce qu'elle change, dessous, en métadonnée. */
-.review-allure {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: 2px var(--sp-2);
-}
-.review-allure-mot { margin: 0; }
-.review-allure-mot b { font-weight: var(--w-semibold); }
-.review-allure-raison { color: var(--text-soft); }
-.review-allure-effet {
-  grid-column: 2;
-  margin: 0;
-  font-size: var(--text-14);
-  line-height: 1.35;
-  color: var(--text-soft);
-}
-.allure-crans {
-  display: inline-flex;
-  align-items: flex-end;
-  gap: 2px;
-  height: 15px;
-  flex: none;
-}
-.allure-cran {
-  width: 5px;
-  border: 1.5px solid var(--c-ash);
-  border-radius: 2px;
-}
-.allure-cran:nth-child(1) { height: 7px; }
-.allure-cran:nth-child(2) { height: 11px; }
-.allure-cran:nth-child(3) { height: 15px; }
-.allure-cran.is-on {
-  border-color: var(--c-sage-deep);
-  background: var(--c-sage-deep);
-}
-.review-allure-court {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-1);
 }
 .review-domains .why-line dd,
 .review-weeks .why-line dd {

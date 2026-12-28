@@ -4,15 +4,16 @@
 //   - la lettre du matin propose la quête la plus courte, pas la n° 1 (depuis l'Orée simplifiée, la case « Aujourd'hui »
 //     du bandeau dit ce qui se passe au village, plus une quête) ;
 //   - les deux imprévus de la semaine sont bons, aucun dégât ; Fanal ne dit rien de l'allure (elle n'a pas changé) ;
-//   - bilan : « Allure : au ralenti (N quêtes en 14 jours) », un cran sur trois, ce que ça change ; les deux semaines
-//     figées ensuite portent la leur, celle figée avant le lot (sans le champ) n'en montre aucune ;
+//   - bilan : depuis le 28 décembre 2026, plus d'allure à l'écran (ni le mot, ni les crans, ni ce qu'elle change) ; une
+//     ligne dit le rythme, « Rythme tranquille : N quêtes les deux semaines précédentes. … », N et le palier lus dans core ;
+//     les semaines passées ne disent rien de l'allure, même celles dont le bilan figé la garde ;
 //   - réserve pleine et parcelle mûre : la fiche le dit, « Récolter » reste ouvert ; la récolte libère la parcelle sans
 //     rien ajouter, et la phrase lue dit que tout a été perdu.
 //   Partie B (au ralenti, puis 20 quêtes la semaine d'avant : l'allure remonte à « régulier ») :
 //   - Fanal dit une variante de « allure.elan », une fois ; pas au rechargement ; une fois sur un second appareil ;
-//   - le mauvais imprévu du jour frappe (régulier) ; deux imprévus dans la semaine ; bilan à deux crans.
+//   - le mauvais imprévu du jour frappe (régulier) ; deux imprévus dans la semaine ; bilan « Rythme régulier ».
 //   Partie C (régulier, puis six quêtes par jour : plein régime) : un créneau en plus du calendrier régulier tombe ; bilan
-//   à trois crans, « plein régime ».
+//   « Grosse cadence ».
 // Données fictives seulement. Les attentes viennent de core/ et des textes de content/fr-CA, pas de valeurs recopiées.
 const fs = require('node:fs');
 const path = require('node:path');
@@ -143,13 +144,15 @@ const at = (day, h = 14) => new Date(`${day}T${String(h).padStart(2, '0')}:00:00
     await page.waitForTimeout(500);
     return page.evaluate(() => {
       const s = (x) => String(x || '').replace(/[  ]/g, ' ').replace(/\s+/g, ' ').trim();
-      const crans = (el) => el && { on: el.querySelectorAll('.allure-cran.is-on').length, tous: el.querySelectorAll('.allure-cran').length, cache: el.getAttribute('aria-hidden') === 'true', niveau: el.dataset.allure };
-      const a = document.querySelector('#dlg-review .review-allure');
-      const on = a?.querySelector('.allure-cran.is-on'), off = a?.querySelector('.allure-cran:not(.is-on)');
+      const d = document.getElementById('dlg-review');
+      const r = d.querySelector('.review-sum .review-rythme');
+      const ic = r?.querySelector('svg.icon');
       return {
-        allure: a && { mot: s(a.querySelector('.review-allure-mot')?.textContent), effet: s(a.querySelector('.review-allure-effet')?.textContent), crans: crans(a.querySelector('.allure-crans')),
-          fond: { on: on && getComputedStyle(on).backgroundColor, off: off && getComputedStyle(off).backgroundColor } },
-        semaines: [...document.querySelectorAll('#dlg-review .review-weeks .why-line')].map((r) => ({ texte: s(r.textContent), court: s(r.querySelector('.review-allure-court')?.textContent), crans: crans(r.querySelector('.allure-crans')) })),
+        rythme: r && { texte: s(r.textContent), icone: ic?.querySelector('use')?.getAttribute('href') || '', cachee: ic?.getAttribute('aria-hidden') === 'true', h: r.getBoundingClientRect().height },
+        lignes: d.querySelectorAll('.review-rythme').length,
+        anciens: d.querySelectorAll('.review-allure, .review-allure-court, .allure-crans, .allure-cran').length,
+        mots: (s(d.textContent).match(/allure|imprévu|plein régime|au ralenti/gi) || []),
+        semaines: [...d.querySelectorAll('.review-weeks .why-line')].map((x) => s(x.textContent)),
       };
     });
   }
@@ -157,8 +160,10 @@ const at = (day, h = 14) => new Date(`${day}T${String(h).padStart(2, '0')}:00:00
     await page.evaluate(() => document.querySelector('#dlg-review .sheet-foot [data-close]').click());
     await L.waitFor(() => page.evaluate(() => !document.getElementById('dlg-review').open), 2000);
   }
-  const motAllure = (niveau, n) => sp(`${remplir(UI['review.allure'], { niveau: UI[`allure.${niveau}`] })} ${remplir(UI[`review.allure.quetes.${n === 1 ? 'one' : 'other'}`], { n })}`);
-  const effetAllure = (niveau, game, ledger, day) => sp(UI[`review.allure.effet.${niveau}${niveau === 'ralenti' && core.objectifSaison(game, ledger, at(day)).aVenir ? '.sans' : ''}`]);
+  // La ligne du rythme attendue : le palier et le nombre viennent de core (allureDe, cibleDe), le texte de content/fr-CA.
+  const rythmeAttendu = (n) => remplir(UI[`review.rythme.${core.cibleDe(n)}.${n <= 1 ? 'one' : 'other'}`], { n });
+  // Le bilan ne dit rien de l'allure : ni ses anciennes marques, ni les mots qui la nommaient, ni ce qu'elle change.
+  const sansAllure = (b) => b.anciens === 0 && b.mots.length === 0 && b.lignes === 1;
   const imprevusSemaine = (srv, w) => srv.ledger().filter((e) => e.type === 'imprevu' && e.key >= `imprevu:${w}` && e.key <= `imprevu:${addDays(w, 6)}`);
   async function ouvrir(page, id) {
     // depuis la carte, au clavier (la carte en liste est retirée depuis l'Orée simplifiée)
@@ -198,19 +203,17 @@ const at = (day, h = 14) => new Date(`${day}T${String(h).padStart(2, '0')}:00:00
       R.check('au ralenti, sans changement : Fanal ne dit rien de l’allure', (await ditsAllure(page)).length === 0, JSON.stringify(await ditsAllure(page)));
 
       const b = await bilan(page);
-      R.check('bilan : « Allure : au ralenti (N quêtes en 14 jours) », N lu dans core', b.allure?.mot === motAllure('ralenti', aA.quetes), JSON.stringify(b.allure));
-      R.check('bilan : un cran allumé sur trois, la marque cachée au lecteur d’écran (le texte la double)',
-        b.allure?.crans?.on === 1 && b.allure.crans.tous === 3 && b.allure.crans.cache && b.allure.fond.on !== b.allure.fond.off, JSON.stringify(b.allure?.crans));
-      R.check('bilan : ce que l’allure change, selon l’objectif de saison', b.allure?.effet === effetAllure('ralenti', A.game, A.ledger, A.day), JSON.stringify(b.allure?.effet));
+      R.check('bilan : « Rythme tranquille : N quêtes les deux semaines précédentes. … », N et le palier lus dans core',
+        core.cibleDe(aA.quetes) === 'ralenti' && b.rythme?.texte === rythmeAttendu(aA.quetes), JSON.stringify({ rythme: b.rythme, attendu: rythmeAttendu(aA.quetes) }));
+      R.check('bilan : la ligne du rythme a son picto, caché au lecteur d’écran (le texte le double)', b.rythme?.icone.endsWith('#i-rythme') && b.rythme.cachee, JSON.stringify(b.rythme));
+      R.check('bilan : rien ne nomme l’allure ni ce qu’elle change (ni crans, ni « allure », ni « imprévu »)', sansAllure(b), JSON.stringify({ anciens: b.anciens, mots: b.mots, lignes: b.lignes }));
       const figes = srvA.game().bilans || [];
-      const attendus = figes.slice().reverse().map((x) => (x.allure ? sp(remplir(UI['review.allure'], { niveau: UI[`allure.${x.allure.niveau}`] })) : ''));
-      R.check('semaines passées : les deux figées après le lot portent « Allure : au ralenti », comme core le calcule',
+      R.check('semaines passées : les deux figées après le lot gardent leur allure dans la partie, comme core le calcule',
         figes.length === 3 && figes.slice(1).every((x) => x.allure?.niveau === allureDe(A.game, A.ledger, x.semaine.start).niveau && x.allure.niveau === 'ralenti'), JSON.stringify(figes.map((x) => [x.semaine.start, x.allure])));
-      R.check('semaines passées : chaque ligne dit son allure (un cran), celle figée avant le lot n’en montre aucune',
-        b.semaines.length === 3 && b.semaines.every((r, i) => r.court === attendus[i] && (attendus[i] ? r.crans?.on === 1 && r.crans.cache : !r.crans)), JSON.stringify({ lignes: b.semaines, attendus }));
+      R.check('semaines passées : trois lignes, aucune ne dit l’allure', b.semaines.length === 3 && b.semaines.every((x) => !/allure|au ralenti|plein régime/i.test(x)), JSON.stringify(b.semaines));
       R.check('bilan : rien ne déborde, aucun défilement horizontal', (await horsEcran(page, '#dlg-review')).length === 0 && await sansDefilement(page), JSON.stringify(await horsEcran(page, '#dlg-review')));
       await shot(page, '39-bilan-ralenti');
-      await page.evaluate(() => document.querySelector('#dlg-review .review-allure').scrollIntoView({ block: 'center' }));
+      await page.evaluate(() => document.querySelector('#dlg-review .review-rythme').scrollIntoView({ block: 'center' }));
       await shot(page, '39-bilan-ralenti-ligne');
       await fermerBilan(page);
 
@@ -251,10 +254,10 @@ const at = (day, h = 14) => new Date(`${day}T${String(h).padStart(2, '0')}:00:00
       R.check('régulier : le mauvais imprévu du jour frappe, deux imprévus dans la semaine',
         iB.length === 2 && (srvB.game().degats || []).some((d) => d.le === B.day), JSON.stringify({ iB, degats: srvB.game().degats }));
       const b = await bilan(page);
-      R.check('bilan : « Allure : régulier (N quêtes en 14 jours) », deux crans, l’effet du rythme de base',
-        b.allure?.mot === motAllure('regulier', aB.quetes) && b.allure.crans?.on === 2 && b.allure.effet === effetAllure('regulier'), JSON.stringify(b.allure));
+      R.check('bilan : « Rythme régulier : N quêtes les deux semaines précédentes. », sans rien de l’allure',
+        core.cibleDe(aB.quetes) === 'regulier' && b.rythme?.texte === rythmeAttendu(aB.quetes) && sansAllure(b), JSON.stringify({ rythme: b.rythme, attendu: rythmeAttendu(aB.quetes), mots: b.mots }));
       R.check('bilan : rien ne déborde, aucun défilement horizontal', (await horsEcran(page, '#dlg-review')).length === 0 && await sansDefilement(page));
-      await page.evaluate(() => document.querySelector('#dlg-review .review-allure').scrollIntoView({ block: 'center' }));
+      await page.evaluate(() => document.querySelector('#dlg-review .review-rythme').scrollIntoView({ block: 'center' }));
       await shot(page, '39-bilan-regulier');
       await fermerBilan(page);
       await page.reload();
@@ -292,10 +295,10 @@ const at = (day, h = 14) => new Date(`${day}T${String(h).padStart(2, '0')}:00:00
       R.check('plein régime : Fanal dit une variante de « allure.elan »', variantes('allure.elan').includes(sp(mot)), String(mot));
       R.check('plein régime : le créneau en plus du calendrier régulier est tiré', srvC.ledger().some((e) => e.key === `imprevu:${C.day}`), JSON.stringify(imprevusSemaine(srvC, C.w)));
       const b = await bilan(page);
-      R.check('bilan : « Allure : plein régime (N quêtes en 14 jours) », trois crans, l’effet du plein régime',
-        b.allure?.mot === motAllure('plein', aC.quetes) && b.allure.crans?.on === 3 && b.allure.effet === effetAllure('plein'), JSON.stringify(b.allure));
+      R.check('bilan : « Grosse cadence : N quêtes les deux semaines précédentes. », sans rien de l’allure',
+        core.cibleDe(aC.quetes) === 'plein' && b.rythme?.texte === rythmeAttendu(aC.quetes) && sansAllure(b), JSON.stringify({ rythme: b.rythme, attendu: rythmeAttendu(aC.quetes), mots: b.mots }));
       R.check('bilan : rien ne déborde, aucun défilement horizontal', (await horsEcran(page, '#dlg-review')).length === 0 && await sansDefilement(page));
-      await page.evaluate(() => document.querySelector('#dlg-review .review-allure').scrollIntoView({ block: 'center' }));
+      await page.evaluate(() => document.querySelector('#dlg-review .review-rythme').scrollIntoView({ block: 'center' }));
       await shot(page, '39-bilan-plein');
       await page.close();
     } finally {

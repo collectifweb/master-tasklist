@@ -2,7 +2,7 @@
 // Une seule feuille à la fois : l'accueil (welcome) les enchaîne et attend qu'aucune autre feuille ne soit ouverte.
 // Le cœur choisit (morningLetter, weeklyReview) ; l'interface montre, puis note (markLetterShown).
 // Tout texte dynamique passe par esc(), titres de quêtes compris.
-import { morningLetter, passageLetter, conversionLetter, weeklyReview, gameDay, daysBetween, queteDefaut, fusionQuete, SEMAINE_TENUE, objectifSaison, villeDe, METEO } from '../../core/index.js';
+import { morningLetter, passageLetter, conversionLetter, weeklyReview, gameDay, daysBetween, queteDefaut, fusionQuete, SEMAINE_TENUE, villeDe, METEO, cibleDe } from '../../core/index.js';
 import { t, tn, content, prenom, setPrenom, economieBatterie, setEconomieBatterie } from '../content.js';
 import { $, $$, esc, icon } from './dom.js';
 import { glyph } from './glyphs.js';
@@ -73,7 +73,6 @@ export function createStory(app) {
   let queteOuverte = null; // valeurs montrées à l'ouverture : seul un geste sur « + » ou « − » les fait partir au serveur
   function openSettings() {
     const dlg = $('#dlg-settings');
-    const charge = !!app.ctx(); // sans la partie, la quête par défaut n'est pas connue : les trois valeurs restent fermées
     const quete = queteDefaut(app.ctx()?.game);
     queteOuverte = quete;
     const depuisLettre = !!$('#dlg-letter[open]'); // le lien « prénom » de la lettre vient pour écrire le prénom
@@ -91,15 +90,15 @@ export function createStory(app) {
         <label class="check-row"><input type="checkbox" name="batterie"${economieBatterie() ? ' checked' : ''}><span>${esc(t('settings.batterie'))}<small>${esc(t('settings.batterie.hint'))}</small></span></label>
         <fieldset class="field set-quete" aria-describedby="set-quete-hint">
           <legend class="field-label">${esc(t('settings.quete'))}</legend>
-          <p class="field-hint" id="set-quete-hint">${esc(t('settings.quete.hint'))}${charge ? '' : ` ${esc(t('settings.quete.attente'))}`}</p>
+          <p class="field-hint" id="set-quete-hint">${esc(t('settings.quete.hint'))}</p>
           ${stepperRow('set', 'priority', quete.priority)}${stepperRow('set', 'length', quete.length)}${stepperRow('set', 'difficulty', quete.difficulty)}
         </fieldset>
-        ${meteoHtml(charge)}
+        ${meteoHtml()}
         ${majHtml()}
         <p class="field-error" id="set-err" role="alert" hidden>${icon('why')}<span></span></p>
       </form>
       <footer class="sheet-foot"><button class="btn btn--primary btn--block" type="submit" form="settings-form">${esc(t('settings.save'))}</button></footer>`;
-    for (const row of $$('.stepper-row', dlg)) { if (!charge) row.dataset.locked = '1'; syncStepper(row); }
+    for (const row of $$('.stepper-row', dlg)) syncStepper(row);
     openSheet(dlg);
     // clavier virtuel : il ne s'ouvre que si l'on vient écrire le prénom, sinon il cacherait les trois rangées
     (depuisLettre ? $('#set-prenom', dlg) : $('[data-close]', dlg)).focus();
@@ -166,22 +165,21 @@ export function createStory(app) {
   // ───────── Météo du village : chercher, choisir ou retirer la ville (gardée dans la partie dès le choix) ─────────
   let villes = []; // villes trouvées par la dernière recherche
   let recherche = null; // AbortController de la recherche en cours
-  function meteoHtml(charge) {
+  function meteoHtml() {
     const ville = villeDe(app.ctx()?.game);
-    const off = charge ? '' : ' disabled';
     const lieu = ville && lieuDe(ville);
     return `
         <fieldset class="field set-quete set-meteo" id="set-meteo" aria-describedby="set-meteo-hint">
           <legend class="field-label">${esc(t('settings.meteo'))}</legend>
-          <p class="field-hint" id="set-meteo-hint">${esc(t('settings.meteo.hint', { cm: METEO.seuil }))}${charge ? '' : ` ${esc(t('settings.meteo.attente'))}`}</p>
+          <p class="field-hint" id="set-meteo-hint">${esc(t('settings.meteo.hint', { cm: METEO.seuil }))}</p>
           ${ville ? `<div class="meteo-ville" tabindex="-1">
             <span class="meteo-ville-text"><span class="sr-only">${esc(t('settings.meteo.ville'))}\u00a0: </span><b>${esc(ville.nom)}</b>${lieu ? `<small>${esc(lieu)}</small>` : ''}</span>
             <button class="btn btn--quiet btn--small" type="button" data-action="meteo-retirer" aria-label="${esc(t('settings.meteo.retirer.label', { ville: ville.nom }))}">${esc(t('settings.meteo.retirer'))}</button>
           </div>` : ''}
           <label class="field-label meteo-cherche-label" for="set-ville">${esc(t(ville ? 'settings.meteo.changer.label' : 'settings.meteo.chercher.label'))}</label>
           <div class="input-row">
-            <input class="input" id="set-ville" type="search" maxlength="80" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="search"${off}>
-            <button class="btn btn--secondary" type="button" data-action="meteo-chercher"${off}>${icon('search')}<span>${esc(t('settings.meteo.chercher'))}</span></button>
+            <input class="input" id="set-ville" type="search" maxlength="80" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="search">
+            <button class="btn btn--secondary" type="button" data-action="meteo-chercher">${icon('search')}<span>${esc(t('settings.meteo.chercher'))}</span></button>
           </div>
           <p class="field-hint meteo-etat" id="set-meteo-etat" role="status" aria-live="polite"></p>
           <ul class="meteo-choix" id="set-meteo-choix" hidden></ul>
@@ -192,7 +190,7 @@ export function createStory(app) {
   async function chercherVille() {
     const dlg = $('#dlg-settings');
     const input = $('#set-ville', dlg);
-    if (!input || input.disabled) return;
+    if (!input) return;
     const nom = input.value.trim();
     const etat = $('#set-meteo-etat', dlg);
     const liste = $('#set-meteo-choix', dlg);
@@ -301,24 +299,21 @@ export function createStory(app) {
   const tenueHtml = (b, tag) => (b.tenue === true
     ? `<${tag} class="review-tenue">${icon('materiaux')}<span>${esc(t('review.tenue', { n: numGain(Number.isFinite(b.tenueMateriaux) ? b.tenueMateriaux : SEMAINE_TENUE.materials) }))}</span></${tag}>` : '');
 
-  // Allure de la semaine (lot A) : trois crans en motif, doublés du mot et de la raison ; rien pour un bilan figé avant le lot.
-  const CRANS = { ralenti: 1, regulier: 2, plein: 3 };
-  const aAllure = (b) => Boolean(b.allure && Object.hasOwn(CRANS, b.allure.niveau));
-  const cransHtml = (niveau) => `<span class="allure-crans" data-allure="${niveau}" aria-hidden="true">${[1, 2, 3].map((k) => `<span class="allure-cran${k <= CRANS[niveau] ? ' is-on' : ''}"></span>`).join('')}</span>`;
-  const allureMot = (a) => t('review.allure', { niveau: t(`allure.${a.niveau}`) });
-  /** La semaine en cours : l'allure, sa raison (les quêtes des 14 jours d'avant le lundi), puis ce qu'elle change. */
-  function allureHtml(a, c) {
-    if (!aAllure({ allure: a })) return '';
-    const raison = Number.isFinite(a.quetes) ? tn('review.allure.quetes', a.quetes, { n: a.quetes }) : t('review.allure.jeune');
-    const sansObjectif = a.niveau === 'ralenti' && objectifSaison(c.game, c.ledger, c.now).aVenir;
-    return `<div class="review-allure">${cransHtml(a.niveau)}<p class="review-allure-mot"><b>${esc(allureMot(a))}</b> <span class="review-allure-raison">${esc(raison)}</span></p><p class="review-allure-effet">${esc(t(`review.allure.effet.${a.niveau}${sansObjectif ? '.sans' : ''}`))}</p></div>`;
+  /**
+   * Rythme (demande d'Alex du 28 décembre 2026) : les quêtes payées les 14 jours d'avant le lundi et leur palier (cibleDe,
+   * allure.js), dits sans juger. L'allure elle-même et ce qu'elle change (imprévus, objectif de saison, commandes) ne se
+   * montrent pas. Partie trop jeune pour la fenêtre : le moment où le rythme s'affichera.
+   */
+  function rythmeHtml(a) {
+    if (!a) return '';
+    const texte = Number.isFinite(a.quetes) ? tn(`review.rythme.${cibleDe(a.quetes)}`, a.quetes, { n: a.quetes }) : t('review.rythme.jeune');
+    return `<p class="review-rythme">${icon('rythme')}<span>${esc(texte)}</span></p>`;
   }
 
-  /** Une semaine figée (game.bilans) : dates et jours travaillés (sept pastilles doublées du texte), allure, quêtes et heures. */
+  /** Une semaine figée (game.bilans) : dates et jours travaillés (sept pastilles doublées du texte), quêtes et heures. */
   function weekHtml(b) {
     const pips = Array.from({ length: 7 }, (_, i) => `<span class="review-pip${i < b.joursTravailles ? ' is-on' : ''}"></span>`).join('');
-    const allure = aAllure(b) ? `<span class="sr-only">. </span><span class="review-allure-court">${cransHtml(b.allure.niveau)}${esc(allureMot(b.allure))}</span>` : '';
-    return `<div class="why-line"><dt><span class="review-week-dates">${esc(t('review.week', { debut: shortDate(b.semaine.start), fin: shortDate(b.semaine.end) }))}</span><small><span class="review-pips" aria-hidden="true">${pips}</span>${esc(tn('review.past.days', b.joursTravailles, { n: b.joursTravailles }))}${allure}</small>${tenueHtml(b, 'small')}</dt><dd>${esc(tn('review.domain.quests', b.quetes, { n: b.quetes }))}<small>${esc(t('review.domain.hours', { h: num(b.heures) }))}</small></dd></div>`;
+    return `<div class="why-line"><dt><span class="review-week-dates">${esc(t('review.week', { debut: shortDate(b.semaine.start), fin: shortDate(b.semaine.end) }))}</span><small><span class="review-pips" aria-hidden="true">${pips}</span>${esc(tn('review.past.days', b.joursTravailles, { n: b.joursTravailles }))}</small>${tenueHtml(b, 'small')}</dt><dd>${esc(tn('review.domain.quests', b.quetes, { n: b.quetes }))}<small>${esc(t('review.domain.hours', { h: num(b.heures) }))}</small></dd></div>`;
   }
   /** Semaines passées, la plus récente en haut : les PAST_SHOWN dernières, puis les autres dans un bloc replié. */
   function pastHtml(game) {
@@ -360,7 +355,7 @@ export function createStory(app) {
           <p class="review-lead">${esc(summary)}</p>
           <p class="review-days">${icon('calendar')}<span>${esc(jours)}</span></p>
           ${tenueHtml(r, 'p')}
-          ${allureHtml(r.allure, c)}
+          ${rythmeHtml(r.allure)}
           ${domains ? `<dl class="why-ledger review-domains">${domains}</dl>` : ''}
         </section>
         ${pastHtml(c.game)}

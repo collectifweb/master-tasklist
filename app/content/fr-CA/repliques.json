@@ -453,7 +453,7 @@
         {"id": "allure.ralentit.02", "voix": "fanal", "texte": "On lève le pied, le village et moi. Rien ne presse."},
         {"id": "allure.ralentit.03", "voix": "fanal", "texte": "Le village prend ton rythme. Une petite quête quand ça adonne, c’est parfait."},
         {"id": "allure.ralentit.04", "voix": "fanal", "texte": "On ralentit ensemble. Le village tient très bien à ce rythme-là."},
-        {"id": "allure.ralentit.05", "voix": "fanal", "texte": "Allure plus douce cette semaine. Je garde la lanterne allumée."}
+        {"id": "allure.ralentit.05", "voix": "fanal", "texte": "Une semaine plus douce. Je garde la lanterne allumée."}
       ]
     },
     "allure.elan": {

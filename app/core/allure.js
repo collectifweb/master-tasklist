@@ -28,7 +28,8 @@ function parJour(ledger) {
   return m;
 }
 
-const cibleDe = (quetes) => (quetes < ALLURE.ralenti ? 'ralenti' : quetes > ALLURE.plein ? 'plein' : 'regulier');
+/** Palier d'un nombre de quêtes payées sur la fenêtre : 'ralenti', 'regulier' ou 'plein'. Le bilan s'en sert pour dire le rythme. */
+export const cibleDe = (quetes) => (quetes < ALLURE.ralenti ? 'ralenti' : quetes > ALLURE.plein ? 'plein' : 'regulier');
 // Un cran au plus vers la cible.
 function versCible(niveau, cible) {
   const a = ALLURES.indexOf(niveau);

@@ -5,7 +5,8 @@
 //   - Aujourd'hui : « 2 échéances », « Un orignal au village » dessous, le calendrier dans le disque ; le toucher ouvre le
 //     panneau filtré sur « Aujourd'hui » (les deux quêtes à échéance) ;
 //   - Cette semaine : « 3 faites », « 5 ouvertes », sept barres (mercredi marqué, jeudi à dimanche à venir, mardi vide), le
-//     compte de chaque jour pour le lecteur d'écran ; en compact, dans la carte dépliée seulement ;
+//     compte de chaque jour pour le lecteur d'écran ; en compact, dans la carte dépliée seulement, qui passe devant une
+//     réplique de Fanal (la bulle s'efface tant que la carte est ouverte et revient à sa fermeture) ;
 //   - la case « Cette saison » n'existe plus ; la fiche du rang montre « Cette saison » (l'été, « à venir ») ;
 //   - les quartiers derrière l'entonnoir : ouverts, un quartier choisi remplit l'entonnoir ; refermés, le filtre s'en va ;
 //   - le bilan de la semaine s'ouvre par l'icône de l'en-tête du panneau, les Réglages par le bas de la colonne de la carte ;
@@ -105,12 +106,18 @@ L.runScenario('60 · l’Orée simplifiée, envoi 2', async ({ R, srv, core, new
   R.check('aucun défilement horizontal (bandeau)', !(await defile(page)));
   await shot(page, '60-bandeau');
   if (!large) {
+    // une réplique de Fanal à l'écran (posée à la main : seule sa place compte ici)
+    const bulle = () => page.evaluate(() => { const e = document.getElementById('speech'); return !e.hidden && getComputedStyle(e).visibility === 'visible'; });
+    await page.evaluate(() => { const e = document.getElementById('speech'); e.innerHTML = '<span class="speech-name">Fanal</span><span class="speech-text">Réplique d’essai.</span>'; e.hidden = false; });
     await page.click('.bandeau-more');
     await page.waitForTimeout(350);
     R.check('compact : la carte dépliée montre Cette semaine', await visible(page, '#bandeau-semaine-item .bandeau-jours'));
+    R.check('compact : la bulle de Fanal s’efface tant que la carte est dépliée', !(await bulle()));
     await shot(page, '60-bandeau-deplie');
     await page.click('.bandeau-more');
     await page.waitForTimeout(350);
+    R.check('compact : la carte repliée, la bulle de Fanal revient', await bulle());
+    await page.evaluate(() => { const e = document.getElementById('speech'); e.hidden = true; e.textContent = ''; });
   }
 
   // ───── la fiche du rang : les objectifs

@@ -52,7 +52,8 @@ async function layoutChecks(page) {
     for (const [n, r] of items) {
       if (!visible(r)) continue;
       count++;
-      if (r.width < 44 || r.height < 44) small.push(`${n.dataset.id || n.dataset.sector || n.className} ${r.width.toFixed(0)}×${r.height.toFixed(0)}`);
+      // 43,99 comme les scénarios : une plaque de 44 px posée au dixième de pixel mesure 43,99998 (relevé le 28 décembre 2026)
+      if (r.width < 43.99 || r.height < 43.99) small.push(`${n.dataset.id || n.dataset.sector || n.className} ${r.width.toFixed(0)}×${r.height.toFixed(0)}`);
     }
     const ow = document.querySelector('.ow').getBoundingClientRect();
     const free = parseFloat(getComputedStyle(document.querySelector('.ow')).getPropertyValue('--ow-bottom')) || 0;
