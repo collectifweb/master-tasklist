@@ -6,7 +6,9 @@ Ce qui est fait, ce qui est en cours et ce qui vient. Cette page se met à jour 
 
 ## Où en est le jeu
 
-La version 2.31 est en ligne depuis le 28 décembre 2026. L’île bouge un peu plus. Fanal fait sa ronde sur la Place, lentement et avec de longues pauses. Quand on le touche, il sautille, sa lanterne se balance et il dit un mot, sans rien changer à la partie. Les poules du poulailler picorent et font quelques pas.
+La version 2.31.1 est en ligne depuis le 28 décembre 2026. Elle retouche Fanal le soir et quand le téléphone demande des animations réduites. Le soir, quand tout est enregistré, le toucher ne ramène plus le jour : Fanal sautille avec sa lanterne allumée. Avec les animations réduites, sa lanterne s’allume franchement quand on le touche.
+
+La 2.31, du même jour, rendait l’île un peu plus vivante. Fanal fait sa ronde sur la Place, lentement et avec de longues pauses. Quand on le touche, il sautille, sa lanterne se balance et il dit un mot, sans rien changer à la partie. Les poules du poulailler picorent et font quelques pas.
 
 La 2.30, du même jour, retirait du bilan de la semaine le mot « allure », peu clair. Une ligne y dit simplement le rythme des deux semaines précédentes, avec le nombre de quêtes faites : « tranquille », « régulier » ou « grosse cadence ». Sur téléphone, la bulle de Fanal ne couvre plus la carte dépliée du bandeau.
 
@@ -78,6 +80,7 @@ Les versions 2.18 et 2.18.1, du 24 octobre, avaient donné un étal au marchand 
 | 2.29 | 28 décembre | L’Orée simplifiée, troisième et dernier envoi. Un achat se confirme d’un deuxième toucher sur le même bouton, sans fenêtre de plus : au premier toucher, le bouton affiche « Confirmer » et le prix, et c’est le second qui paie. Deux touchers trop rapprochés ne paient rien. Le bouton revient comme avant au bout de 6 secondes, dès qu’on touche ailleurs ou avec Échap. Au clavier, c’est Entrée deux fois. Récolter ne coûte rien et se fait toujours d’un seul toucher. L’icône « Construire » de la carte devient une maison et un plus. |
 | 2.30 | 28 décembre | Le bilan sans allure. Le bilan de la semaine dit le rythme en une ligne, sans juger : « Rythme tranquille », « Rythme régulier » ou « Grosse cadence », avec les quêtes faites les deux semaines précédentes. La commande du quai et la partie de sucre disent « cette semaine » au lieu de « au ralenti ». Sur téléphone, la bulle de Fanal s’efface tant que la carte du bandeau est dépliée. |
 | 2.31 | 28 décembre | L’île plus vivante, d’après deux suggestions d’Alex et son idée du même jour. Fanal fait sa ronde : de sa place au carrefour, puis sur la route du fond, entre les deux chalets, et il revient chaque fois à sa place. Quand on le touche, il sautille, sa lanterne se balance et s’éclaire, et il dit un des dix mots prévus, au hasard, pas plus d’un toutes les 5 secondes. Le toucher n’ouvre plus la fiche de la Place, que sa plaque ouvre toujours. Les trois poules du poulailler picorent, font quelques pas et se retournent. En mouvement réduit, rien ne bouge, mais Fanal dit quand même son mot. |
+| 2.31.1 | 28 décembre | Fanal le soir et avec les animations réduites, après une relecture des animations sur téléphone et tablette. Le soir, après « Tout est enregistré », toucher Fanal ne ramène plus le jour : il sautille avec sa lanterne allumée. Tout autre toucher sur la carte ramène le jour, comme avant. Quand le téléphone demande des animations réduites, sa lanterne s’allume franchement une seconde au toucher, au lieu de s’éclairer à peine. |
 
 Autour du jeu : la vidéo de présentation de 40 secondes (11 octobre, `docs/captures/video-promo.mp4`), qui finit sur « L’Orée » depuis le 24 décembre.
 
