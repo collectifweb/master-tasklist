@@ -425,6 +425,36 @@
 .btn[aria-busy="true"] {
   pointer-events: none;
 }
+
+/* Confirmer un achat (js/ui/achat.js, commentaire n° 19 d'Alex) : le premier toucher arme le bouton, qui garde sa place ;
+   « Confirmer · » et les pastilles du prix le recouvrent, en sauge (un achat n'est pas un risque : pas de braise). Le
+   second toucher paie. Une rangée du catalogue devient un bouton dans la rangée. */
+[data-confirmer] { position: relative; }
+.achat-confirmer {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  padding: 0 var(--sp-3);
+  border-radius: inherit;
+  background: var(--action);
+  box-shadow: 0 var(--face-h) 0 var(--action-face);
+  color: var(--text-on-action);
+  font: var(--w-bold) var(--text-16) / 1.15 var(--font-ui);
+  white-space: nowrap;
+  pointer-events: none;
+  animation: achat-arme var(--t-short) var(--ease-out);
+}
+.achat-confirmer .icon { width: 20px; height: 20px; }
+.achat-prix { display: inline-flex; align-items: center; gap: var(--sp-2); }
+.achat-prix::before { content: "·"; }
+.achat-res { display: inline-flex; align-items: center; gap: 3px; font-family: var(--font-num); font-variant-numeric: tabular-nums; font-weight: var(--w-heavy); }
+.achat-res .icon { width: 18px; height: 18px; }
+.cat-btn > .achat-confirmer { inset: var(--sp-2) 0 calc(var(--sp-2) + var(--face-h)); border-radius: var(--r-md); }
+@keyframes achat-arme { from { opacity: .4; transform: scale(calc(1 - .04 * var(--motion))); } }
 .spin {
   animation: spin 900ms linear infinite;
   animation-play-state: var(--ambient);

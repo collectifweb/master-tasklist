@@ -23,6 +23,7 @@ import { t } from '../content.js';
 import { $, esc, icon, setHtml, setText } from './dom.js';
 import { num } from './format.js';
 import { ressource, ressourcesText, resHtml, pastillesDe, prixRangHtml } from './batiment.js';
+import { attrCout } from './achat.js';
 
 // Ce que montre le niveau n d'un quartier : son réglage, sauf la tournée d'hiver au niveau 3 du Garage (TOURNEE).
 const reglageDe = (quartier, n) => (quartier === TOURNEE.quartier && n >= TOURNEE.niveau ? 'tournee' : EFFETS_QUARTIERS[quartier].reglage);
@@ -147,7 +148,7 @@ function sucresHtml(s) {
   const action = s.faite
     ? `<p class="commande-fait" id="sucres-etat" tabindex="-1">${icon('check')}<span>${esc(t('quartier.fiche.sucres.fait'))} <small>${esc(t('quartier.fiche.sucres.fait.quand'))}</small></span></p>`
     : `<button class="btn btn--block commande-go" type="button" data-action="bat-geste" data-geste="faireLesSucres" data-params="{}"
-      aria-label="${esc(s.label)}"${s.raison ? ' aria-disabled="true" aria-describedby="sucres-raison"' : ''}>${icon(s.raison ? 'lock' : 'erable')}<span>${esc(t('quartier.fiche.sucres.geste'))}</span></button>
+      aria-label="${esc(s.label)}"${s.raison ? ' aria-disabled="true" aria-describedby="sucres-raison"' : attrCout(s.demande)}>${icon(s.raison ? 'lock' : 'erable')}<span>${esc(t('quartier.fiche.sucres.geste'))}</span></button>
       ${s.raison ? `<p class="commande-raison" id="sucres-raison">${icon('lock')}<span>${esc(s.raison)}</span></p>` : ''}`;
   return `<section class="commande fete fete--sucres" data-etat="${etat}" aria-labelledby="sucres-t">
     <h3 class="commande-titre" id="sucres-t">${icon('erable')}<span>${esc(t('quartier.fiche.sucres.titre'))}</span><small class="commande-jours">${esc(t('quartier.fiche.sucres.jours'))}</small></h3>
@@ -168,7 +169,7 @@ function repasHtml(r) {
   const action = r.servi
     ? `<p class="offre-fait" id="repas-etat" tabindex="-1">${icon('check')}<span>${esc(t('quartier.fiche.repas.fait'))} <small>${esc(t('quartier.fiche.repas.fait.quand'))}</small></span></p>`
     : `<button class="btn btn--small offre-go" type="button" data-action="bat-geste" data-geste="servirRepas" data-params="{}"
-      aria-label="${esc(r.label)}"${r.raison ? ' aria-disabled="true" aria-describedby="repas-raison"' : ''}>${icon(r.raison ? 'lock' : 'repas')}<span>${esc(t('quartier.fiche.repas.geste'))}</span></button>`;
+      aria-label="${esc(r.label)}"${r.raison ? ' aria-disabled="true" aria-describedby="repas-raison"' : attrCout([r.donne])}>${icon(r.raison ? 'lock' : 'repas')}<span>${esc(t('quartier.fiche.repas.geste'))}</span></button>`;
   return `<section class="comptoir fete fete--repas" aria-labelledby="repas-t">
     <h3 class="comptoir-titre" id="repas-t">${icon('repas')}<span>${esc(t('quartier.fiche.repas.titre'))}</span></h3>
     <p class="comptoir-intro">${esc(t('quartier.fiche.repas.intro'))}</p>
@@ -209,7 +210,7 @@ function footHtml(m) {
   if (!m.suivant) return `<p class="qrt-max">${esc(t('quartier.fiche.max', { n: m.niveau }))}</p>${quetes}`;
   const off = !!m.raison;
   return `<button class="btn ${off ? '' : 'btn--primary '}btn--block" type="button" data-action="qrt-monter" data-quartier="${esc(m.id)}"
-    data-niveau="${m.suivant.n}"${off ? ' aria-disabled="true" aria-describedby="qrt-raison"' : ' aria-describedby="qrt-prix"'}>${icon(off ? 'lock' : 'chevron-up')}<span>${esc(t('quartier.fiche.monter', { n: m.suivant.n }))}</span></button>${quetes}`;
+    data-niveau="${m.suivant.n}"${off ? ' aria-disabled="true" aria-describedby="qrt-raison"' : ` aria-describedby="qrt-prix"${attrCout(m.pastilles)}`}>${icon(off ? 'lock' : 'chevron-up')}<span>${esc(t('quartier.fiche.monter', { n: m.suivant.n }))}</span></button>${quetes}`;
 }
 
 /** Ouvre la fiche du quartier (champs, atelier…). open(dlg) : ouverture de la feuille (sheets.js). */

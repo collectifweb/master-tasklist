@@ -24,6 +24,7 @@ import { $, $$, esc, icon, setText, setAttr, setHtml } from './dom.js';
 import { coutText, faitText, pastillesDe, pastilleHtml } from './batiment.js';
 import { compareModel, prixText } from './quartier.js';
 import { travauxModel } from './travaux.js';
+import { poserCout } from './achat.js';
 import { decorsPanel, fillDecors } from './decors.js';
 
 // La ligne courte d'un type : son picto (la ressource qu'il donne) et ses valeurs, lues au cœur comme dans la fiche (les
@@ -197,6 +198,7 @@ function fill(dlg, list) {
     const b = $('.cat-go', li);
     setAttr(b, 'data-id', r.id);
     setAttr(b, 'aria-disabled', off ? 'true' : null);
+    poserCout(b, off ? null : r.pastilles);
     setAttr(b, 'aria-label', t('bat.catalogue.geste.label', { geste: r.geste, nom: r.nom }));
   }
 }

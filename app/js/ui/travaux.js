@@ -16,6 +16,7 @@ import { $, esc, icon, setHtml, setText } from './dom.js';
 import { pastillesDe, prixRangHtml, commandeResHtml } from './batiment.js';
 import { prixText } from './quartier.js';
 import { numPossede } from './format.js';
+import { attrCout } from './achat.js';
 
 /** L'état d'un ouvrage pour la carte : '0' à '4' (étapes finies), '+chantier' pendant qu'on bâtit (world/models.js). */
 export const varianteDe = (e) => `${e.finies}${e.enCours ? '+chantier' : ''}`;
@@ -115,7 +116,7 @@ function escaleHtml(x, thumbDecor) {
       <p class="commande-laisse"><span class="sr-only">${esc(t('bat.commande.laisse'))}\u00a0: </span>${laisse}</p>
     </div>
     <button class="btn btn--block ${off ? '' : 'btn--primary '}commande-go" type="button" data-action="esc-accueillir"
-      aria-label="${esc(t('escales.accueillir.label', { cout: `${x.demande.n} ${x.demande.nom}`, decor: x.decorLe }))}"${off ? ' aria-disabled="true" aria-describedby="esc-raison"' : ''}>${icon(off ? 'lock' : 'habitants')}<span>${esc(t('escales.accueillir'))}</span>${
+      aria-label="${esc(t('escales.accueillir.label', { cout: `${x.demande.n} ${x.demande.nom}`, decor: x.decorLe }))}"${off ? ' aria-disabled="true" aria-describedby="esc-raison"' : attrCout([x.demande])}>${icon(off ? 'lock' : 'habitants')}<span>${esc(t('escales.accueillir'))}</span>${
       off ? `<span class="commande-raison" id="esc-raison">${esc(x.raisonAccueil)}</span>` : ''}</button></section>`;
 }
 
@@ -144,7 +145,7 @@ function bodyHtml(m, dessin, thumbDecor) {
 function footHtml(m) {
   if (m.escales) {
     const x = m.escales, off = !!x.raisonAllumer;
-    return `<button class="btn ${off ? '' : 'btn--primary '}btn--block" type="button" data-action="esc-allumer"${off ? ' aria-disabled="true"' : ''}
+    return `<button class="btn ${off ? '' : 'btn--primary '}btn--block" type="button" data-action="esc-allumer"${off ? ' aria-disabled="true"' : attrCout(x.pastilles)}
       aria-describedby="${off ? 'esc-allumer-raison' : 'esc-allumer-prix'}">${icon(off ? 'lock' : 'phare')}<span>${esc(t('escales.allumer'))}</span></button>`;
   }
   if (m.etat.fini) return `<p class="qrt-max">${esc(t('travaux.fiche.debout'))}</p>`;
@@ -153,7 +154,7 @@ function footHtml(m) {
   const off = !!m.raison;
   const desc = m.enCours ? 'trv-now' : off ? 'trv-raison' : 'trv-prix';
   return `<button class="btn ${off ? '' : 'btn--primary '}btn--block" type="button" data-action="trv-batir" data-ouvrage="${esc(m.id)}"
-    data-etape="${etape}"${off ? ' aria-disabled="true"' : ''} aria-describedby="${desc}">${icon(off ? 'lock' : 'chantier')}<span>${esc(label)}</span></button>`;
+    data-etape="${etape}"${off ? ' aria-disabled="true"' : attrCout(m.pastilles)} aria-describedby="${desc}">${icon(off ? 'lock' : 'chantier')}<span>${esc(label)}</span></button>`;
 }
 
 /**

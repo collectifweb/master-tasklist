@@ -24,6 +24,7 @@ import { openCatalogue, refreshCatalogue } from './ui/catalogue.js';
 import { openQuartier, refreshQuartier, monteText, openRecompense } from './ui/quartier.js';
 import { openTravaux, refreshTravaux } from './ui/travaux.js';
 import { coinNom } from './ui/decors.js';
+import { confirmer } from './ui/achat.js';
 import { createStory } from './ui/story.js';
 import { createBandeau } from './ui/bandeau.js';
 
@@ -34,6 +35,7 @@ const ui = { sort: 'cote', status: 'todo', quick: false, lowEnergy: false, thisW
 
 const hud = createHud($('.hud'));
 const announce = createAnnounce($('.announce-lane'), $('#live'));
+const dire = (text) => announce.say(text);
 // Dernière phrase lue : le passage du temps qui suit un geste (objectif atteint…) s'y ajoute au lieu de l'effacer.
 let lastLive = { text: '', at: 0 };
 const after = (text) => {
@@ -599,6 +601,8 @@ const disabled = (el) => el.getAttribute('aria-disabled') === 'true';
 // clavier (detail 0) et un simple clic de souris passent. Puis le même geste n'est pas refait dans les 800 ms, et la
 // raison d'un bouton déjà mis à jour n'est pas relue. La fiche de la Place n'a pas de batId : ses deux gestes (partie de
 // sucre, repas) partagent une clé, exprès, car le bloc des sucres rapetisse une fois faite et le repas remonte sous le doigt.
+// Un geste qui a un prix (data-cout) se confirme ensuite d'un deuxième toucher (js/ui/achat.js, commentaire n° 19 d'Alex) :
+// le premier arme le bouton, rien n'est dépensé ni marqué.
 const SPEND_OPEN_MS = 600;
 const SPEND_AGAIN_MS = 800;
 let spent = { key: '', at: 0 };
@@ -678,6 +682,7 @@ document.addEventListener('click', (e) => {
       }
       let params = {};
       try { params = JSON.parse(target.dataset.params || '{}'); } catch { return; }
+      if (!confirmer(e, target, dire)) return;
       markSpent(action, target);
       return run('preparer', params);
     }
@@ -747,6 +752,7 @@ document.addEventListener('click', (e) => {
       // un double toucher ne bâtit pas deux fois, et ne lit pas le refus de la ligne déjà mise à jour
       if (spendBlocked(e, target, action)) return;
       if (disabled(target)) return announce.say($(`#cat-${target.dataset.type}-etat`).textContent.trim());
+      if (!confirmer(e, target, dire)) return;
       markSpent(action, target);
       const bid = target.dataset.id;
       if (!run('construire', { type: target.dataset.type, id: bid })) return;
@@ -758,6 +764,7 @@ document.addEventListener('click', (e) => {
       if (spendBlocked(e, target, action)) return;
       // impossible : la raison de la rangée (rang, ce qui manque), ou la phrase des coins quand tous sont pris
       if (disabled(target)) return announce.say((action === 'dec-acheter' ? $(`#cat-d-${target.dataset.decor}-etat`) : $('#cat-dec-coins')).textContent.trim());
+      if (!confirmer(e, target, dire)) return; // l'achat d'un décor ; reposer ou déplacer ne coûte rien
       markSpent(action, target);
       return poserDecorSurCarte({ decor: target.dataset.decor, de: action === 'dec-deplacer' ? target.dataset.coin : null, remise: action === 'dec-reposer', doigt: e.detail > 0 });
     }
@@ -775,6 +782,7 @@ document.addEventListener('click', (e) => {
     case 'trv-batir': {
       if (spendBlocked(e, target, action)) return;
       if (disabled(target)) return announce.say(($('#trv-raison') || $('#trv-now') || target).textContent.trim());
+      if (!confirmer(e, target, dire)) return;
       markSpent(action, target);
       const r = run('payerEtape', { ouvrage: target.dataset.ouvrage, etape: Number(target.dataset.etape) });
       // comme un niveau acheté (lot L) : les feuilles se rangent, de la plus haute à la plus basse, et l'échafaudage monte
@@ -791,6 +799,7 @@ document.addEventListener('click', (e) => {
       // rangent et le moment se joue sur la carte ; le garde des 800 ms ne vaut que pour un toucher ou un clic
       if (spendBlocked(e, target, action)) return;
       if (disabled(target)) return announce.say(($(action === 'esc-allumer' ? '#esc-allumer-raison' : '#esc-raison') || target).textContent.trim());
+      if (!confirmer(e, target, dire)) return;
       markSpent(action, target);
       const r = run(action === 'esc-allumer' ? 'allumerPhare' : 'accueillirEscale', {});
       if (r && r.events.some((x) => x.type === 'phare-allume' || x.type === 'escale-accueillie')) {
@@ -804,6 +813,7 @@ document.addEventListener('click', (e) => {
       // achat impossible : la raison est écrite dans la fiche ; on la redit au lecteur d'écran
       // (fiche du quartier, #qrt-raison, ou bande d'une fiche de bâtiment, #bande-raison, lot W : celle que le bouton nomme)
       if (disabled(target)) return announce.say((document.getElementById(target.getAttribute('aria-describedby')) || target).textContent.trim());
+      if (!confirmer(e, target, dire)) return;
       markSpent(action, target);
       const r = run('monterQuartier', { quartier: target.dataset.quartier, niveau: Number(target.dataset.niveau) });
       // la fiche se range (lot L), et les feuilles sous elle, de la plus haute à la plus basse (chacune rend le focus à ce
@@ -832,6 +842,7 @@ document.addEventListener('click', (e) => {
       if (disabled(target)) return announce.say(($(`#${target.getAttribute('aria-describedby')}`) || target).textContent.trim());
       let params = {};
       try { params = JSON.parse(target.dataset.params || '{}'); } catch { return; }
+      if (!confirmer(e, target, dire)) return; // récolter n'a pas de prix : un seul toucher
       markSpent(action, target);
       const r = run(target.dataset.geste, params);
       // un rang qui gagne une bande (lot F) : les feuilles se ferment (fiche d'où elle a pu s'ouvrir),

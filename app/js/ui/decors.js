@@ -11,6 +11,7 @@ import { t, tn } from '../content.js';
 import { $, esc, setText, setAttr, setHtml } from './dom.js';
 import { coutText, pastillesDe, pastilleHtml } from './batiment.js';
 import { capitalize } from './format.js';
+import { poserCout } from './achat.js';
 
 /** « à la Mairie, coin 2 », « à l’École » : où est un coin (le même texte que les repères de la carte, world/texts.js). */
 export function coinNom(coin) {
@@ -99,6 +100,7 @@ export function fillDecors(dlg, c, { thumb, etat }) {
     setHtml($('.cat-prix', li), !raison || parManque ? pastillesDe(c.game, cout).map(pastilleHtml).join('') : '');
     setText($(`#cat-d-${id}-cout`, li), t('bat.fiche.cout', { cout: coutText(cout) }));
     setAttr($('.cat-dec-go', li), 'aria-disabled', raison ? 'true' : null);
+    poserCout($('.cat-dec-go', li), raison ? null : cout);
   }
   const poses = COINS.filter((coin) => e.poses[coin]).map((coin) => ({ coin, decor: e.poses[coin] }));
   liste(dlg, $('.cat-dec-ile', dlg), $('#cat-dec-ile-h', dlg), poses.map(poseRow(thumb, plein)),

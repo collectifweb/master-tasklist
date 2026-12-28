@@ -25,6 +25,7 @@ import { t, tn } from '../content.js';
 import { $, esc, icon, setAttr, setHtml, setText, restart } from './dom.js';
 import { numPossede } from './format.js';
 import { coutText } from './batiment.js';
+import { poserCout } from './achat.js';
 
 /** Texte du geste proposé par un premier pas (prochainGeste du cœur). */
 function gesteText(a) {
@@ -170,7 +171,7 @@ function alerteModel(c) {
   const cout = coutText(a.prix);
   const raison = refusPreparer(c.tasks, c.game, c.ledger, { jour: a.jour, n: a.achetes + 1 }, c.now);
   m.go = {
-    action: 'preparer', params: { jour: a.jour, n: a.achetes + 1 }, label: t('bandeau.tempete.geste.label', { cout }), raison,
+    action: 'preparer', params: { jour: a.jour, n: a.achetes + 1 }, label: t('bandeau.tempete.geste.label', { cout }), raison, prix: a.prix,
     html: `${icon(raison ? 'lock' : 'materiaux')}<span class="bandeau-alerte-geste"><span>${esc(t('bandeau.tempete.geste'))}</span><small>${esc(cout)}</small></span>`,
   };
   return m;
@@ -254,6 +255,7 @@ export function createBandeau(root) {
     setAttr(go, 'aria-label', m.go.label);
     setAttr(go, 'aria-disabled', m.go.raison ? 'true' : null);
     setAttr(go, 'aria-describedby', m.go.raison ? 'bandeau-alerte-raison' : null);
+    poserCout(go, m.go.raison ? null : m.go.prix);
     setHtml(go, m.go.html);
   }
 

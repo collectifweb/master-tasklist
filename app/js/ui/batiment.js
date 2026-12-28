@@ -37,6 +37,7 @@ import { EMPLACEMENTS, sectorAt } from '../../world/layout.js';
 import { t } from '../content.js';
 import { $, esc, icon, setHtml } from './dom.js';
 import { num, numPossede, numManque, numGain, entierGain, shortDate } from './format.js';
+import { attrCout } from './achat.js';
 
 const typeOf = (id) => String(id ?? '').replace(/-\d+$/, '');
 /** Le quartier où le bâtiment est posé sur l'île, celui que la carte lit dans son nom (world/world.js) : le quai est à la Place. */
@@ -133,7 +134,7 @@ function degatModel(game, id, now) {
       id: d.id, type: d.type, fini: null,
       titre: t(`bat.degat.${d.type}.titre`),
       effet: t(neige ? `bat.degat.neige.effet.${type}` : `bat.degat.${d.type}.effet`, { n: IMPREVUS.mauvais.ours.mange }),
-      geste, cout, label: t('bat.degat.geste.label', { geste, cout }),
+      geste, cout, prix: def.reparer, label: t('bat.degat.geste.label', { geste, cout }),
       raison: refusReparer(game, { id: d.id }, now),
       quete: t('bat.degat.quete', { domaine: domaine(d.type) }), voie: def.quartier,
       seul: t(`bat.degat.${neige ? 'neige.' : ''}seul.${d.joursRestants === 1 ? 'one' : 'other'}`, { n: d.joursRestants }),
@@ -184,7 +185,7 @@ export function batimentModel(c, id) {
     m.etat = { kind: 'apercu', texte: m.fait };
     m.prix = pastillesDe(game, cout);
     m.raison = refusConstruire(game, type, id);
-    m.geste = { action: 'construire', params: { type, id }, label: t(`bat.${type}.geste`) };
+    m.geste = { action: 'construire', params: { type, id }, label: t(`bat.${type}.geste`), prix: cout };
   } else if (def.culture) {
     const st = etatCulture(game, ledger, id, now);
     const gain = numGain(recolteDe(game, def.culture));
@@ -197,7 +198,7 @@ export function batimentModel(c, id) {
         : t('bat.fiche.semer.cout', { cout: coutText(cout) });
       m.etat = { kind: 'semis', semis: pastillesDe(game, cout)[0], jours: pousse, gain, chauffage: cs.chauffage ? numManque(cs.chauffage) : null };
       m.raison = refusSemer(game, ledger, id, now);
-      m.geste = { action: 'semer', params: { id }, label: t('bat.fiche.semer.geste', { n: numManque(cs.energy) }), aria: t('bat.fiche.semer.label', { cout: coutText(cout) }) };
+      m.geste = { action: 'semer', params: { id }, label: t('bat.fiche.semer.geste', { n: numManque(cs.energy) }), aria: t('bat.fiche.semer.label', { cout: coutText(cout) }), prix: cout };
     } else if (!st.mure) {
       const n = st.reste === 1 ? 'one' : 'other';
       m.maintenant = t(`bat.fiche.pousse.${n}`, { n: st.reste, date: shortDate(st.semeLe) });
@@ -232,7 +233,7 @@ export function batimentModel(c, id) {
     m.etat = { kind: 'places', ...l, phrase: t(`bat.fiche.places.libres.${l.libres === 0 ? 'zero' : l.libres === 1 ? 'one' : 'other'}`, { n: l.libres }) };
     m.prix = pastillesDe(game, cout);
     m.raison = refusAccueillir(game);
-    m.geste = { action: 'accueillir', params: {}, label: t('bat.fiche.accueillir') };
+    m.geste = { action: 'accueillir', params: {}, label: t('bat.fiche.accueillir'), prix: cout };
   } else if (type === 'eolienne') {
     const d = degatDe(game, id, now);
     const donne = eolienneDuJour(ledger, gameDay(now)) > 0;
@@ -405,7 +406,7 @@ function etalBarreHtml(o, jour, geste = 'echanger') {
   const action = o.prise
     ? `<p class="etal-fait" id="etal-etat" tabindex="-1">${icon('check')}<span>${esc(t('bat.comptoir.fait'))} <small>${esc(t(jour ? 'bat.comptoir.jour.fait.quand' : 'bat.comptoir.fait.quand'))}</small></span></p>`
     : `<button class="btn etal-go" type="button" data-action="bat-geste" data-geste="${geste}"
-      data-params="${esc(JSON.stringify({ offre: o.id }))}" aria-label="${esc(t('bat.comptoir.geste.label', { donne: o.donne.texte, recoit: o.recoit.texte }))}"${o.raison ? ' aria-disabled="true" aria-describedby="etal-raison"' : ''}>${icon(o.raison ? 'lock' : 'echange')}<span>${esc(t('bat.comptoir.geste'))}</span></button>`;
+      data-params="${esc(JSON.stringify({ offre: o.id }))}" aria-label="${esc(t('bat.comptoir.geste.label', { donne: o.donne.texte, recoit: o.recoit.texte }))}"${o.raison ? ' aria-disabled="true" aria-describedby="etal-raison"' : attrCout([o.donne])}>${icon(o.raison ? 'lock' : 'echange')}<span>${esc(t('bat.comptoir.geste'))}</span></button>`;
   return `<div class="etal-barre" data-offre="${o.id}" data-etat="${etat}">
     <p class="etal-choix" aria-hidden="true">${pastille(o.donne)}${icon('fleche', 'etal-choix-fleche')}${pastille(o.recoit, true)}</p>
     ${action}${o.raison ? `<p class="etal-raison" id="etal-raison">${icon('lock')}<span>${esc(o.raison)}</span></p>` : ''}</div>`;
@@ -427,7 +428,7 @@ function commandeHtml(c) {
   const action = c.livree
     ? `<p class="commande-fait" id="commande-etat" tabindex="-1">${icon('check')}<span>${esc(t('bat.commande.fait'))} <small>${esc(t(`bat.commande.${c.id}.fait`))}</small></span></p>`
     : `<button class="btn btn--block ${c.raison ? '' : 'btn--primary '}commande-go" type="button" data-action="bat-geste" data-geste="livrer" data-params="${esc(JSON.stringify({ semaine: c.semaine }))}"
-      aria-label="${esc(c.label)}"${c.raison ? ' aria-disabled="true" aria-describedby="commande-raison"' : ''}>${icon(c.raison ? 'lock' : 'fleche')}<span>${esc(t('bat.commande.geste'))}</span>${
+      aria-label="${esc(c.label)}"${c.raison ? ' aria-disabled="true" aria-describedby="commande-raison"' : attrCout(c.demande)}>${icon(c.raison ? 'lock' : 'fleche')}<span>${esc(t('bat.commande.geste'))}</span>${
         c.raison ? `<span class="commande-raison" id="commande-raison">${esc(c.raison)}</span>` : ''}</button>`;
   const recoit = `<span class="commande-res commande-res--laisse" data-res="${c.recoit.res}"><span class="commande-res-v">${icon(c.recoit.res)}<b>+${esc(c.recoit.n)}</b><span class="sr-only"> ${esc(c.recoit.nom)}</span></span></span>`;
   return `<section class="commande" data-visiteur="${c.id}" data-etat="${etat}" aria-labelledby="commande-t">
@@ -450,7 +451,7 @@ function degatHtml(d) {
     <p class="degat-titre">${icon(DEGAT_ICON[d.type])}<span>${esc(d.titre)}</span></p>
     <p class="degat-effet">${esc(d.effet)}</p>
     <button class="btn btn--small degat-go" type="button" data-action="bat-geste" data-geste="reparer"
-      data-params="${esc(JSON.stringify({ id: d.id }))}" aria-label="${esc(d.label)}"${d.raison ? ' aria-disabled="true" aria-describedby="degat-raison"' : ''}>${icon(d.raison ? 'lock' : DEGAT_ICON[d.type])}<span>${esc(d.geste)}</span><span class="degat-prix">${esc(d.cout)}</span></button>
+      data-params="${esc(JSON.stringify({ id: d.id }))}" aria-label="${esc(d.label)}"${d.raison ? ' aria-disabled="true" aria-describedby="degat-raison"' : attrCout(d.prix)}>${icon(d.raison ? 'lock' : DEGAT_ICON[d.type])}<span>${esc(d.geste)}</span><span class="degat-prix">${esc(d.cout)}</span></button>
     ${d.raison ? `<p class="degat-raison" id="degat-raison">${icon('lock')}<span>${esc(d.raison)}</span></p>` : ''}
     <ul class="degat-voies" role="list"><li>${icon(d.voie)}<span>${esc(d.quete)}</span></li><li>${icon('clock')}<span>${esc(d.seul)}</span></li></ul></div>`;
 }
@@ -512,7 +513,7 @@ function footHtml(m) {
   const off = !!m.raison || !!g.attente;
   const desc = m.raison ? 'bat-raison' : g.attente ? 'bat-now' : '';
   return `<button class="btn ${off ? '' : 'btn--primary '}btn--block" type="button" data-action="bat-geste" data-geste="${esc(g.action)}"
-    data-params="${esc(JSON.stringify(g.params))}"${g.aria ? ` aria-label="${esc(g.aria)}"` : ''}${off ? ' aria-disabled="true"' : ''}${desc ? ` aria-describedby="${desc}"` : ''}>${icon(off ? 'lock' : GESTE_ICON[g.action])}<span>${esc(g.label)}</span></button>`;
+    data-params="${esc(JSON.stringify(g.params))}"${g.aria ? ` aria-label="${esc(g.aria)}"` : ''}${off ? ' aria-disabled="true"' : attrCout(g.prix)}${desc ? ` aria-describedby="${desc}"` : ''}>${icon(off ? 'lock' : GESTE_ICON[g.action])}<span>${esc(g.label)}</span></button>`;
 }
 
 /**
