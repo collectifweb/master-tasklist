@@ -2503,3 +2503,22 @@ Envoi 3 — achats et icône.
 - [x] Essais, doc, envoi sur l’accord d’Alex (« Oui », 28 décembre vers 9 h 06). En ligne depuis 9 h 08, étiquette `v2.29` (`53dcc0a`) : contrôles du script bons (app 200, API sans code 401, avec code 200, données 403, config 0 o, `oree-coquille-v51`, bac à sable coupé), `main` = v2.29 ; les 12 fichiers de l’app changés depuis la v2.28 sont identiques en ligne, `api.php` inchangé, aucun retiré. Feuille de route : texte montré à Alex et passé par /humanize (le paragraphe de la 2.27 sort de « Où en est le jeu », la 2.25.1 dit « du 26 décembre »). Copie de la production avant l’envoi : `~/todo/app/api/data/backups/avant-v2.29-20261228-090707` (4 fichiers, empreintes identiques à celles en ligne), supprimée sur l’accord d’Alex (« Oui all good », 28 décembre vers 9 h 09) ; plus aucune copie `avant-*` sur le serveur.
 
 Plus tard, à part : Fanal qui se promène (n° 24), les poules qui bougent (n° 27).
+
+## 28 décembre 2026 — le bilan sans allure, les petits défauts, l’île plus vivante (plan validé par Alex vers 10 h 11)
+
+Demande d’Alex (9 h 14) : retirer l’« allure » du bilan, la remplacer par une évaluation du rythme jamais négative, sans dire que ce rythme règle les imprévus ; garder le reste du bilan et ses icônes. Pas d’entrepôts ni de maximum pour l’Énergie et les Matériaux (recommandation acceptée). La mécanique de l’allure reste la même, cachée.
+
+Envoi 1 (v2.30) — le bilan et les petits défauts.
+- [ ] Bilan : une phrase sur le rythme, avec une icône, d’après les quêtes faites ces 14 derniers jours (seuils actuels : moins de 14, de 14 à 70, plus de 70 ; partie de moins de 14 jours à part). Plus de crans ni de phrase sur les imprévus ; les semaines passées perdent leur ligne « Allure ».
+- [ ] Commande du quai, partie de sucre : plus de « au ralenti » ni de « plein régime » ; la réplique de Fanal « Allure plus douce cette semaine » réécrite.
+- [ ] Bulle de Fanal : elle ne couvre plus la carte dépliée du bandeau sur téléphone.
+- [ ] École : zone de toucher d’au moins 44 px, même à 390 de large.
+- [ ] Réglages : la protection devenue inatteignable (Réglages ouverts avant le chargement de la partie) retirée.
+- [ ] `design/reference.html` : le panneau des quêtes actuel à la place de l’ancien Fil du jour.
+- [ ] Doc : descriptions des scénarios 32, 36, 51 à 53 et 56 à 59 dans ARCHITECTURE.md ; la bible note que l’allure ne se montre plus.
+- [ ] Essais, doc, envoi sur l’accord d’Alex, avec la suppression de `world/plan.js` sur le serveur.
+
+Envoi 2 (v2.31) — l’île plus vivante (n° 24, 27).
+- [ ] Fanal se promène lentement entre quelques coins de la Place et des routes proches, avec de longues pauses ; immobile en mouvement réduit et en économie de batterie ; nom lu « au village ».
+- [ ] Les poules picorent et font de petits pas dans l’enclos, immobiles dans les mêmes deux cas.
+- [ ] Idée d’Alex (10 h 11) : toucher Fanal le fait réagir (une petite animation, une phrase au hasard dans sa bulle), sans rien déclencher dans le jeu. À préciser avec lui : aujourd’hui, ce toucher ouvre la fiche de la Place.
