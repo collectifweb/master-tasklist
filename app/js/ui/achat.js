@@ -69,6 +69,7 @@ export function desarmer() {
 }
 
 function armer(btn, liste, dire) {
+  ecouter();
   const r = btn.getBoundingClientRect();
   const dlg = btn.closest('dialog');
   arme = {
@@ -113,11 +114,17 @@ export function confirmer(e, btn, dire) {
 }
 
 // Toucher ailleurs : le bouton armé revient (le toucher sur lui-même passe à main.js, qui confirme). Échap le fait revenir
-// sans fermer la feuille : un deuxième Échap la ferme.
-document.addEventListener('click', (e) => { if (arme && !arme.btn.contains(e.target)) desarmer(); }, true);
-document.addEventListener('keydown', (e) => {
-  if (!arme || e.key !== 'Escape') return;
-  e.preventDefault();
-  e.stopPropagation();
-  desarmer();
-}, true);
+// sans fermer la feuille : un deuxième Échap la ferme. Posés au premier armement, pas au chargement : les fiches qui
+// importent ce module se chargent aussi dans les essais du cœur, sous Node, sans vrai document.
+let ecoute = false;
+function ecouter() {
+  if (ecoute) return;
+  ecoute = true;
+  document.addEventListener('click', (e) => { if (arme && !arme.btn.contains(e.target)) desarmer(); }, true);
+  document.addEventListener('keydown', (e) => {
+    if (!arme || e.key !== 'Escape') return;
+    e.preventDefault();
+    e.stopPropagation();
+    desarmer();
+  }, true);
+}
