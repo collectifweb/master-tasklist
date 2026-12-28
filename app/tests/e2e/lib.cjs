@@ -358,6 +358,31 @@ const resValue = (page, name) => page.evaluate((n) => {
   return Number(t.replace(/\s/g, '').replace(',', '.'));
 }, name);
 
+/**
+ * Un achat se confirme d'un deuxième toucher (js/ui/achat.js) : premier toucher qui arme le bouton, attente de plus que
+ * CONFIRME_MIN_MS (450 ms), second toucher qui paie. cible : sélecteur, locator ou { x, y } (toucher par coordonnées, pour
+ * un bouton verrouillé que locator.click() attendrait sans fin). { clavier: true } : Entrée deux fois, le focus mis sur le
+ * bouton d'abord. Le bouton doit pouvoir payer : un bouton verrouillé ne s'arme pas.
+ */
+async function acheter(page, cible, { clavier = false, attente = 520 } = {}) {
+  const loc = typeof cible === 'string' ? page.locator(cible).first() : cible;
+  const toucher = async () => {
+    if (clavier) await page.keyboard.press('Enter');
+    else if (loc && typeof loc.click === 'function') await loc.click();
+    else await page.mouse.click(cible.x, cible.y);
+  };
+  if (clavier && loc && typeof loc.focus === 'function') await loc.focus();
+  await toucher();
+  // un bouton sans prix (récolter) ne s'arme pas : un seul toucher, comme avant ; un bouton verrouillé non plus
+  const arme = loc && typeof loc.evaluate === 'function'
+    ? await loc.evaluate((b) => b.hasAttribute('data-confirmer'), null, { timeout: 1500 }).catch(() => false)
+    : true;
+  if (!arme) return false;
+  await page.waitForTimeout(attente);
+  await toucher();
+  return true;
+}
+
 /** Rectangle d'un élément ou null. */
 const rect = (page, sel) => page.evaluate((s) => {
   const e = document.querySelector(s);
@@ -366,4 +391,4 @@ const rect = (page, sel) => page.evaluate((s) => {
   return { x: r.x, y: r.y, w: r.width, h: r.height, r: r.right, b: r.bottom };
 }, sel);
 
-module.exports = { FIL_CHECK, runScenario, resValue, rect, SIZES: sizes, SHOTS, REPO, startServer, launch, newPage, reporter, waitFor, ready, openPanel, openSettings, chromium, quietState, closeWelcome, VOICES, said, voice };
+module.exports = { FIL_CHECK, acheter, runScenario, resValue, rect, SIZES: sizes, SHOTS, REPO, startServer, launch, newPage, reporter, waitFor, ready, openPanel, openSettings, chromium, quietState, closeWelcome, VOICES, said, voice };

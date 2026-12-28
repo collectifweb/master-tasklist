@@ -90,7 +90,7 @@ const toucher = async (page, id) => {
   return f && (await fiche(page));
 };
 const batir = async (page, srv, id) => {
-  await page.click('#dlg-batiment[open] [data-action="bat-geste"]');
+  await L.acheter(page, '#dlg-batiment[open] [data-action="bat-geste"]');
   await L.waitFor(() => srv.game().batiments.some((b) => b.id === id), 4000, 100).catch(() => null);
   await page.waitForTimeout(600);
   if (await page.evaluate(() => !!document.querySelector('dialog[open]'))) await fermer(page);
@@ -154,7 +154,7 @@ L.runScenario('59 · au Bourg, l’école de métiers et le marché', async ({ R
   await shot(page, '59-marche');
   const avant = { ...srv.game().resources };
   const o = core.MARCHAND.offres.find((x) => x.id === f0.tuiles[0].id);
-  await page.click('#dlg-batiment[open] [data-geste="echangerAuMarche"]');
+  await L.acheter(page, '#dlg-batiment[open] [data-geste="echangerAuMarche"]');
   const g1 = await L.waitFor(() => (srv.game().marche?.jour === AUJ ? srv.game() : null), 4000, 100).catch(() => null);
   const [kd, nd] = Object.entries(o.donne)[0], [kr, nr] = Object.entries(o.recoit)[0];
   R.check(`« Échanger » prend l’offre au marché (${o.id}), notée dans la partie`, !!g1 && g1.marche.offre === o.id

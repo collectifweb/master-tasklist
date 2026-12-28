@@ -138,7 +138,7 @@ L.runScenario('29. Rabat : anti-rechargement, doigt, trois états, messages', as
   await page.click('[data-ow="build"]');
   await page.waitForSelector('#dlg-construire[open]');
   await page.evaluate(() => { const b = document.querySelector('#dlg-construire .cat-row[data-type="parcelle"] .cat-go'); b.dataset.id = 'parcelle-1'; b.removeAttribute('aria-disabled'); });
-  await page.click('#dlg-construire .cat-row[data-type="parcelle"] .cat-go');
+  await L.acheter(page, '#dlg-construire .cat-row[data-type="parcelle"] .cat-go');
   await page.waitForTimeout(300);
   s = await state(page);
   const msg = await page.evaluate(() => {
@@ -169,7 +169,7 @@ L.runScenario('29. Rabat : anti-rechargement, doigt, trois états, messages', as
   await page.click('[data-ow="build"]');
   await page.waitForSelector('#dlg-construire[open]');
   await page.waitForTimeout(400);
-  await page.click('#dlg-construire .cat-row[data-type="chalet"] .cat-go');
+  await L.acheter(page, '#dlg-construire .cat-row[data-type="chalet"] .cat-go');
   // (le catalogue se ferme en 220 ms : on regarde une fois la feuille partie)
   const err = await L.waitFor(() => page.evaluate(() => {
     const e = document.querySelector('#sync[data-sync="error"]');

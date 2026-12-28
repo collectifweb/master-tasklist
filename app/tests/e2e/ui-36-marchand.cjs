@@ -9,8 +9,9 @@
 //     2 jours » (lot C), qui ouvre la fiche du quai et son étal par-dessus ; le bandeau garde le compte des quêtes ;
 //   - étal (lot G, piste B) : quatre tuiles, raisons du cœur (réserve pleine, manque), la première offre possible choisie à
 //     l'ouverture, tuiles et « Échanger » de 44 px au moins, rien ne déborde ; choisir une tuile ne dépense rien ;
-//   - un geste verrouillé ne dépense rien ; un double toucher sur « Échanger » n'échange qu'une fois ; au clavier (Espace sur
-//     la tuile, Tab jusqu'à « Échanger », Entrée), le focus passe sur « Fait cette semaine » ; la phrase lue dit l'échange ;
+//   - un geste verrouillé ne dépense rien ; un double toucher sur « Échanger » arme le bouton sans rien échanger, et la
+//     confirmation, touchée deux fois, n'échange qu'une fois ; au clavier (Espace sur la tuile, Tab jusqu'à « Échanger »,
+//     Entrée deux fois), le focus passe sur « Fait cette semaine » ; la phrase lue dit l'échange ;
 //   - deux appareils : le second prend une offre, le premier (pas encore relu) la reprend : le serveur refuse, l'appareil se
 //     remet à jour et dit pourquoi ; l'offre n'est payée qu'une fois ;
 //   - sur la carte, le nom du quai dit que le marchand est là (et la commande du visiteur), et Entrée sur le quai ouvre
@@ -164,7 +165,7 @@ const res = (g) => JSON.stringify(g.resources);
       await p0.waitForSelector('#dlg-construire[open]');
       await p0.waitForTimeout(700);
       await L.said(p0, true);
-      await p0.click('#dlg-construire .cat-row[data-type="quai"] .cat-go');
+      await L.acheter(p0, '#dlg-construire .cat-row[data-type="quai"] .cat-go');
       R.check('quai rebâti : le serveur l’enregistre', !!await L.waitFor(() => sans.game().batiments.some((b) => b.id === 'quai-1'), 5000));
       const mot = await L.waitFor(() => bulle(p0), 4000);
       R.check('quai rebâti : Fanal annonce le marchand (une variante de « marchand.arrive »)', ARRIVEE.includes(mot), String(mot));
@@ -248,13 +249,20 @@ const res = (g) => JSON.stringify(g.resources);
     await page.touchscreen.tap(pt[0], pt[1]);
     await page.waitForTimeout(150);
     await page.touchscreen.tap(pt[0], pt[1]);
+    await page.waitForTimeout(600);
+    const tapsArme = await page.evaluate(() => window.__taps);
+    R.check('double toucher : les deux tombent sur « Échanger », le bouton est armé et rien n’est échangé', tapsArme.length === 2 && tapsArme.every((x) => x === 'echanger') && await page.evaluate(() => document.querySelector('#dlg-batiment .etal-go')?.hasAttribute('data-confirmer')) && res(srv.game()) === res(gA) && !srv.game().visite, JSON.stringify([tapsArme, res(srv.game())]));
+    await page.evaluate(() => { window.__taps = []; });
+    await page.touchscreen.tap(pt[0], pt[1]);
+    await page.waitForTimeout(150);
+    await page.touchscreen.tap(pt[0], pt[1]);
     const taps = await page.evaluate(() => window.__taps);
-    R.check('double toucher : le premier tombe sur « Échanger », le second sur « Échanger » ou sur « Fait cette semaine »', taps.length === 2 && taps[0] === 'echanger' && ['echanger', 'fait'].includes(taps[1]), JSON.stringify(taps));
+    R.check('double toucher sur la confirmation : le premier tombe sur « Échanger », le second sur « Échanger » ou sur « Fait cette semaine »', taps.length === 2 && taps[0] === 'echanger' && ['echanger', 'fait'].includes(taps[1]), JSON.stringify(taps));
     const g1 = await L.waitFor(() => { const g = srv.game(); return g.visite ? g : null; }, 5000);
     await page.waitForTimeout(1200);
     const g1b = srv.game();
     const dE = Math.round((g1b.resources.energy - gA.resources.energy) * 10) / 10, dM = Math.round((g1b.resources.materials - gA.resources.materials) * 10) / 10;
-    R.check('double toucher : un seul échange au serveur (−30 Énergie, +15 Matériaux, la Nourriture intacte)', g1 && dE === -30 && dM === 15 && g1b.resources.food === gA.resources.food, `${res(gA)} → ${res(g1b)}`);
+    R.check('double toucher sur la confirmation : un seul échange au serveur (−30 Énergie, +15 Matériaux, la Nourriture intacte)', g1 && dE === -30 && dM === 15 && g1b.resources.food === gA.resources.food, `${res(gA)} → ${res(g1b)}`);
     R.check('échange : la partie note l’offre prise cette semaine', JSON.stringify(g1b.visite) === JSON.stringify({ semaine: LUNDI, prises: ['energie-materiaux'] }), JSON.stringify(g1b.visite));
     R.check('échange : rien au registre', srv.ledger().length === l0, JSON.stringify(srv.ledger().slice(l0)));
     R.check('échange : les tâches sont intactes', JSON.stringify(srv.readTasks().map((x) => [x.id, x.status])) === JSON.stringify(TASKS.map((x) => [x.id, x.status])));
@@ -272,6 +280,9 @@ const res = (g) => JSON.stringify(g.resources);
     let tabs = 0;
     while (tabs < 4 && !await page.evaluate(() => !!document.activeElement?.closest('.etal-go'))) { await page.keyboard.press('Tab'); tabs++; }
     R.check('clavier : « Échanger » au Tab suivant la tuile (plus de repli ni de niveau du quartier entre les deux, l’Orée simplifiée)', tabs <= 1 && await page.evaluate(() => !!document.activeElement?.closest('.etal-go')), String(tabs));
+    await page.keyboard.press('Enter'); // arme
+    await page.waitForTimeout(520);
+    R.check('clavier : le premier Entrée arme « Échanger », rien n’est échangé', await page.evaluate(() => !!document.activeElement?.closest('.etal-go[data-confirmer]')) && res(srv.game()) === res(g1b), res(srv.game()));
     await page.keyboard.press('Enter');
     R.check('clavier : l’échange Nourriture → Énergie arrive au serveur', !!await L.waitFor(() => srv.game().resources.food === g1b.resources.food - 10 && srv.game().resources.energy === g1b.resources.energy + 10, 5000), res(srv.game()));
     const focus = await L.waitFor(() => page.evaluate(() => { const a = document.activeElement; return a?.classList.contains('etal-fait') ? { cls: a.className, offre: a.closest('.etal-barre')?.dataset.offre } : null; }), 2000)
@@ -294,12 +305,12 @@ const res = (g) => JSON.stringify(g.resources);
     const c2 = await ouvrirParRang(p2, compact);
     R.check('second appareil : les offres déjà prises sont faites', offre(c2, 'energie-materiaux').etat === 'fait' && offre(c2, 'nourriture-energie').etat === 'fait', JSON.stringify(c2.offres.map((o) => [o.id, o.etat])));
     await choisir(p2, 'materiaux-energie');
-    await p2.click(GO);
+    await L.acheter(p2, GO);
     R.check('second appareil : Matériaux → Énergie enregistré', !!await L.waitFor(() => srv.game().visite.prises.includes('materiaux-energie'), 5000), JSON.stringify(srv.game().visite));
     const g2 = srv.game();
     await L.said(page, true);
     await choisir(page, 'materiaux-energie'); // le premier appareil n'a pas encore relu le serveur : son bouton est ouvert
-    await page.click(GO);
+    await L.acheter(page, GO);
     await page.waitForTimeout(2500);
     const g3 = srv.game();
     R.check('deux appareils : l’offre n’est payée qu’une fois (serveur inchangé après le second geste)', res(g3) === res(g2) && g3.visite.prises.filter((x) => x === 'materiaux-energie').length === 1, `${res(g2)} → ${res(g3)} ${JSON.stringify(g3.visite)}`);

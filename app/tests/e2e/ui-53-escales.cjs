@@ -1,14 +1,14 @@
 // 53. Le phare allumé et ses escales (lot Y), aux trois largeurs. Un village fictif au rang Bourg, le phare debout.
 //   - éteint : sa fiche dit la lanterne éteinte, « Allumer le phare » (principal, décrit par son prix, 100 Énergie en
-//     pastille) ; un double toucher ne l'allume qu'une fois, payé une fois ; la fiche se range, la lanterne s'allume sur
+//     pastille) ; un double toucher l'arme sans rien payer, et la confirmation (touchée deux fois) ne l'allume qu'une fois, payé une fois ; la fiche se range, la lanterne s'allume sur
 //     l'île avec son halo et son faisceau ; la phrase lue, la réplique de Fanal, le clavier sur le phare ; rouverte : « Allumé
 //     jusqu'à dimanche », la lanterne allumée aussi dans le dessin de la fiche, « les plaisanciers arrivent demain »,
 //     « Allumer le phare » à plat dont le toucher redit la raison sans rien payer ;
 //   - le lendemain : le voilier au phare et sa bulle, nommée ; la bulle ouvre la fiche : ce qu'ils demandent, le canot
-//     renversé qu'ils laisseront, en dessin ; un double toucher sur « Accueillir » ne paie qu'une fois ; la phrase lue,
+//     renversé qu'ils laisseront, en dessin ; un double toucher sur « Accueillir » l'arme, la confirmation ne paie qu'une fois ; la phrase lue,
 //     Fanal ; le voilier repart, la bulle s'efface ; le canot est dans la remise de l'onglet « Décors », pas à vendre ;
 //     rechargée, rien ne revient ;
-//   - au clavier, en mouvement réduit : le phare, sa fiche, « Accueillir » ; le voilier part sans glisser ; le clavier
+//   - au clavier, en mouvement réduit : le phare, sa fiche, « Accueillir » (Entrée deux fois) ; le voilier part sans glisser ; le clavier
 //     revient sur le phare ;
 //   - sans assez de Nourriture (une place libre au chalet : la prochaine famille passe avant) : pas de bulle, mais le voilier
 //     attend ; « Accueillir » à plat, cadenas et raison sur le bouton, son toucher la redit sans rien payer ; « Allumer » dit
@@ -174,11 +174,16 @@ L.runScenario('53 · le phare allumé et ses escales', async ({ R, srv, tag, cor
     await page.touchscreen.tap(...go);
     await page.waitForTimeout(90);
     await page.touchscreen.tap(...go);
+    await page.waitForTimeout(600);
+    R.check(`double toucher sur « Allumer le phare » : le bouton est armé, rien n'est payé (${tag})`, await page.evaluate(() => document.querySelector('#dlg-travaux [data-action="esc-allumer"]')?.hasAttribute('data-confirmer')) && srv.game()?.escales?.allume !== auj && srv.game().resources.energy === g0.resources.energy, JSON.stringify(srv.game()?.escales));
+    await page.touchscreen.tap(...go);
+    await page.waitForTimeout(90);
+    await page.touchscreen.tap(...go);
     R.check(`allumé aujourd'hui (${tag})`, await L.waitFor(() => srv.game()?.escales?.allume === auj, 6000), JSON.stringify(srv.game()?.escales));
     R.check(`la fiche se range aussitôt (${tag})`, await fermee(page, 'dlg-travaux'));
     await page.waitForTimeout(1800);
     const g1 = srv.game();
-    R.check(`double toucher : allumé une fois, 100 Énergie payées une fois (${tag})`, g1.resources.energy === g0.resources.energy - 100 && g1.escales.accueillie === false && g1.escales.n === 0, JSON.stringify({ avant: g0.resources, apres: g1.resources, e: g1.escales }));
+    R.check(`double toucher sur la confirmation : allumé une fois, 100 Énergie payées une fois (${tag})`, g1.resources.energy === g0.resources.energy - 100 && g1.escales.accueillie === false && g1.escales.n === 0, JSON.stringify({ avant: g0.resources, apres: g1.resources, e: g1.escales }));
     const i1 = await ile(page);
     R.check(`sur l'île : la lanterne allumée, son halo de phare (${tag})`, i1.allume && i1.halo?.on && i1.halo.phare, JSON.stringify(i1));
     R.check(`… et son faisceau qui tourne quand l'ambiance joue (${tag})`, i1.halo?.anim === 'ow-faisceau' && (i1.ambiance === 'on' ? i1.halo.jeu === 'running' : i1.halo.jeu === 'paused'), JSON.stringify(i1));
@@ -240,11 +245,16 @@ L.runScenario('53 · le phare allumé et ses escales', async ({ R, srv, tag, cor
     await page.touchscreen.tap(...go);
     await page.waitForTimeout(90);
     await page.touchscreen.tap(...go);
+    await page.waitForTimeout(600);
+    R.check(`double toucher sur « Accueillir » : le bouton est armé, rien n'est payé (${tag})`, await page.evaluate(() => document.querySelector('#dlg-travaux [data-action="esc-accueillir"]')?.hasAttribute('data-confirmer')) && srv2.game()?.escales?.accueillie !== true && srv2.game().resources.food === g0.resources.food, JSON.stringify(srv2.game()?.escales));
+    await page.touchscreen.tap(...go);
+    await page.waitForTimeout(90);
+    await page.touchscreen.tap(...go);
     R.check(`accueillis (${tag})`, await L.waitFor(() => srv2.game()?.escales?.accueillie === true, 6000), JSON.stringify(srv2.game()?.escales));
     R.check(`la fiche se range aussitôt (${tag})`, await fermee(page, 'dlg-travaux'));
     await page.waitForTimeout(2200);
     const g1 = srv2.game();
-    R.check(`double toucher : une escale, 20 Nourriture payées une fois, le canot dans la remise (${tag})`, g1.resources.food === g0.resources.food - 20 && g1.escales.n === 1
+    R.check(`double toucher sur la confirmation : une escale, 20 Nourriture payées une fois, le canot dans la remise (${tag})`, g1.resources.food === g0.resources.food - 20 && g1.escales.n === 1
       && JSON.stringify(g1.decors?.remise) === '["canot"]', JSON.stringify({ avant: g0.resources.food, apres: g1.resources.food, e: g1.escales, d: g1.decors }));
     const lu = await dits(page);
     R.check(`la phrase lue : accueillis, le prix, le canot dans la remise (${tag})`, lu.some((x) => x.startsWith('Phare : les plaisanciers sont accueillis, pour 20 Nourriture. Ils laissent le canot renversé dans la remise.')), JSON.stringify(lu));
@@ -301,8 +311,11 @@ L.runScenario('53 · le phare allumé et ses escales', async ({ R, srv, tag, cor
     }
     R.check(`la tabulation atteint « Accueillir » (${tag})`, sur === 'BUTTON[data-action=esc-accueillir]', sur);
     const g0 = srv3.game();
+    await page.keyboard.press('Enter'); // arme
+    await page.waitForTimeout(520);
+    R.check(`le premier Entrée arme « Accueillir », rien n'est payé (${tag})`, await page.evaluate(() => document.activeElement?.hasAttribute('data-confirmer')) && srv3.game().resources.food === g0.resources.food, JSON.stringify(srv3.game()?.escales));
     await page.keyboard.press('Enter');
-    R.check(`Entrée accueille les plaisanciers (${tag})`, await L.waitFor(() => srv3.game()?.escales?.accueillie === true, 6000) && srv3.game().resources.food === g0.resources.food - 20, JSON.stringify(srv3.game()?.escales));
+    R.check(`Entrée, puis Entrée, accueille les plaisanciers (${tag})`, await L.waitFor(() => srv3.game()?.escales?.accueillie === true, 6000) && srv3.game().resources.food === g0.resources.food - 20, JSON.stringify(srv3.game()?.escales));
     R.check(`mouvement réduit : le voilier est parti en moins d'une seconde et demie (${tag})`, await L.waitFor(async () => (await variante(page)) === '4', 1500), await variante(page));
     await fermee(page, 'dlg-travaux');
     R.check(`le clavier revient sur le phare (${tag})`, await L.waitFor(async () => (await focusSur(page)) === 'BUTTON[data-id=phare]', 3000), await focusSur(page));

@@ -6,7 +6,8 @@
 //     plus de carte en liste) ;
 //   - éolienne sans Matériaux : « Réparer · 4 Matériaux » verrouillé, la raison écrite ; un toucher ne dépense rien et la
 //     raison est lue ; boutons de 44 px, rien ne déborde de la fiche ;
-//   - parcelle mûre et ours : un double toucher dont le second tombe sur « Récolter » (ouvert) ne fait que chasser l'ours ;
+//   - parcelle mûre et ours : un premier toucher arme « Chasser l'ours » sans rien payer ; la confirmation, suivie d'un second
+//     toucher qui tombe sur « Récolter » (ouvert), ne fait que chasser l'ours ;
 //     la phrase lue le dit une fois, Fanal le salue, la fiche dit « Ours chassé aujourd'hui. » ; la récolte, ensuite, est
 //     entière ;
 //   - une quête Maison payée répare l'éolienne, gratuitement, et la phrase lue le dit ; l'éolienne tourne alors au passage
@@ -18,8 +19,8 @@
 //   - la veille, rien ; « Jour suivant » : l'aurore paraît, payée une fois au registre, racontée par Fanal une fois par
 //     appareil (pas au rechargement), lue, dite par le bandeau « Aujourd'hui » ; elle ondule, sauf en mouvement réduit ;
 //   - jusqu'au jour de la panne : marque sur l'éolienne, son nom le dit, Fanal et la phrase lue aussi (prix, jours) ;
-//   - deux appareils : le second répare au clavier (le focus reste sur la ligne cochée), le premier, pas encore relu,
-//     répare aussi : le serveur refuse, l'appareil se remet à jour et dit pourquoi ; payé une fois.
+//   - deux appareils : le second répare au clavier (Entrée deux fois ; le focus reste sur la ligne cochée), le premier, pas
+//     encore relu, répare aussi : le serveur refuse, l'appareil se remet à jour et dit pourquoi ; payé une fois.
 //   Partie C (première largeur seulement) : retour après six jours d'absence, le jour d'une panne : la reprise la change en
 //   bon imprévu ; aucun dégât, deux bons au registre, aucune marque.
 // Données fictives seulement. Chaque geste attend l'écriture du serveur avant de la vérifier.
@@ -235,7 +236,11 @@ const at = (day, h = 14) => new Date(`${day}T${String(h).padStart(2, '0')}:00:00
         window.__taps = [];
         document.addEventListener('click', (e) => window.__taps.push([e.target.closest('[data-action="bat-geste"]:not([aria-disabled])')?.dataset.geste || (e.target.id === 'dlg-batiment' ? 'fond' : '-'), performance.now()]), true);
       });
-      await page.touchscreen.tap(pt[0], pt[1]);
+      await page.touchscreen.tap(pt[0], pt[1]); // le premier toucher arme « Chasser l'ours » : rien n'est payé
+      await page.waitForTimeout(600);
+      R.check('ours : le premier toucher arme le bouton, rien n’est payé ni chassé', await page.evaluate(() => document.querySelector('#dlg-batiment .degat-go')?.hasAttribute('data-confirmer')) && res(srvA.game()) === res(gO) && !degat(srvA, `ours:${DA}`)?.fin, res(srvA.game()));
+      await page.evaluate(() => { window.__taps = []; });
+      await page.touchscreen.tap(pt[0], pt[1]); // la confirmation
       await page.waitForTimeout(150);
       await page.touchscreen.tap(pt2[0], pt2[1]);
       // en compact, la fiche est posée en bas : « Récolter » ne bouge pas. Centrée (tablette, bureau), elle rapetisse quand
@@ -403,6 +408,9 @@ const at = (day, h = 14) => new Date(`${day}T${String(h).padStart(2, '0')}:00:00
     const gR = srv.game();
     await L.said(p3, true);
     await p3.focus('#dlg-batiment .degat-go');
+    await p3.keyboard.press('Enter'); // arme
+    await p3.waitForTimeout(520);
+    R.check('second appareil : le premier Entrée arme « Réparer », rien n’est payé', await p3.evaluate(() => document.activeElement?.hasAttribute('data-confirmer')) && res(srv.game()) === res(gR), res(srv.game()));
     await p3.keyboard.press('Enter');
     const dR = await L.waitFor(() => degat(srv, idP)?.fin ? degat(srv, idP) : null, 5000);
     R.check('second appareil : la panne est réparée, 4 Matériaux', dR && dR.par === 'paiement' && Math.round((gR.resources.materials - srv.game().resources.materials) * 10) / 10 === 4, `${res(gR)} → ${res(srv.game())}`);
@@ -414,6 +422,8 @@ const at = (day, h = 14) => new Date(`${day}T${String(h).padStart(2, '0')}:00:00
     await L.said(page, true);
     const pg = await centre(page, '#dlg-batiment .degat-go');
     await page.touchscreen.tap(pg[0], pg[1]); // le premier appareil n'a pas encore relu le serveur : son bouton est ouvert
+    await page.waitForTimeout(520);
+    await page.touchscreen.tap(pg[0], pg[1]); // arme, puis confirme
     await page.waitForTimeout(2500);
     R.check('deux appareils : la réparation n’est payée qu’une fois', res(srv.game()) === res(g2), `${res(g2)} → ${res(srv.game())}`);
     const note = await L.waitFor(() => page.evaluate(() => { const n = document.getElementById('notice'); return n && !n.hidden && /Déjà réparé/.test(n.textContent) ? n.textContent : null; }), 4000)

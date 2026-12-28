@@ -2,8 +2,10 @@
 //   - deux touchers sur « Construire » (colonne de la carte) : le second tombe dans le catalogue qui vient de s'ouvrir,
 //     rien n'est bâti ;
 //   - deux touchers sur une ligne de l'onglet « Quartiers » : la fiche s'ouvre, aucun niveau n'est acheté ;
-//   - deux touchers sur « Accueillir une famille » : une seule famille ;
-//   - au clavier, rien ne change : Entrée bâtit aussitôt après l'ouverture du catalogue. Données fictives seulement.
+//   - deux touchers sur « Accueillir une famille » : le bouton s'arme (« Confirmer · » et le prix), rien n'est payé ; la
+//     confirmation, touchée deux fois elle aussi, n'accueille qu'une famille, payée une fois ;
+//   - au clavier : Entrée arme le bouton « Rebâtir » du catalogue, un second Entrée (plus de 450 ms après) bâtit, aussitôt
+//     après l'ouverture du catalogue. Données fictives seulement.
 const L = require('./lib.cjs');
 const day = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
 const TASKS = [
@@ -76,10 +78,13 @@ L.runScenario('32. Double toucher : un geste qui dépense ne se fait qu’une fo
   R.check('fiche du chalet : « Accueillir une famille » possible', label === 'Accueillir une famille', label);
   g0 = srv.game();
   await doubleTap(page, await center(page, '#dlg-batiment [data-action="bat-geste"]'));
+  await page.waitForTimeout(700);
+  R.check('double toucher sur « Accueillir une famille » : le bouton est armé, rien n’est payé', await page.evaluate(() => document.querySelector('#dlg-batiment [data-action="bat-geste"]').hasAttribute('data-confirmer')) && spentSince(g0, srv.game()), JSON.stringify({ h: [g0.habitants, srv.game().habitants], food: [g0.resources.food, srv.game().resources.food] }));
+  await doubleTap(page, await center(page, '#dlg-batiment [data-action="bat-geste"]'));
   R.check('une famille accueillie', await L.waitFor(() => srv.game()?.habitants === g0.habitants + 1, 5000), String(srv.game()?.habitants));
   await page.waitForTimeout(1200);
   const g1 = srv.game();
-  R.check('double toucher sur « Accueillir une famille » : une seule famille, payée une fois', g1.habitants === g0.habitants + 1 && g1.resources.food === g0.resources.food - 18, JSON.stringify({ h: [g0.habitants, g1.habitants], food: [g0.resources.food, g1.resources.food] }));
+  R.check('double toucher sur la confirmation : une seule famille, payée une fois', g1.habitants === g0.habitants + 1 && g1.resources.food === g0.resources.food - 18, JSON.stringify({ h: [g0.habitants, g1.habitants], food: [g0.resources.food, g1.resources.food] }));
   await closeAll(page);
 
   // ───── clavier : Entrée bâtit aussitôt le catalogue ouvert (aucune attente imposée)
@@ -92,7 +97,10 @@ L.runScenario('32. Double toucher : un geste qui dépense ne se fait qu’une fo
   const id = await page.getAttribute('#dlg-construire .cat-row[data-type="chalet"] .cat-go', 'data-id');
   await page.focus('#dlg-construire .cat-row[data-type="chalet"] .cat-go');
   await page.keyboard.press('Enter');
-  R.check(`clavier : Entrée tout de suite après l’ouverture bâtit (${id})`, await L.waitFor(() => (srv.game()?.batiments || []).some((b) => b.id === id), 5000), JSON.stringify(srv.game()?.batiments));
+  await page.waitForTimeout(520);
+  R.check('clavier : le premier Entrée arme le bouton, rien n’est bâti', await page.evaluate(() => document.activeElement?.hasAttribute('data-confirmer')) && spentSince(g0, srv.game()));
+  await page.keyboard.press('Enter');
+  R.check(`clavier : Entrée tout de suite après l’ouverture arme, le second Entrée bâtit (${id})`, await L.waitFor(() => (srv.game()?.batiments || []).some((b) => b.id === id), 5000), JSON.stringify(srv.game()?.batiments));
   await closeAll(page);
 }, {
   tasks: TASKS,

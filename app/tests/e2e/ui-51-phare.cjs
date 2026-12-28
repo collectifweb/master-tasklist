@@ -2,12 +2,12 @@
 //   - au départ : le vieux phare éteint sur l'île, touchable et nommé ;
 //   - le toucher ouvre sa fiche : « Le phare », « 4 étapes à bâtir », l'avant et l'après en dessins, les quatre étapes, le
 //     prix en pastilles, sans repli (l'Orée simplifiée), « Bâtir la fondation » ; cibles de 44 px, aucun débordement ;
-//   - payer : un double toucher ne paie qu'une étape ; la fiche se range, l'échafaudage monte du rocher (de bas en haut), la
+//   - payer : un double toucher arme « Bâtir la fondation » sans rien payer, la confirmation (touchée deux fois) ne paie qu'une étape ; la fiche se range, l'échafaudage monte du rocher (de bas en haut), la
 //     phrase lue, la réplique de Fanal, le clavier sur le phare ; rouverte, la fiche montre le chantier et ses jours
 //     travaillés, « Bâtir la tour » à plat, et son toucher redit l'état du chantier sans rien payer ;
 //   - au clavier, en mouvement réduit : la quête qui finit la tour (phrase lue, Fanal, l'étape neuve sur l'île, la lanterne
 //     éteinte) ; « Construire » → la rangée du phare (« Prochaine étape : la galerie ») → sa fiche, posée sur le catalogue,
-//     Échap ne ferme qu'elle ; « Bâtir la galerie » : les deux feuilles se rangent, le clavier revient sur « Construire »,
+//     Échap ne ferme qu'elle ; « Bâtir la galerie » (Entrée deux fois) : les deux feuilles se rangent, le clavier revient sur « Construire »,
 //     l'échafaudage paraît sans monter ;
 //   - la fin : la quête qui finit la lanterne l'allume le temps du moment (vitres et halo, de 2 à 4,5 secondes), puis
 //     l'éteint ; la fiche dit « Debout » et passe aux escales (« Allumer le phare », scénario 53) ; le phare quitte le catalogue.
@@ -166,13 +166,18 @@ L.runScenario('51 · le phare, premier des Grands travaux', async ({ R, srv, tag
     await page.touchscreen.tap(go[0], go[1]);
     await page.waitForTimeout(90);
     await page.touchscreen.tap(go[0], go[1]);
+    await page.waitForTimeout(600);
+    R.check(`double toucher sur « Bâtir la fondation » : le bouton est armé, rien n'est payé (${tag})`, await page.evaluate(() => document.querySelector('#dlg-travaux [data-action="trv-batir"]')?.hasAttribute('data-confirmer')) && srv.game()?.travaux?.phare?.payees !== 1 && srv.game().resources.energy === g0.resources.energy, JSON.stringify(srv.game()?.travaux));
+    await page.touchscreen.tap(go[0], go[1]);
+    await page.waitForTimeout(90);
+    await page.touchscreen.tap(go[0], go[1]);
     R.check(`étape payée : la fondation, aujourd'hui (${tag})`, await L.waitFor(() => srv.game()?.travaux?.phare?.payees === 1, 6000), JSON.stringify(srv.game()?.travaux));
     R.check(`la fiche se range aussitôt (${tag})`, await fermee(page, 'dlg-travaux'));
     R.check(`l'échafaudage monte du rocher : une montée de bas en haut (clip-path) (${tag})`, await L.waitFor(async () => (await anims(page)).includes('clipPath'), 3000), JSON.stringify(await anims(page)));
     await page.waitForTimeout(1600);
     const g = srv.game();
     const auj = core.gameDay(new Date());
-    R.check(`double toucher : une seule étape payée (250 Énergie, 500 Matériaux) (${tag})`, g.travaux.phare.payees === 1 && g.travaux.phare.finies === 0 && g.travaux.phare.le === auj
+    R.check(`double toucher sur la confirmation : une seule étape payée (250 Énergie, 500 Matériaux) (${tag})`, g.travaux.phare.payees === 1 && g.travaux.phare.finies === 0 && g.travaux.phare.le === auj
       && g.resources.energy === g0.resources.energy - 250 && g.resources.materials === g0.resources.materials - 500, JSON.stringify({ t: g.travaux, avant: g0.resources, apres: g.resources }));
     R.check(`sur l'île, la fondation en chantier (${tag})`, (await variante(page)) === '0+chantier', await variante(page));
     const lu = await dits(page);
@@ -259,6 +264,9 @@ L.runScenario('51 · le phare, premier des Grands travaux', async ({ R, srv, tag
     R.check(`fiche : « 2 étapes sur 4 », deux étapes cochées, « Bâtir la galerie » (${tag})`, f.ligne === '2 étapes sur 4' && f.etapes === 'Fondation ✓, Tour ✓, Galerie, Lanterne' && f.batir?.text === 'Bâtir la galerie' && !f.batir.off, JSON.stringify(f));
     await L.said(page, true);
     await page.focus('#dlg-travaux [data-action="trv-batir"]');
+    await page.keyboard.press('Enter'); // arme
+    await page.waitForTimeout(520);
+    R.check(`le premier Entrée arme « Bâtir la galerie », rien n'est payé (${tag})`, await page.evaluate(() => document.activeElement?.hasAttribute('data-confirmer')) && srv2.game()?.travaux?.phare?.payees === 2, JSON.stringify(srv2.game()?.travaux));
     await page.keyboard.press('Enter');
     R.check(`la galerie payée (${tag})`, await L.waitFor(() => srv2.game()?.travaux?.phare?.payees === 3, 6000), JSON.stringify(srv2.game()?.travaux));
     R.check(`les deux feuilles se rangent (${tag})`, await fermee(page, 'dlg-travaux') && await fermee(page, 'dlg-construire'));

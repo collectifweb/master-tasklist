@@ -144,18 +144,24 @@ L.runScenario('30. Colonne de la carte et catalogue « Construire »', async ({ 
   R.check('geste verrouillé : la raison est redite, dans la feuille', dit && dit.sheet === 'dlg-construire', JSON.stringify(await L.said(page)));
   R.check('… et rien n’est bâti', JSON.stringify(srv.game().batiments || []) === JSON.stringify(g0.batiments || []));
 
-  // double toucher sur « Rebâtir » : une seule construction
+  // double toucher sur « Rebâtir » : le premier toucher arme sans rien bâtir (le second du double toucher, trop proche, ne
+  // confirme pas) ; la confirmation, elle aussi touchée deux fois, ne bâtit qu'une construction
   await page.waitForTimeout(900);
   const go = await page.evaluate(() => { const r = document.querySelector('#dlg-construire .cat-row[data-type="chalet"] .cat-go').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
   await page.touchscreen.tap(go[0], go[1]);
   await page.waitForTimeout(90);
   await page.touchscreen.tap(go[0], go[1]);
-  R.check('double toucher : le chalet est enregistré', await L.waitFor(() => (srv.game()?.batiments || []).some((b) => b.id === 'chalet-1'), 6000));
+  await page.waitForTimeout(600);
+  R.check('double toucher sur « Rebâtir » : le bouton est armé et rien n’est bâti', await page.evaluate(() => document.querySelector('#dlg-construire .cat-row[data-type="chalet"] .cat-go').hasAttribute('data-confirmer')) && !(srv.game()?.batiments || []).some((b) => b.id === 'chalet-1'));
+  await page.touchscreen.tap(go[0], go[1]);
+  await page.waitForTimeout(90);
+  await page.touchscreen.tap(go[0], go[1]);
+  R.check('double toucher sur la confirmation : le chalet est enregistré', await L.waitFor(() => (srv.game()?.batiments || []).some((b) => b.id === 'chalet-1'), 6000));
   await page.waitForTimeout(1200);
   const g1 = srv.game();
   const chalets = (g1.batiments || []).filter((b) => b.type === 'chalet').map((b) => b.id);
   const batis = (await L.said(page)).filter((x) => /c’est bâti/.test(x.text)).map((x) => x.text);
-  R.check('double toucher : un seul chalet bâti, une seule annonce « c’est bâti »', chalets.join() === 'chalet-1' && batis.length === 1, JSON.stringify({ chalets, batis, said: await L.said(page) }));
+  R.check('double toucher sur la confirmation : un seul chalet bâti, une seule annonce « c’est bâti »', chalets.join() === 'chalet-1' && batis.length === 1, JSON.stringify({ chalets, batis, said: await L.said(page) }));
   R.check('le catalogue se ferme après la construction', await L.waitFor(() => page.evaluate(() => !document.getElementById('dlg-construire').open), 2000));
   R.check('le focus revient sur « Construire »', await L.waitFor(() => page.evaluate(() => document.activeElement?.dataset?.ow === 'build'), 1500));
   await page.waitForTimeout(900);

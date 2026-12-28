@@ -138,7 +138,7 @@ L.runScenario('55. L’île qui grandit au Bourg', async ({ R, srv, newPage, siz
     const ouvert = await pB.evaluate(() => { const b = document.querySelector('.ow-bulle[data-bulle="famille"]'); if (!b) return false; b.click(); return true; });
     R.check('la bulle « famille » se touche', ouvert);
     await pB.waitForSelector('#dlg-batiment[open] [data-action="bat-geste"]', { timeout: 5000 });
-    await pB.click('#dlg-batiment[open] [data-action="bat-geste"]');
+    await L.acheter(pB, '#dlg-batiment[open] [data-action="bat-geste"]');
     const range = await L.waitFor(() => pB.evaluate(() => !document.getElementById('dlg-batiment').open), 2000);
     R.check('la fiche du chalet se range : le moment se voit sur la carte', !!range);
     const monte = await L.waitFor(() => bandeBouge(pB), 5000, 50);

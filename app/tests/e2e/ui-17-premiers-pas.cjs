@@ -39,7 +39,7 @@ async function today(page) {
   await page.waitForTimeout(300);
   return page.evaluate(() => { const d = document.getElementById('dlg-batiment'); return d.open ? d.dataset.batId : null; });
 }
-const geste = (page) => page.click('#dlg-batiment [data-action="bat-geste"]');
+const geste = (page) => L.acheter(page, '#dlg-batiment [data-action="bat-geste"]'); // payer se confirme ; récolter, sans prix, un seul toucher
 /** Le pas est-il payé, une seule fois, avec ce coup de pouce ? */
 const paye = (srv, id, gain) => {
   const e = srv.ledger().filter((x) => x.key === `pas:${id}`);

@@ -191,7 +191,7 @@ L.runScenario('56 · au Bourg, les exemplaires en plus et la prime de la semaine
   await L.waitFor(() => page.evaluate(() => !document.getElementById('dlg-batiment').open), 2000);
   await page.click('.ow-ent[data-id="chalet-4"] .ow-hit');
   await page.waitForSelector('#dlg-batiment[open] [data-action="bat-geste"]', { timeout: 3000 });
-  await page.click('#dlg-batiment[open] [data-action="bat-geste"]');
+  await L.acheter(page, '#dlg-batiment[open] [data-action="bat-geste"]');
   const bati = await L.waitFor(() => srv.game().batiments.some((b) => b.id === 'chalet-4'), 3000, 100).catch(() => false);
   R.check('le 4e chalet se bâtit sur la terre gagnée (60 Matériaux payés)', bati, JSON.stringify(srv.game().batiments.map((b) => b.id)));
   await page.waitForTimeout(600);

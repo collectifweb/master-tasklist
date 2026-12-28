@@ -5,7 +5,8 @@
 //   - l'annonce (J-3) : la rangée « Tempête dans 3 jours », « 0 sur 3 », « Rentrer du bois · 3 Matériaux » ; le front de
 //     givre paraît ; Fanal l'annonce une fois (et pas au rechargement), la phrase lue dit la barre et le prix (la carte en
 //     liste, qui décrivait le front et la neige, est retirée depuis l'Orée simplifiée) ;
-//   - un double toucher sur « Rentrer du bois » ne paie qu'un cran ; seul un cran manqué s'achète : le cran du lendemain
+//   - un double toucher sur « Rentrer du bois » arme le bouton sans rien payer, et la confirmation, touchée deux fois, ne
+//     paie qu'un cran ; seul un cran manqué s'achète : le cran du lendemain
 //     est verrouillé, un toucher ne dépense rien et la raison est dite ;
 //   - J-2 : le titre suit, le front s'approche, un second cran s'achète ; la veille : Fanal encourage (barre pas pleine),
 //     sans assez de Matériaux le bouton est verrouillé (rien de dépensé, raison dite), une quête payée remplit le dernier
@@ -131,6 +132,8 @@ const at = (day, h = 15) => new Date(`${day}T${String(h).padStart(2, '0')}:00:00
   const marque = (page, id) => page.evaluate((id) => !!document.querySelector(`.ow-ent[data-id="${id}"] .ow-mark[data-degat="neige"]`), id);
   const nomCarte = (page, id) => page.evaluate((id) => document.querySelector(`.ow-ent[data-id="${id}"]`)?.getAttribute('aria-label') || '', id);
   const toucher = async (page, sel) => { const r = await L.rect(page, sel); await page.touchscreen.tap(r.x + r.w / 2, r.y + r.h / 2); };
+  // un achat se confirme : un premier toucher qui arme, un second (plus de 450 ms après) qui paie
+  const payer = async (page, sel) => { await toucher(page, sel); await page.waitForTimeout(520); await toucher(page, sel); };
 
   await L.runScenario('38. l’hiver et ses tempêtes', async ({ R, srv, newPage, shot, tag }) => {
     // ───── Partie A : quatre jours avant
@@ -169,9 +172,14 @@ const at = (day, h = 15) => new Date(`${day}T${String(h).padStart(2, '0')}:00:00
     await toucher(page, '.bandeau-alerte-go');
     await page.waitForTimeout(120);
     await toucher(page, '.bandeau-alerte-go');
+    await page.waitForTimeout(900);
+    R.check('double toucher : le bouton est armé, rien n’est payé', await page.evaluate(() => document.querySelector('.bandeau-alerte-go')?.hasAttribute('data-confirmer')) && !srv.game().prepa?.achetes && res(srv.game()) === res(g0), `${res(g0)} → ${res(srv.game())}`);
+    await toucher(page, '.bandeau-alerte-go');
+    await page.waitForTimeout(120);
+    await toucher(page, '.bandeau-alerte-go');
     await page.waitForTimeout(1500);
     let g = srv.game();
-    R.check('double toucher : un seul cran payé (3 Matériaux)', g.prepa?.jour === J && g.prepa.achetes === 1 && g.resources.materials === g0.resources.materials - 3, `${res(g0)} → ${res(g)} ${JSON.stringify(g.prepa)}`);
+    R.check('double toucher sur la confirmation : un seul cran payé (3 Matériaux)', g.prepa?.jour === J && g.prepa.achetes === 1 && g.resources.materials === g0.resources.materials - 3, `${res(g0)} → ${res(g)} ${JSON.stringify(g.prepa)}`);
     a = await alerte(page);
     R.check('un cran rentré : « 1 sur 3 », un cran plein', a.ligne === '1 sur 3' && a.crans === 1, JSON.stringify(a));
     R.check('phrase lue : « Bois rentré, pour 3 Matériaux. Préparation : 1 sur 3. »', (await dits(page)).some((x) => x.startsWith('Bois rentré, pour 3 Matériaux. Préparation : 1 sur 3.')), JSON.stringify(await dits(page)));
@@ -191,7 +199,7 @@ const at = (day, h = 15) => new Date(`${day}T${String(h).padStart(2, '0')}:00:00
     a = await alerte(page);
     R.check('J-2 : « Tempête dans 2 jours », le front s’approche', a.titre === 'Tempête dans 2 jours' && !!a.front && a.front !== front3, JSON.stringify(a));
     await page.waitForTimeout(900);
-    await toucher(page, '.bandeau-alerte-go');
+    await payer(page, '.bandeau-alerte-go');
     g = await L.waitFor(() => (srv.game().prepa?.achetes === 2 ? srv.game() : null), 4000) || srv.game();
     R.check('second cran : payé, « 2 sur 3 »', g.prepa?.achetes === 2 && g.resources.materials === g0.resources.materials - 6 && (await alerte(page)).ligne === '2 sur 3', `${res(g)} ${JSON.stringify(g.prepa)}`);
 
@@ -276,6 +284,9 @@ const at = (day, h = 15) => new Date(`${day}T${String(h).padStart(2, '0')}:00:00
       const prod0 = prodE().length;
       await L.said(p3, true);
       await p3.focus('#dlg-batiment .degat-go');
+      await p3.keyboard.press('Enter'); // arme
+      await p3.waitForTimeout(520);
+      R.check('second appareil : le premier Entrée arme « Déneiger », rien n’est payé', await p3.evaluate(() => document.activeElement?.hasAttribute('data-confirmer')) && res(srvB.game()) === res(gR), res(srvB.game()));
       await p3.keyboard.press('Enter');
       const dR = await L.waitFor(() => { const x = (srvB.game().degats || []).find((y) => y.id === `neige:${J}`); return x?.fin ? x : null; }, 5000);
       // l'éolienne déneigée en payant tourne aussitôt (imprevus.js, `reparer`) : sa part du jour s'ajoute au prix payé.
@@ -290,7 +301,7 @@ const at = (day, h = 15) => new Date(`${day}T${String(h).padStart(2, '0')}:00:00
       R.check('second appareil : Fanal le salue (« tempete.deneige »)', !!motD, String(await bulle(p3)));
       await p3.close();
       const g2 = srvB.game();
-      await toucher(pb, '#dlg-batiment .degat-go');
+      await payer(pb, '#dlg-batiment .degat-go');
       await pb.waitForTimeout(2500);
       R.check('deux appareils : le déneigement n’est payé qu’une fois', res(srvB.game()) === res(g2), `${res(g2)} → ${res(srvB.game())}`);
       const pourquoi = await L.waitFor(() => pb.evaluate(() => { const n = document.getElementById('notice'); return n && !n.hidden && /Déjà déneigé/.test(n.textContent) ? n.textContent : null; }), 4000)

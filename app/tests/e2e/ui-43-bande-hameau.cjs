@@ -121,7 +121,7 @@ L.runScenario('43. La bande de terrain du Hameau', async ({ R, srv, newPage, siz
   R.check('le chalet se touche', !!p);
   await toucher(page, p, compact);
   await page.waitForSelector('#dlg-batiment[open] [data-action="bat-geste"][data-geste="accueillir"]', { timeout: 5000 });
-  await page.click('#dlg-batiment[open] [data-action="bat-geste"]');
+  await L.acheter(page, '#dlg-batiment[open] [data-action="bat-geste"]');
   R.check('la fiche du chalet se ferme : le moment se voit sur la carte', !!await L.waitFor(async () => !(await ouvertes(page)).includes('dlg-batiment'), 1500), JSON.stringify(await ouvertes(page)));
   const monte = await L.waitFor(async () => { const b = await bande(page); return b && b.bouge ? b : null; }, 5000, 50);
   R.check('la bande monte (une animation la déplace)', !!monte, JSON.stringify(await bande(page)));
@@ -209,7 +209,7 @@ L.runScenario('43. La bande de terrain du Hameau', async ({ R, srv, newPage, siz
     const pp = await hitPoint(pr, 'chalet-2');
     await toucher(pr, pp, compact);
     await pr.waitForSelector('#dlg-batiment[open] [data-action="bat-geste"][data-geste="accueillir"]', { timeout: 5000 });
-    await pr.click('#dlg-batiment[open] [data-action="bat-geste"]');
+    await L.acheter(pr, '#dlg-batiment[open] [data-action="bat-geste"]');
     let deplacee = false;
     const vue = await L.waitFor(async () => { const b = await bande(pr); if (b && b.bouge) deplacee = true; return b; }, 4000, 30);
     await pr.waitForTimeout(400);
@@ -230,7 +230,7 @@ L.runScenario('43. La bande de terrain du Hameau', async ({ R, srv, newPage, siz
     await pc.keyboard.press('Enter');
     await pc.waitForSelector('#dlg-batiment[open] [data-action="bat-geste"][data-geste="accueillir"]', { timeout: 5000 });
     await pc.waitForTimeout(700); // un toucher juste après l'ouverture serait le second de celui qui l'a ouverte
-    await pc.click('#dlg-batiment[open] [data-action="bat-geste"]');
+    await L.acheter(pc, '#dlg-batiment[open] [data-action="bat-geste"]');
     R.check('clavier : après l’accueil, aucune feuille ne reste ouverte', !!await L.waitFor(async () => (await ouvertes(pc)).length === 0, 1500), JSON.stringify(await ouvertes(pc)));
     await pc.waitForTimeout(2500);
     R.check('clavier : la bande est là', !!(await bande(pc)));
@@ -259,7 +259,7 @@ L.runScenario('43. La bande de terrain du Hameau', async ({ R, srv, newPage, siz
     await toucher(pd, pq, compact);
     await pd.waitForSelector('#dlg-batiment[open] .commande-go', { timeout: 5000 });
     await pd.waitForTimeout(700);
-    await pd.click('#dlg-batiment .commande-go');
+    await L.acheter(pd, '#dlg-batiment .commande-go');
     R.check('quai : la famille du Sud livrée, le Hameau atteint', !!await L.waitFor(() => (sD.game() || {}).habitants === 3, 5000));
     const vues = [];
     for (const ms of [700, 1200, 1800, 2600]) { await pd.waitForTimeout(ms - (vues.length ? [700, 1200, 1800, 2600][vues.length - 1] : 0)); vues.push(await enVue(pd)); }

@@ -144,7 +144,7 @@ const fiche = (page) => L.waitFor(() => page.evaluate(() => {
     if (!f1) return;
 
     // ───── servi : la bulle part, la ligne quitte la fiche du rang
-    await page.click('#dlg-quartier [data-geste="servirRepas"]');
+    await L.acheter(page, '#dlg-quartier [data-geste="servirRepas"]');
     const servi = await L.waitFor(() => srv.ledger().some((e) => e.key === `repas:${weekStart(C)}`), 5000);
     R.check('le repas est servi (registre)', !!servi);
     await fermer(page);

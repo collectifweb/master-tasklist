@@ -132,7 +132,7 @@ async function rang(page) {
 
     // ───── la partie de sucre
     await L.said(page, true);
-    await page.click('#dlg-quartier [data-geste="faireLesSucres"]');
+    await L.acheter(page, '#dlg-quartier [data-geste="faireLesSucres"]');
     const faite = await L.waitFor(() => srv.game().sucres === saisonDe(C).cle, 5000);
     R.check('partie de sucre : notée au serveur pour ce printemps', !!faite, JSON.stringify(srv.game().sucres));
     const g1 = srv.game();
@@ -146,7 +146,7 @@ async function rang(page) {
     // ───── le repas de la semaine
     R.check('après la partie, le repas reste permis (réserve assez grande)', f1.repas?.bouton && !f1.repas.bouton.off, JSON.stringify(f1.repas));
     if (!f1.repas?.bouton || f1.repas.bouton.off) return;
-    await page.click('#dlg-quartier [data-geste="servirRepas"]');
+    await L.acheter(page, '#dlg-quartier [data-geste="servirRepas"]');
     const servi = await L.waitFor(() => srv.ledger().some((e) => e.key === `repas:${weekStart(C)}`), 5000);
     R.check('repas : inscrit au registre sous repas:{lundi}', !!servi, JSON.stringify(srv.ledger().map((e) => e.key)));
     const g2 = srv.game();

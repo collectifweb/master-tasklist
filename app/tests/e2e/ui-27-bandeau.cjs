@@ -124,7 +124,7 @@ L.runScenario('27. bandeau d’objectifs : visible, lisible, compact à 390, sui
   // ───── après un geste : chalet rebâti depuis « Aujourd'hui »
   await page.click('.bandeau-today');
   R.check('« Aujourd’hui » ouvre la fiche du premier chalet', await L.waitFor(() => page.evaluate(() => { const d = document.getElementById('dlg-batiment'); return d.open && d.dataset.batId === 'chalet-1'; }), 3000));
-  await page.click('#dlg-batiment [data-action="bat-geste"]');
+  await L.acheter(page, '#dlg-batiment [data-action="bat-geste"]');
   await L.waitFor(() => srv.ledger().some((e) => e.key === 'pas:chalet'), 5000);
   await page.evaluate(() => document.querySelector('#dlg-batiment [data-close]').click());
   await L.waitFor(() => page.evaluate(() => !document.getElementById('dlg-batiment').open), 2000);

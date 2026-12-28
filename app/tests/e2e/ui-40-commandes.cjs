@@ -6,7 +6,8 @@
 //     2 jours », qui ouvre la fiche du quai par-dessus ; la commande au-dessus de l'étal :
 //     qui, ce qu'il demande (en pastilles, la réserve suffit : une coche, jauge pleine), ce qu'il laisse, « Livrer »
 //     (principal, 44 px au moins), rien ne déborde ;
-//   - double toucher : une seule livraison (une entrée commande:{lundi} au registre, la demande payée une fois, aucune offre
+//   - double toucher : le bouton s'arme sans rien livrer, puis la confirmation, touchée deux fois, ne livre qu'une fois
+//     (une entrée commande:{lundi} au registre, la demande payée une fois, aucune offre
 //     de l’étal prise par le second toucher), la phrase lue et le merci de Fanal ; « Commande livrée » à sa place ;
 //   - la fiche du rang (une ligne cochée, sans geste) et le nom du quai sur la carte disent la commande livrée ;
 //   - « Jour suivant » : dimanche, toujours livrée ; lundi, le visiteur suivant, sa commande ouverte, Fanal l'annonce.
@@ -17,7 +18,7 @@
 //   Partie D (deux appareils) : le second livre au clavier (le focus reste sur la ligne cochée) ; le premier, pas encore
 //   relu, livre à son tour : le serveur refuse, l'appareil se remet à jour et dit pourquoi ; une seule livraison.
 //   Le bateau se balance quand l'île est réveillée, jamais en mouvement réduit.
-//   Partie E (les deux autres visiteurs, un samedi de leur semaine) : livrés d'un toucher, ce qu'ils laissent arrive dans la
+//   Partie E (les deux autres visiteurs, un samedi de leur semaine) : livrés (armés, puis confirmés), ce qu'ils laissent arrive dans la
 //   partie (la famille du Sud : un habitant sans Nourriture d'accueil, et le permis du rang qu'elle fait passer ; la
 //   scientifique : 1 permis, au compteur de la barre ; le convoi : 30 Matériaux), la phrase lue et le mot de Fanal.
 // Données fictives seulement. Chaque geste attend l'écriture du serveur avant de la vérifier.
@@ -220,14 +221,20 @@ async function ouvrir(newPage, srv, opts = {}, ctx = {}, time = SAMEDI) {
     await page.touchscreen.tap(pt[0], pt[1]);
     await page.waitForTimeout(150);
     await page.touchscreen.tap(pt[0], pt[1]);
+    await page.waitForTimeout(600);
+    R.check('double toucher : « Livrer » est armé, rien n’est livré ni payé', await page.evaluate(() => document.querySelector('#dlg-batiment .commande-go')?.hasAttribute('data-confirmer')) && commandes(srv).length === 0 && res(srv.game()) === res(gA), `${res(gA)} → ${res(srv.game())}`);
+    await page.evaluate(() => { window.__taps = []; });
+    await page.touchscreen.tap(pt[0], pt[1]);
+    await page.waitForTimeout(150);
+    await page.touchscreen.tap(pt[0], pt[1]);
     const taps = await page.evaluate(() => window.__taps);
-    R.check('double toucher : deux touchers notés, le premier sur « Livrer »', taps.length === 2 && /commande-go/.test(taps[0]), JSON.stringify(taps));
+    R.check('double toucher sur la confirmation : deux touchers notés, le premier sur « Livrer »', taps.length === 2 && /commande-go/.test(taps[0]), JSON.stringify(taps));
     R.check('livraison : une entrée commande:{lundi} au registre', !!await L.waitFor(() => commandes(srv).length === 1, 5000), JSON.stringify(commandes(srv)));
     await page.waitForTimeout(1200);
     const gB = srv.game();
     const e0 = commandes(srv);
     const paye = Object.entries(cmd0.demande).every(([k, n]) => Math.round((gA.resources[k] - gB.resources[k]) * 10) / 10 === n - (k === 'materials' ? (cmd0.recoit.materials || 0) : 0));
-    R.check('double toucher : une seule livraison au serveur, la demande payée une fois', e0.length === 1 && e0[0].key === `commande:${LUNDI}` && e0[0].visiteur === v0 && paye, `${res(gA)} → ${res(gB)} ${JSON.stringify(e0)}`);
+    R.check('double toucher sur la confirmation : une seule livraison au serveur, la demande payée une fois', e0.length === 1 && e0[0].key === `commande:${LUNDI}` && e0[0].visiteur === v0 && paye, `${res(gA)} → ${res(gB)} ${JSON.stringify(e0)}`);
     R.check('double toucher : aucune offre de l’étal prise par le second toucher', !gB.visite && !gB.echangeDuJour, JSON.stringify([gB.visite, gB.echangeDuJour]));
     R.check('livraison : ce que laisse le visiteur (Matériaux, une famille ou 1 permis)',
       v0 === 'convoi' ? e0[0].materials === cmd0.recoit.materials && Math.round((gB.resources.materials - gA.resources.materials) * 10) / 10 === cmd0.recoit.materials : v0 === 'famille' ? gB.habitants === gA.habitants + 1 : (gB.permis?.dispo ?? 0) === (gA.permis?.dispo ?? 0) + 1, JSON.stringify({ v0, h: [gA.habitants, gB.habitants], p: [gA.permis, gB.permis], e: e0[0] }));
@@ -334,13 +341,16 @@ async function ouvrir(newPage, srv, opts = {}, ctx = {}, time = SAMEDI) {
       R.check('mouvement : le bateau se balance quand l’île est réveillée, pas en mouvement réduit', complet === 'running' && reduit === 'paused', `${complet} / ${reduit}`);
       await ouvrirParRang(p2);
       await p2.focus(GO);
+      await p2.keyboard.press('Enter'); // arme
+      await p2.waitForTimeout(520);
+      R.check('second appareil : le premier Entrée arme « Livrer », rien n’est livré', await p2.evaluate(() => document.activeElement?.hasAttribute('data-confirmer')) && commandes(sD).length === 0, JSON.stringify(commandes(sD)));
       await p2.keyboard.press('Enter');
-      R.check('second appareil : livré au clavier', !!await L.waitFor(() => commandes(sD).length === 1, 5000), JSON.stringify(commandes(sD)));
+      R.check('second appareil : livré au clavier (deux Entrée)', !!await L.waitFor(() => commandes(sD).length === 1, 5000), JSON.stringify(commandes(sD)));
       const focus = await L.waitFor(() => p2.evaluate(() => { const a = document.activeElement; return a?.classList.contains('commande-fait') ? a.className : null; }), 3000);
       R.check('clavier : le focus reste sur la ligne, sur « Commande livrée »', !!focus, String(await p2.evaluate(() => document.activeElement?.className)));
       const g2 = sD.game();
       await L.said(p1, true);
-      await p1.click(GO); // le premier appareil n'a pas encore relu le serveur : son bouton est ouvert
+      await L.acheter(p1, GO); // le premier appareil n'a pas encore relu le serveur : son bouton est ouvert
       await p1.waitForTimeout(2500);
       const g3 = sD.game();
       R.check('deux appareils : une seule livraison (serveur inchangé après le second geste)', commandes(sD).length === 1 && res(g3) === res(g2) && g3.habitants === g2.habitants, `${res(g2)} → ${res(g3)} ${JSON.stringify(commandes(sD))}`);
@@ -375,7 +385,7 @@ async function ouvrir(newPage, srv, opts = {}, ctx = {}, time = SAMEDI) {
         R.check(`${id} : sa commande, à la taille régulière, « Livrer » ouvert`, fE.visiteur === id && cE.taille === 'regulier' && !!fE.go && !fE.go.off && fE.go.label === `Livrer ${dE} ${au(id)}`, JSON.stringify([fE.visiteur, cE.taille, fE.go]));
         await L.said(pE, true);
         const gAv = sE.game();
-        await pE.click(GO);
+        await L.acheter(pE, GO);
         R.check(`${id} : une entrée commande:{lundi} au registre`, !!await L.waitFor(() => commandes(sE).length === 1, 5000), JSON.stringify(commandes(sE)));
         const gAp = await L.waitFor(() => { const g = sE.game(); return res(g) !== res(gAv) ? g : null; }, 5000) || sE.game();
         const e = commandes(sE)[0] || {};

@@ -3,12 +3,13 @@
 //   - le rachat du jour en tuile large sous la grille des quatre offres de la semaine : « Rachat du jour », « 20 Matériaux
 //     contre 10 Énergie », ce que le marchand laisse au village ; plus de repli ; choisi, « Échanger » de 44 px
 //     dans la barre du pied, rien ne déborde ;
-//   - double toucher sur « Échanger » : un seul échange (−20 Matériaux, +10 Énergie), la cible de chaque toucher notée ;
+//   - double toucher sur « Échanger » : le bouton s'arme sans rien échanger ; la confirmation, touchée deux fois, fait un
+//     seul échange (−20 Matériaux, +10 Énergie), la cible de chaque toucher notée ;
 //     « Fait aujourd'hui » sur la tuile et dans la barre, une seule phrase lue, rien au registre ni dans les tâches, les
 //     offres de la semaine intactes ;
 //   - deux appareils : le second, pas encore relu, échange à son tour : le serveur refuse, l'appareil se remet à jour et dit
 //     pourquoi ; l'échange n'est payé qu'une fois ;
-//   - passage de 4 h : la tuile s'ouvre de nouveau ; au clavier (Espace sur la tuile, Tab, Entrée), le focus passe sur
+//   - passage de 4 h : la tuile s'ouvre de nouveau ; au clavier (Espace sur la tuile, Tab, Entrée deux fois), le focus passe sur
 //     « Fait aujourd'hui » ;
 //   - 169 Matériaux : la tuile dit ce qui manque, la barre le bouton verrouillé et la raison du cœur ; le toucher ne
 //     dépense rien et redit la raison.
@@ -160,13 +161,20 @@ const r1 = (x) => Math.round(x * 10) / 10;
     await page.touchscreen.tap(pt[0], pt[1]);
     await page.waitForTimeout(150);
     await page.touchscreen.tap(pt[0], pt[1]);
+    await page.waitForTimeout(600);
+    const tapsArme = await page.evaluate(() => window.__taps);
+    R.check('double toucher : les deux touchers tombent sur « Échanger » du jour, le bouton est armé et rien n’est échangé', tapsArme.length === 2 && tapsArme.every((x) => x === `${JOUR}:echanger`) && await page.evaluate((b) => document.querySelector(b)?.hasAttribute('data-confirmer'), BTN) && res(srv.game()) === res(gA) && !srv.game().echangeDuJour, JSON.stringify([tapsArme, res(srv.game())]));
+    await page.evaluate(() => { window.__taps = []; });
+    await page.touchscreen.tap(pt[0], pt[1]);
+    await page.waitForTimeout(150);
+    await page.touchscreen.tap(pt[0], pt[1]);
     const taps = await page.evaluate(() => window.__taps);
     console.log(`  note : cible des deux touchers (${tag}) : ${taps.join(', ')}`);
-    R.check('double toucher : le premier toucher tombe sur « Échanger » du jour, le second sur la même barre', taps.length === 2 && taps[0] === `${JOUR}:echanger` && taps[1].startsWith(`${JOUR}:`), JSON.stringify(taps));
+    R.check('double toucher sur la confirmation : le premier toucher tombe sur « Échanger » du jour, le second sur la même barre', taps.length === 2 && taps[0] === `${JOUR}:echanger` && taps[1].startsWith(`${JOUR}:`), JSON.stringify(taps));
     const g1 = await L.waitFor(() => { const g = srv.game(); return g.echangeDuJour ? g : null; }, 5000);
     await page.waitForTimeout(1200);
     const gB = srv.game();
-    R.check('double toucher : un seul échange au serveur (−20 Matériaux, +10 Énergie, la Nourriture intacte)',
+    R.check('double toucher sur la confirmation : un seul échange au serveur (−20 Matériaux, +10 Énergie, la Nourriture intacte)',
       !!g1 && r1(gB.resources.materials - gA.resources.materials) === -20 && r1(gB.resources.energy - gA.resources.energy) === 10 && gB.resources.food === gA.resources.food, `${res(gA)} → ${res(gB)} (touchers : ${JSON.stringify(taps)})`);
     R.check('échange : la partie note le jour (samedi), les offres de la semaine intactes', gB.echangeDuJour === SAM && JSON.stringify(gB.visite) === JSON.stringify(gA.visite), JSON.stringify([gB.echangeDuJour, gB.visite]));
     R.check('échange : rien au registre, les tâches intactes', srv.ledger().length === l0 && JSON.stringify(srv.readTasks().map((x) => [x.id, x.status])) === JSON.stringify(TASKS.map((x) => [x.id, x.status])), JSON.stringify(srv.ledger().slice(l0)));
@@ -179,7 +187,7 @@ const r1 = (x) => Math.round(x * 10) / 10;
     await shot(page, '42-fait');
 
     // ───── deux appareils : le second (pas encore relu) échange à son tour
-    await p2.click(BTN);
+    await L.acheter(p2, BTN);
     await p2.waitForTimeout(2500);
     const g3 = srv.game();
     R.check('deux appareils : l’échange n’est payé qu’une fois (serveur inchangé après le second geste)', res(g3) === res(gB) && g3.echangeDuJour === SAM, `${res(gB)} → ${res(g3)}`);
@@ -205,6 +213,9 @@ const r1 = (x) => Math.round(x * 10) / 10;
     let tabs = 0;
     while (tabs < 4 && !await page.evaluate(() => !!document.activeElement?.closest('.etal-go'))) { await page.keyboard.press('Tab'); tabs++; }
     R.check('clavier : Tab mène à « Échanger » (un seul : plus de repli ni de niveau du quartier entre les deux)', tabs <= 1 && await page.evaluate(() => !!document.activeElement?.closest('.etal-go')), String(tabs));
+    await page.keyboard.press('Enter'); // arme
+    await page.waitForTimeout(520);
+    R.check('clavier : le premier Entrée arme « Échanger », rien n’est échangé', await page.evaluate(() => !!document.activeElement?.closest('.etal-go[data-confirmer]')) && res(srv.game()) === res(gC), res(srv.game()));
     await page.keyboard.press('Enter');
     const g4 = await L.waitFor(() => { const g = srv.game(); return g.echangeDuJour === DIM ? g : null; }, 5000);
     R.check('clavier : l’échange du dimanche arrive au serveur (−20 Matériaux, +10 Énergie)', !!g4 && r1(g4.resources.materials - gC.resources.materials) === -20 && r1(g4.resources.energy - gC.resources.energy) === 10, `${res(gC)} → ${g4 && res(g4)}`);

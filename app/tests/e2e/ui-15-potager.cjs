@@ -45,7 +45,7 @@ async function closeBat(page) {
   await page.evaluate(() => document.querySelector('#dlg-batiment [data-close]').click());
   await L.waitFor(() => page.evaluate(() => !document.getElementById('dlg-batiment').open), 2000);
 }
-const geste = (page) => page.click('#dlg-batiment [data-action="bat-geste"]');
+const geste = (page) => L.acheter(page, '#dlg-batiment [data-action="bat-geste"]'); // payer se confirme ; récolter, sans prix, un seul toucher
 
 L.runScenario('15. potager : chalet, semis, jours de passage, récolte, famille', async ({ R, srv, newPage, shot }) => {
   const { page } = await newPage();

@@ -3,7 +3,8 @@
 //     décision 52), « 10 coins libres sur 11 », une
 //     rangée par décor avec son dessin et son prix en pastilles, « Sur l'île » (où il est, Déplacer, Ranger) ; cibles de
 //     44 px, aucun débordement ;
-//   - acheter au doigt : la rangée range le catalogue et ouvre le mode de pose (la barre « Où poser le banc? », un repère
+//   - acheter au doigt : un premier toucher arme la rangée (« Confirmer : 150 Matériaux », le catalogue reste ouvert), le
+//     second range le catalogue et ouvre le mode de pose (la barre « Où poser le banc? », un repère
 //     rond de 44 px par coin libre, nommé ; bulles et plaques effacées) ; un double toucher sur un repère n'achète qu'un
 //     banc, payé une fois ; la phrase lue ; le banc sur l'île, sans toucher ;
 //   - « Ranger » : l'érable passe dans la remise, sans remboursement, le focus suit ; au clavier, « Poser » ouvre la pose,
@@ -121,6 +122,9 @@ L.runScenario('52. Les décors à placer soi-même', async ({ R, srv, newPage, t
   // ───── acheter un banc au doigt : le mode de pose
   await page.evaluate(() => document.querySelector('.cat-dec-go[data-decor="banc"]').scrollIntoView({ block: 'center' }));
   await page.waitForTimeout(700);
+  await page.touchscreen.tap(...await center(page, '.cat-dec-go[data-decor="banc"]')); // le premier toucher arme : rien n'est payé, le catalogue reste
+  await page.waitForTimeout(520);
+  R.check('le premier toucher arme « Acheter et poser : Banc » : prix en « Confirmer », rien de payé, le catalogue reste ouvert', await page.evaluate(() => { const b = document.querySelector('.cat-dec-go[data-decor="banc"]'); return b.hasAttribute('data-confirmer') && b.getAttribute('aria-label').replace(/\u00a0/g, ' ') === 'Confirmer : 150 Matériaux' && document.getElementById('dlg-construire').open; }), JSON.stringify(srv.game().resources));
   await page.touchscreen.tap(...await center(page, '.cat-dec-go[data-decor="banc"]'));
   R.check('la rangée range le catalogue et ouvre le mode de pose', await enPose(page) && await page.evaluate(() => !document.getElementById('dlg-construire').open));
   await page.waitForTimeout(400);
@@ -216,7 +220,7 @@ L.runScenario('52. Les décors à placer soi-même', async ({ R, srv, newPage, t
   await ouverte(page);
   await page.click('#cat-decs-t');
   await page.waitForTimeout(700);
-  await page.click('.cat-dec-go[data-decor="massif"]');
+  await L.acheter(page, '.cat-dec-go[data-decor="massif"]');
   await enPose(page);
   await page.waitForTimeout(900);
   await page.click('[data-ow="quetes"]');

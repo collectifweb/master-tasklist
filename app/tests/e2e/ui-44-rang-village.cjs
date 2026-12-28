@@ -151,7 +151,7 @@ async function clavier(page, id) {
     R.check('la phrase lue : le prix ; « Bâtir » actif, 44 px', f0.values[2] === 'Coûte 6 Énergie et 35 Matériaux.' && f0.geste && f0.geste.label === 'Bâtir' && !f0.geste.off && f0.geste.h >= 44, JSON.stringify([f0.values[2], f0.geste]));
     await shot(page, '44-scierie-vide');
     const g0 = srv.game();
-    await page.click('#dlg-batiment [data-action="bat-geste"]');
+    await L.acheter(page, '#dlg-batiment [data-action="bat-geste"]', { clavier: loin });
     const bati = await L.waitFor(() => (srv.game().batiments || []).some((b) => b.id === 'scierie-1'), 5000);
     R.check('bâtie : enregistrée sur le serveur', !!bati);
     const g1 = srv.game();

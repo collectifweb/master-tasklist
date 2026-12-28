@@ -320,7 +320,7 @@ const jourSuivant = async (page, srv, k) => {
       let r = await ligne(pb, 'serre');
       R.check('Hameau : la 2e serre est disponible au catalogue, sur serre-2', !r.off && r.etat === '' && r.id === 'serre-2' && r.label === 'Bâtir : Petite serre', JSON.stringify(r));
       await shot(pb, '34-catalogue-hameau');
-      await pb.click('#dlg-construire .cat-row[data-type="serre"] .cat-go');
+      await L.acheter(pb, '#dlg-construire .cat-row[data-type="serre"] .cat-go');
       R.check('serre-2 bâtie : enregistrée, 6 Énergie et 25 Matériaux dépensés', await L.waitFor(() => {
         const g = srvB.game();
         return (g?.batiments || []).some((b) => b.id === 'serre-2') && g.resources.materials === b0.resources.materials - 25 && g.resources.energy === b0.resources.energy - 6;
@@ -340,7 +340,7 @@ const jourSuivant = async (page, srv, k) => {
       let f = await openBat(pb, 'serre-2');
       R.check('fiche serre-2 : « Petite serre », coût de semis avec chauffage l’hiver', f && f.nom === 'Petite serre' && /Rien n’est semé\. Semer coûte 2 Énergie, plus 3 Énergie de chauffage jusqu’à la fin d’avril\./.test(f.now) && f.geste?.label === 'Semer · 5' && !f.geste.off, JSON.stringify(f));
       const e0 = srvB.game().resources.energy;
-      await pb.click('#dlg-batiment [data-action="bat-geste"]');
+      await L.acheter(pb, '#dlg-batiment [data-action="bat-geste"]');
       R.check('serre-2 semée : enregistrée à la date du jour, 5 Énergie dépensées (semis et chauffage)', await L.waitFor(() => {
         const g = srvB.game();
         return (g?.parcelles || []).some((p) => p.id === 'serre-2' && p.semeLe === ymdJ(0)) && g.resources.energy === e0 - 5;

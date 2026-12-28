@@ -112,7 +112,7 @@ L.runScenario('57 · au Bourg, la centrale solaire et le hangar à chasse-neige'
   R.check('les piquets de la centrale ouvrent sa fiche « à bâtir », à 25 Énergie et 75 Matériaux', !!fv && fv.id === 'centrale-1' && !!fv.geste && !fv.geste.off
     && /25 Énergie/.test(fv.corps) && /75 Matériaux/.test(fv.corps) && !fv.deborde, JSON.stringify(fv));
   await shot(page, '57-centrale-vide');
-  await page.click('#dlg-batiment[open] [data-action="bat-geste"]');
+  await L.acheter(page, '#dlg-batiment[open] [data-action="bat-geste"]');
   const e = await L.waitFor(() => srv.ledger().find((x) => x.key === `prod:centrale:${AUJ}`), 4000, 100).catch(() => null);
   R.check('« Bâtir » la pose et elle donne aussitôt 6 Énergie (juillet), au registre sous prod:centrale:{jour}',
     srv.game().batiments.some((b) => b.id === 'centrale-1') && !!e && e.energy === 6 && e.batiment === 'centrale', JSON.stringify(e));

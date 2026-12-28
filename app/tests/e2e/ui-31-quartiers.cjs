@@ -144,6 +144,11 @@ L.runScenario('31. Niveaux de quartier : fiche, achat par permis, catalogue et p
   await page.touchscreen.tap(go[0], go[1]);
   await page.waitForTimeout(90);
   await page.touchscreen.tap(go[0], go[1]);
+  await page.waitForTimeout(600);
+  R.check('double toucher sur « Monter » : le bouton est armé, rien n’est payé', await page.evaluate(() => document.querySelector('#dlg-quartier [data-action="qrt-monter"]').hasAttribute('data-confirmer')) && JSON.stringify(srv.game().niveaux || {}) === JSON.stringify(g0.niveaux || {}) && srv.game().resources.energy === g0.resources.energy);
+  await page.touchscreen.tap(go[0], go[1]);
+  await page.waitForTimeout(90);
+  await page.touchscreen.tap(go[0], go[1]);
   R.check('achat enregistré : Champs au niveau 1', await L.waitFor(() => srv.game()?.niveaux?.champs === 1, 6000), JSON.stringify(srv.game()?.niveaux));
   R.check('la fiche se range aussitôt (lot L)', await closed(page, 'dlg-quartier'));
   R.check('la carte de récompense s’ouvre après le moment', await L.waitFor(() => page.evaluate(() => document.getElementById('dlg-recompense').open), 4000));
@@ -180,7 +185,7 @@ L.runScenario('31. Niveaux de quartier : fiche, achat par permis, catalogue et p
   R.check('fiche rouverte : niveau 1, 5 → 6, niveau 2 à 2 permis, 160 Énergie et 120 Matériaux', f.open && f.ligne.endsWith('niveau 1') && f.compare.avant === '5' && f.compare.apres === '6' && f.compare.legendes === 'maintenant | niveau 2' && f.pastilles === 'permis 2 plein, energie 160 plein, materiaux 120 plein' && f.prix === 'Prix : 2 permis, 160 Énergie et 120 Matériaux.' && !f.permis, JSON.stringify(f));
   R.check('niveau 2 achetable : bouton actif', f.monter && !f.monter.off && f.monter.niveau === '2', JSON.stringify(f.monter));
   await L.said(page, true);
-  await page.click('#dlg-quartier [data-action="qrt-monter"]');
+  await L.acheter(page, '#dlg-quartier [data-action="qrt-monter"]');
   R.check('niveau 2 acheté', await L.waitFor(() => srv.game()?.niveaux?.champs === 2, 6000));
   R.check('… sa carte, sans réplique de Fanal (il ne parle qu’au niveau 1)', await L.waitFor(() => page.evaluate(() => document.getElementById('dlg-recompense').open), 4000));
   await page.waitForTimeout(450);

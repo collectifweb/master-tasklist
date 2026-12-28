@@ -103,8 +103,11 @@ L.runScenario('26. fiches des bâtiments : ambiance, prix en pastilles, verrou, 
     onGeste = await page.evaluate(() => document.activeElement?.dataset?.action === 'bat-geste');
   }
   R.check('Tab atteint le geste dans la fiche', onGeste);
+  await page.keyboard.press('Enter'); // le premier Entrée arme (rien de payé), le second, plus de 450 ms après, paie
+  await page.waitForTimeout(520);
+  R.check('Entrée sur le geste : le premier arme sans rien bâtir', await page.evaluate(() => document.activeElement?.hasAttribute('data-confirmer')) && !(srv.game()?.batiments || []).some((b) => b.id === 'chalet-1'));
   await page.keyboard.press('Enter');
-  R.check('Entrée sur le geste : chalet rebâti et enregistré', await L.waitFor(() => (srv.game()?.batiments || []).some((b) => b.id === 'chalet-1'), 5000));
+  R.check('Entrée sur le geste, confirmé : chalet rebâti et enregistré', await L.waitFor(() => (srv.game()?.batiments || []).some((b) => b.id === 'chalet-1'), 5000));
   const after = await L.waitFor(async () => { const x = await sheetInfo(page); return x.nom === 'Chalet' ? x : null; }, 3000);
   R.check('la fiche passe au chalet debout et garde le focus sur son geste', after && after.geste?.label === 'Accueillir une famille' && await page.evaluate(() => document.activeElement?.dataset?.action === 'bat-geste'), JSON.stringify(after));
   await page.keyboard.press('Escape');

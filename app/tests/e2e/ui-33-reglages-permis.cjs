@@ -279,11 +279,14 @@ L.runScenario('33. Réglages (quête par défaut sur tous les appareils) et comp
   await settle(page);
   const avant = await center(page, '#dlg-quartier [data-action="qrt-monter"]');
   const taches = JSON.stringify(srv.readTasks());
-  await page.touchscreen.tap(avant[0], avant[1]);
+  await page.touchscreen.tap(avant[0], avant[1]); // le premier toucher arme le bouton : rien n'est payé
+  await page.waitForTimeout(520);
+  R.check('premier toucher : le bouton est armé, aucun niveau acheté', await page.evaluate(() => document.querySelector('#dlg-quartier [data-action="qrt-monter"]').hasAttribute('data-confirmer')) && !srv.game()?.niveaux?.champs, JSON.stringify(srv.game()?.niveaux));
+  await page.touchscreen.tap(avant[0], avant[1]); // le second confirme
   R.check('achat : Champs au niveau 1', await L.waitFor(() => srv.game()?.niveaux?.champs === 1, 6000), JSON.stringify(srv.game()?.niveaux));
   const apres = JSON.stringify(srv.game());
   await L.waitFor(() => page.evaluate(() => !document.getElementById('dlg-quartier').open), 1000);
-  await page.touchscreen.tap(avant[0], avant[1]); // la fiche partie : le doigt tombe sur ce qui était dessous
+  await page.touchscreen.tap(avant[0], avant[1]); // la fiche partie : un autre toucher au même endroit tombe sur ce qui était dessous
   R.check('la carte de récompense s’ouvre, seule', await L.waitFor(() => page.evaluate(() => document.getElementById('dlg-recompense').open), 4000)
     && await page.evaluate(() => [...document.querySelectorAll('dialog.sheet[open]')].map((x) => x.id).join()) === 'dlg-recompense', await page.evaluate(() => [...document.querySelectorAll('dialog[open]')].map((x) => x.id).join()));
   R.check('le second toucher n’achète rien et ne touche à aucune quête', JSON.stringify(srv.game()) === apres && JSON.stringify(srv.readTasks()) === taches, JSON.stringify(srv.game().niveaux));
