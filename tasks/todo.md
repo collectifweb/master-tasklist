@@ -2499,6 +2499,7 @@ Envoi 2 — le panneau des quêtes, le bandeau, la carte.
 Envoi 3 — achats et icône.
 - [x] Confirmation avant chaque achat (n° 19) : le bouton demande un deuxième toucher (« Confirmer · prix »). Fait le 27 décembre : `js/ui/achat.js`, sept gestes qui dépensent dans `main.js`, prix posé sur chaque bouton. Les 26 scénarios qui achètent le font en deux touchers (18 par le nouvel utilitaire `acheter` de lib.cjs, les autres à la main) ; scénario 61 écrit. Il a trouvé un défaut : « Échanger » de l'étal, armé, coupait la coche et le dernier chiffre (contenu centré, `scrollWidth` ne compte que le débordement de droite) ; corrigé, le 61 réussit (102 vérifications).
 - [x] Icône « Construire » (n° 17) : trois propositions montrées à Alex dans la vraie colonne de la carte (marteau, maison et plus, équerre et crayon) ; il a choisi B, la maison et le plus (« B », 27 décembre vers 22 h 14). L’échafaudage reste au geste « Bâtir ».
+- [x] Série complète du 27 décembre 23 h 16 au 28 décembre 0 h 20 : 58 scénarios réussis sur 58, 5 079 vérifications, aucun relancé. world-s3 : 103 contrôles bons, aucun mauvais ; world-perf sans erreur (l’école toujours juste sous 44 px à 390, comme dans la v2.27). Cœur et API : 735 sur 735, après la correction des écouteurs de `achat.js` (ils étaient posés au chargement et faisaient planter cinq fichiers d’essai qui chargent les fiches sous Node).
 - [ ] Essais, doc, envoi sur l’accord d’Alex.
 
 Plus tard, à part : Fanal qui se promène (n° 24), les poules qui bougent (n° 27).
