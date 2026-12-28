@@ -82,7 +82,7 @@ export const SECTOR_GLYPH = {
 
 /** Pictos des commandes de la carte (même grille et même trait que les pictos de quartier). */
 const CTL_GLYPH = {
-  construire: 'M6 20.5V4M18 20.5V4M6 8h12M6 14h12M6 8l12 6M3.5 20.5h17', // échafaudage : le même que le geste « Bâtir »
+  construire: 'M3 10.5 10 4.5l7 6M5 9.2V20h7M15 9.2V12M17.5 14v7M14 17.5h7', // une maison et un plus : ajouter un bâtiment (choix d'Alex, 27 décembre 2026 ; l'échafaudage reste au geste « Bâtir »)
   quetes: 'M11 6.5h9M11 12h9M11 17.5h9M3.8 6.4l1.6 1.6 2.8-3M3.8 12l1.6 1.6 2.8-3M7.9 17.5a1.9 1.9 0 1 1-3.8 0 1.9 1.9 0 0 1 3.8 0',
   vue: 'M2.5 12s3.5-6.2 9.5-6.2 9.5 6.2 9.5 6.2-3.5 6.2-9.5 6.2S2.5 12 2.5 12zM14.8 12a2.8 2.8 0 1 1-5.6 0 2.8 2.8 0 0 1 5.6 0',
   reglages: 'M4 7h9M17 7h3M4 17h3M11 17h9M17 7a2 2 0 1 1-4 0 2 2 0 0 1 4 0M11 17a2 2 0 1 1-4 0 2 2 0 0 1 4 0', // le même que design/icons.svg
