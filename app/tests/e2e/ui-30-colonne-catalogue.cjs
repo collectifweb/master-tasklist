@@ -6,7 +6,7 @@
 //     carte en liste) ; « Réglages », au bas de la colonne, ouvre les réglages et leur fermeture lui rend le focus ;
 //   - catalogue (lot L) : trois onglets depuis le lot K (Décors), ouvert sur « Bâtiments » ; une rangée touchable par type, l'effet en une ligne à
 //     picto (« +2 places »), le prix en pastilles, ou le cadenas et la raison du cœur sans prix ; un geste verrouillé redit la raison et
-//     ne bâtit rien ; un double toucher bâtit une seule fois, le catalogue se ferme et la carte montre le bâtiment ;
+//     ne bâtit rien ; un double toucher arme la rangée sans rien bâtir, la confirmation touchée deux fois bâtit une seule fois, le catalogue se ferme et la carte montre le bâtiment ;
 //     une synchronisation le met à jour sur place sans perdre le focus ; aucun défilement horizontal.
 const L = require('./lib.cjs');
 

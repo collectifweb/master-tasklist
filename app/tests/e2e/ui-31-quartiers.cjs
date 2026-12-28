@@ -3,7 +3,7 @@
 //     avec la pastille « on peut monter » (lot L) tant qu'un niveau est payable ;
 //   - toucher une plaque ouvre la fiche du quartier (lot L) : l'avant et l'après (« 4 → 5 », « +1 »), le prix en pastilles
 //     (en pointillés avec « il manque N » quand il en manque), sans repli (l'Orée simplifiée) ; plus les permis en main ;
-//   - achat : un double toucher n'achète qu'un niveau ; la fiche se range, puis la carte de récompense (lot L) : « Niveau 1 »,
+//   - achat : un double toucher arme « Monter au niveau 1 » sans rien payer, la confirmation touchée deux fois n'achète qu'un niveau ; la fiche se range, puis la carte de récompense (lot L) : « Niveau 1 »,
 //     « Champs », 4 → 5, la réplique de Fanal (au niveau 1 seulement, pas dans sa bulle), nommée et décrite pour le lecteur
 //     d'écran, le focus sur « Continuer » ; plaque et compteur à jour ; la fiche rouverte montre le niveau suivant ; le
 //     niveau 3, trop cher, reste visible avec le cadenas et la raison du cœur, redite au toucher, sans rien acheter ;
