@@ -6,9 +6,9 @@ Ce qui est fait, ce qui est en cours et ce qui vient. Cette page se met à jour 
 
 ## Où en est le jeu
 
-La version 2.29 est en ligne depuis le 28 décembre 2026. Elle termine la simplification commencée avec la 2.27, d’après les commentaires d’Alex. Avant chaque achat, le bouton demande un deuxième toucher : il affiche « Confirmer » et le prix, et c’est le second toucher qui paie. Sans lui, le bouton revient comme avant au bout de 6 secondes. Le bouton « Construire » de la carte a une nouvelle icône, une maison et un plus.
+La version 2.30 est en ligne depuis le 28 décembre 2026. Le bilan de la semaine ne parle plus d’« allure », un mot peu clair. Une ligne dit simplement le rythme des deux semaines précédentes, avec le nombre de quêtes faites : « tranquille », « régulier » ou « grosse cadence ». Sur téléphone, la bulle de Fanal ne couvre plus la carte dépliée du bandeau.
 
-La 2.28, de la veille, répondait à une autre partie des commentaires d’Alex. Le panneau des quêtes commence directement par la liste, avec quatre filtres : « Rapides », « Faciles », « Urgentes » et « Aujourd’hui ». Les quartiers passent derrière une icône de filtre. Le bandeau passe à trois cases : ce qui se passe au village aujourd’hui, les quêtes faites chaque jour de la semaine et le prochain rang. Les objectifs de la semaine et de la saison sont dans la fiche du rang. La carte en liste est retirée.
+La 2.29, du même jour, terminait la simplification commencée avec la 2.27, d’après les commentaires d’Alex. Avant chaque achat, le bouton demande un deuxième toucher : il affiche « Confirmer » et le prix, et c’est le second toucher qui paie. Le bouton « Construire » de la carte a une nouvelle icône, une maison et un plus.
 
 La 2.25.1, du 26 décembre, posait au rang Bourg les bulles de récolte, les flèches au bord de l’écran et les plaques de quartier à côté des bâtiments au lieu de les couvrir.
 
@@ -74,12 +74,13 @@ Les versions 2.18 et 2.18.1, du 24 octobre, avaient donné un étal au marchand 
 | 2.27 | 26 décembre | L’Orée simplifiée, premier envoi : moins de texte dans les fiches, d’après les commentaires d’Alex. Énergie, Matériaux, Nourriture et Habitants : le chiffre en tête (la Nourriture sur sa réserve, les Habitants sur les places des chalets), puis d’où ça vient, en une phrase. Permis : à quoi ils servent et ceux qu’on a en main, rien de plus. Bâtiments, quartiers et phare : plus de « Comment ça marche » ; sous le nom d’un bâtiment, sa description, et plus de niveau du quartier au pied. « Nouvelle quête » a un champ d’échéance, et « Toutes les quêtes » n’affiche plus le nombre de quêtes ouvertes. |
 | 2.28 | 27 décembre | L’Orée simplifiée, deuxième envoi. Le panneau des quêtes commence à « Toutes les quêtes » : plus de quête mise en avant ni d’autres choix. Les filtres deviennent « Rapides », « Faciles » et « Urgentes », plus « Aujourd’hui » (les quêtes dont l’échéance tombe aujourd’hui ou est passée) ; les quartiers sont derrière une icône de filtre. Le bilan de la semaine est une icône en haut du panneau, les Réglages une icône en bas des boutons de la carte. Dans le bandeau, « Aujourd’hui » dit ce qui se passe au village (quêtes à faire aujourd’hui ou en retard, bâtiment abîmé, plaisanciers au phare, récolte à faire, bon imprévu reçu). Toucher la case mène là où ça se règle : la liste des quêtes du jour, la fiche du bâtiment ou celle du phare. « Cette semaine » montre une barre par jour et le nombre de quêtes faites et ouvertes. La commande du visiteur, le repas et l’objectif de la saison passent dans la fiche du rang. La carte en liste est retirée. |
 | 2.29 | 28 décembre | L’Orée simplifiée, troisième et dernier envoi. Un achat se confirme d’un deuxième toucher sur le même bouton, sans fenêtre de plus : au premier toucher, le bouton affiche « Confirmer » et le prix, et c’est le second qui paie. Deux touchers trop rapprochés ne paient rien. Le bouton revient comme avant au bout de 6 secondes, dès qu’on touche ailleurs ou avec Échap. Au clavier, c’est Entrée deux fois. Récolter ne coûte rien et se fait toujours d’un seul toucher. L’icône « Construire » de la carte devient une maison et un plus. |
+| 2.30 | 28 décembre | Le bilan sans allure. Le bilan de la semaine dit le rythme en une ligne, sans juger : « Rythme tranquille », « Rythme régulier » ou « Grosse cadence », avec les quêtes faites les deux semaines précédentes. La commande du quai et la partie de sucre disent « cette semaine » au lieu de « au ralenti ». Sur téléphone, la bulle de Fanal s’efface tant que la carte du bandeau est dépliée. |
 
 Autour du jeu : la vidéo de présentation de 40 secondes (11 octobre, `docs/captures/video-promo.mp4`), qui finit sur « L’Orée » depuis le 24 décembre.
 
 ## En cours ou en attente
 
-Rien pour l’instant.
+L’île plus vivante, d’après deux suggestions d’Alex : Fanal se promène sur la Place et réagit quand on le touche, et les poules du poulailler bougent.
 
 ## À venir
 
