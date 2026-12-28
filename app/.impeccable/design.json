@@ -859,6 +859,14 @@
       "css": ".ds-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 16px;border:1px solid transparent;border-radius:var(--r-md);font:700 1rem/1.15 var(--font-ui);white-space:nowrap;cursor:pointer;transition:transform var(--t-press) var(--ease-out),box-shadow var(--t-press) var(--ease-out),background-color var(--t-micro) var(--ease-out)}.ds-btn:active{transform:translateY(calc(var(--motion) * var(--face-h)));box-shadow:0 calc((1 - var(--motion)) * var(--face-h)) 0 var(--ds-face)}.ds-btn:focus-visible{outline:3px solid var(--c-focus);outline-offset:3px}.ds-btn-off{background:transparent;color:var(--c-ink-muted);border:1.5px dashed var(--c-line-strong);box-shadow:none;cursor:not-allowed}.ds-reason{margin:8px 0 0;font-size:.875rem;line-height:1.35;color:var(--c-ink-soft)}"
     },
     {
+      "name": "Bouton à confirmer",
+      "kind": "button",
+      "refersTo": "button-confirmer",
+      "description": "Un achat (envoi 3 de l'Orée simplifiée) : le premier toucher arme le bouton, qui garde sa place et se couvre de sauge profonde, coche, « Confirmer », un point médian et le prix en pastilles réduites ; le second toucher paie. Revient après 6 s, au toucher ailleurs, à Échap. Pas de braise : un achat n'est pas un risque.",
+      "html": "<button class=\"ds-btn ds-btn-arme\" type=\"button\" aria-label=\"Confirmer : 15 Matériaux\"><span class=\"ds-arme\" aria-hidden=\"true\"><svg class=\"ds-i\" viewBox=\"0 0 24 24\"><path d=\"M5 12.5l4.5 4.5L19 7\"/></svg>Confirmer<span class=\"ds-arme-prix\">· <b>15</b> Matériaux</span></span></button>",
+      "css": ".ds-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 16px;border:1px solid transparent;border-radius:var(--r-md);font:700 1rem/1.15 var(--font-ui);white-space:nowrap;cursor:pointer}.ds-btn-arme{background:var(--action);color:var(--text-on-action);box-shadow:0 var(--face-h) 0 var(--action-face)}.ds-arme{display:inline-flex;align-items:center;gap:8px}.ds-i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}.ds-arme-prix b{font-family:var(--font-num);font-variant-numeric:tabular-nums;font-weight:800}"
+    },
+    {
       "name": "Tuile de ressource",
       "kind": "custom",
       "refersTo": "resource-tile",
