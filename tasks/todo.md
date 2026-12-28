@@ -2521,4 +2521,4 @@ Envoi 1 (v2.30) — le bilan et les petits défauts.
 Envoi 2 (v2.31) — l’île plus vivante (n° 24, 27).
 - [ ] Fanal se promène lentement entre quelques coins de la Place et des routes proches, avec de longues pauses ; immobile en mouvement réduit et en économie de batterie ; nom lu « au village ».
 - [ ] Les poules picorent et font de petits pas dans l’enclos, immobiles dans les mêmes deux cas.
-- [ ] Idée d’Alex (10 h 11) : toucher Fanal le fait réagir (une petite animation, une phrase au hasard dans sa bulle), sans rien déclencher dans le jeu. À préciser avec lui : aujourd’hui, ce toucher ouvre la fiche de la Place.
+- [ ] Idée d’Alex (10 h 11) : toucher Fanal le fait réagir, sans rien déclencher dans le jeu. Précisé et accepté par Alex (« Ça me va ton idée pour Fanal », 10 h 54) : il sautille, sa lanterne se balance, il dit une phrase au hasard parmi une dizaine de nouvelles, avec quelques secondes de pause entre deux ; en mouvement réduit, la phrase seule. Le toucher n’ouvre plus la fiche de la Place (sa plaque l’ouvre toujours).
