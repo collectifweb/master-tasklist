@@ -6,7 +6,9 @@ Ce qui est fait, ce qui est en cours et ce qui vient. Cette page se met à jour 
 
 ## Où en est le jeu
 
-La version 2.30 est en ligne depuis le 28 décembre 2026. Le bilan de la semaine ne parle plus d’« allure », un mot peu clair. Une ligne dit simplement le rythme des deux semaines précédentes, avec le nombre de quêtes faites : « tranquille », « régulier » ou « grosse cadence ». Sur téléphone, la bulle de Fanal ne couvre plus la carte dépliée du bandeau.
+La version 2.31 est en ligne depuis le 28 décembre 2026. L’île bouge un peu plus. Fanal fait sa ronde sur la Place, lentement et avec de longues pauses. Quand on le touche, il sautille, sa lanterne se balance et il dit un mot, sans rien changer à la partie. Les poules du poulailler picorent et font quelques pas.
+
+La 2.30, du même jour, retirait du bilan de la semaine le mot « allure », peu clair. Une ligne y dit simplement le rythme des deux semaines précédentes, avec le nombre de quêtes faites : « tranquille », « régulier » ou « grosse cadence ». Sur téléphone, la bulle de Fanal ne couvre plus la carte dépliée du bandeau.
 
 La 2.29, du même jour, terminait la simplification commencée avec la 2.27, d’après les commentaires d’Alex. Avant chaque achat, le bouton demande un deuxième toucher : il affiche « Confirmer » et le prix, et c’est le second toucher qui paie. Le bouton « Construire » de la carte a une nouvelle icône, une maison et un plus.
 
@@ -75,12 +77,13 @@ Les versions 2.18 et 2.18.1, du 24 octobre, avaient donné un étal au marchand 
 | 2.28 | 27 décembre | L’Orée simplifiée, deuxième envoi. Le panneau des quêtes commence à « Toutes les quêtes » : plus de quête mise en avant ni d’autres choix. Les filtres deviennent « Rapides », « Faciles » et « Urgentes », plus « Aujourd’hui » (les quêtes dont l’échéance tombe aujourd’hui ou est passée) ; les quartiers sont derrière une icône de filtre. Le bilan de la semaine est une icône en haut du panneau, les Réglages une icône en bas des boutons de la carte. Dans le bandeau, « Aujourd’hui » dit ce qui se passe au village (quêtes à faire aujourd’hui ou en retard, bâtiment abîmé, plaisanciers au phare, récolte à faire, bon imprévu reçu). Toucher la case mène là où ça se règle : la liste des quêtes du jour, la fiche du bâtiment ou celle du phare. « Cette semaine » montre une barre par jour et le nombre de quêtes faites et ouvertes. La commande du visiteur, le repas et l’objectif de la saison passent dans la fiche du rang. La carte en liste est retirée. |
 | 2.29 | 28 décembre | L’Orée simplifiée, troisième et dernier envoi. Un achat se confirme d’un deuxième toucher sur le même bouton, sans fenêtre de plus : au premier toucher, le bouton affiche « Confirmer » et le prix, et c’est le second qui paie. Deux touchers trop rapprochés ne paient rien. Le bouton revient comme avant au bout de 6 secondes, dès qu’on touche ailleurs ou avec Échap. Au clavier, c’est Entrée deux fois. Récolter ne coûte rien et se fait toujours d’un seul toucher. L’icône « Construire » de la carte devient une maison et un plus. |
 | 2.30 | 28 décembre | Le bilan sans allure. Le bilan de la semaine dit le rythme en une ligne, sans juger : « Rythme tranquille », « Rythme régulier » ou « Grosse cadence », avec les quêtes faites les deux semaines précédentes. La commande du quai et la partie de sucre disent « cette semaine » au lieu de « au ralenti ». Sur téléphone, la bulle de Fanal s’efface tant que la carte du bandeau est dépliée. |
+| 2.31 | 28 décembre | L’île plus vivante, d’après deux suggestions d’Alex et son idée du même jour. Fanal fait sa ronde : de sa place au carrefour, puis sur la route du fond, entre les deux chalets, et il revient chaque fois à sa place. Quand on le touche, il sautille, sa lanterne se balance et s’éclaire, et il dit un des dix mots prévus, au hasard, pas plus d’un toutes les 5 secondes. Le toucher n’ouvre plus la fiche de la Place, que sa plaque ouvre toujours. Les trois poules du poulailler picorent, font quelques pas et se retournent. En mouvement réduit, rien ne bouge, mais Fanal dit quand même son mot. |
 
 Autour du jeu : la vidéo de présentation de 40 secondes (11 octobre, `docs/captures/video-promo.mp4`), qui finit sur « L’Orée » depuis le 24 décembre.
 
 ## En cours ou en attente
 
-L’île plus vivante, d’après deux suggestions d’Alex : Fanal se promène sur la Place et réagit quand on le touche, et les poules du poulailler bougent.
+Rien pour l’instant.
 
 ## À venir
 
