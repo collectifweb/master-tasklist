@@ -30,6 +30,18 @@ function freePort() {
  * État de jeu « calme » pour les scénarios qui ne testent pas l'accueil : écrans d'accueil déjà vus, lettre du jour
  * déjà montrée. Sans lui, l'accueil puis la lettre du matin (feuilles modales) s'ouvriraient au premier lancement.
  */
+/**
+ * Registre où les imprévus de la semaine de `now` sont déjà tirés (l'orignal, sans effet, noté 30 jours plus tôt) : un
+ * scénario qui suit la date réelle n'a ainsi aucun imprévu le jour où il fonctionne. Sans ça, le 28 décembre 2026, une
+ * trouvaille en forêt donnait des Matériaux et une phrase de plus (scénarios 55 et 61, réussis la veille).
+ */
+function imprevusTires(core, now = new Date()) {
+  const day = core.gameDay(now), avant = core.addDays(day, -30);
+  return core.calendrierImprevus(core.weekStart(day)).creneaux.map((c) => ({
+    key: `imprevu:${c.jour}`, at: `${avant}T15:00:00.000Z`, day: avant, type: 'imprevu', imprevu: 'orignal', pe: 0, energy: 0, materials: 0,
+  }));
+}
+
 function quietState(core, now = new Date(), { letters = true, accueil = true } = {}) {
   const g = core.createInitialState(now);
   if (accueil) g.accueil = core.gameDay(now);
@@ -391,4 +403,4 @@ const rect = (page, sel) => page.evaluate((s) => {
   return { x: r.x, y: r.y, w: r.width, h: r.height, r: r.right, b: r.bottom };
 }, sel);
 
-module.exports = { FIL_CHECK, acheter, runScenario, resValue, rect, SIZES: sizes, SHOTS, REPO, startServer, launch, newPage, reporter, waitFor, ready, openPanel, openSettings, chromium, quietState, closeWelcome, VOICES, said, voice };
+module.exports = { FIL_CHECK, acheter, runScenario, resValue, rect, SIZES: sizes, SHOTS, REPO, startServer, launch, newPage, reporter, waitFor, ready, openPanel, openSettings, chromium, quietState, imprevusTires, closeWelcome, VOICES, said, voice };

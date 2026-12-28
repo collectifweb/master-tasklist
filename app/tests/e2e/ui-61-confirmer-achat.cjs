@@ -201,7 +201,7 @@ L.runScenario('61. un achat se confirme d’un deuxième toucher', async ({ R, s
   await L.waitFor(() => page.evaluate(() => !document.getElementById('dlg-batiment').open), 2000);
 
   // ───── 6. l'étal du marchand : le petit bouton « Échanger »
-  const srv2 = await L.startServer({ game: villageQuai(core) });
+  const srv2 = await L.startServer({ game: villageQuai(core), ledger: L.imprevusTires(core) });
   try {
     const { page: pe, context: ce } = await newPage();
     await ce.addInitScript(L.VOICES);
@@ -244,4 +244,4 @@ L.runScenario('61. un achat se confirme d’un deuxième toucher', async ({ R, s
   } finally {
     srv2.stop();
   }
-}, { game: jeu });
+}, { game: jeu, ledger: (core) => L.imprevusTires(core) });

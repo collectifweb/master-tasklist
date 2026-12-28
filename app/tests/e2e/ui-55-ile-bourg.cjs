@@ -109,7 +109,7 @@ L.runScenario('55. L’île qui grandit au Bourg', async ({ R, srv, newPage, siz
   await page.keyboard.press('Escape');
 
   // la même carte au rang Village : la Place a la même largeur à l'écran (l'île grandit, le village garde sa taille)
-  const sV = await L.startServer({ tasks: TASKS, game: village(core, 8) });
+  const sV = await L.startServer({ tasks: TASKS, game: village(core, 8), ledger: L.imprevusTires(core) });
   try {
     const pV = (await newPage({}, {})).page;
     await pV.goto(sV.url);
@@ -125,7 +125,7 @@ L.runScenario('55. L’île qui grandit au Bourg', async ({ R, srv, newPage, siz
   }
 
   // ───── Partie B : la 11e famille accueillie, en direct
-  const sB = await L.startServer({ tasks: TASKS, game: village(core, 10) });
+  const sB = await L.startServer({ tasks: TASKS, game: village(core, 10), ledger: L.imprevusTires(core) });
   try {
     const pB = (await newPage({}, {})).page;
     await pB.addInitScript(L.VOICES);
@@ -164,4 +164,4 @@ L.runScenario('55. L’île qui grandit au Bourg', async ({ R, srv, newPage, siz
   await pC.waitForTimeout(1200);
   R.check('mouvement réduit : l’île agrandie vient sans se déplacer', !!vu && !bouge && !(await bandeBouge(pC)), JSON.stringify(vu));
   await pC.close();
-}, { tasks: TASKS, game: (core) => village(core, 12) });
+}, { tasks: TASKS, game: (core) => village(core, 12), ledger: (core) => L.imprevusTires(core) });
